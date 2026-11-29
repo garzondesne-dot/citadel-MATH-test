@@ -41,7 +41,7 @@
   import { AJ } from '../../rest/ajae';
   import { boardCols, boardScroll, cellOf, givenName, swordDots, todayCols, todayRow, type Cell } from '../../school/stuBoard';
   import { kstToday0 } from '../../school/noteDiff';
-  import { doorPending, enteredOf, gateCard, gateOf, gateRoster, gateSkipAsk, isGatePack, myGatePath, gateBase, openDoor, publishTally } from '../../school/gate';
+  import { doorPending, enteredOf, gateCard, gateOf, gateRoster, gateForce, gateLock, isGatePack, myGatePath, gateBase, openDoor, publishTally } from '../../school/gate';
   import { abcRecPath, type AbcRec } from '../../school/abcSheet';
 
   // ⑬ 대기실 · ⑭ 리모컨 (#119 · DECISIONS 「대기실 확정」 「리모컨 칸 고정」 「도구 두 줄 맞춤」) — 같은 틀: 위 막대 · 가운데(스크롤 없음) · 주요 단추 68 · 수업 중 막대 62
@@ -86,6 +86,7 @@
   // 🌀 차원문 차시 (📜 11/28): 단계 줄 = 🧱 n / 명단 통과 · ⚡ n / 108 · 교사 폰이 반 합을 세어 school/gate/tally 에 (학생 폰이 읽음)
   const gatePack = untrack(() => isGatePack(L));
   const gT = $derived.by(() => { void now; return gatePack && R && !R.state.closed ? publishTally(S, live.cls, gk === 'energy' || gk === 'door') : null; });
+  const gLock = $derived.by(() => { void now; return gatePack && R ? gateLock(S, live.cls, step, nextStepObj) : 0; }); // 🔒 아직 n명 더
   const gCard = $derived(gT && R ? gateCard(gk, gT, enteredOf(R), ids.length) : null);
   // 👥 학생판 칸 (🧱 = ✔ 통과 · ↻ 다시 · ⚡ = 그 학생 에너지 작게 · 순위 없음)
   const gMark = $derived.by(() => { void now; const m: Record<string, string> = {}; if (!gatePack || !gk || gk === 'door') return m; for (const p of gateRoster(S, live.cls)) { const b = gateBase(live.cls, p.num); if (gk === 'energy') m[p.uid] = `⚡${Number(S.get<{ e?: number }>(myGatePath(b))?.e) || 0}`; else { const r = S.get<AbcRec>(abcRecPath(b)); m[p.uid] = r?.pass ? '✔' : r && (r.A || r.B || r.C) ? '↻' : ''; } } return m; });
@@ -267,7 +268,7 @@
     if (isEnd(L, R)) { sheet = 'ask'; return; }
     if (R.state.rest) endRest(S, code); // 🏕 쉼터 중 「다음 ▶」 = 쉼터 끝 + 수업으로
     else if (doorPending(step, R)) { openDoor(S, code); return; } // 🌀 문 단계 = 먼저 「🌀 문 열기 (영상)」
-    { const ask = gatePack ? gateSkipAsk(S, live.cls, step, nextStepObj) : null; if (ask && !confirm(ask)) return; } // 🌀 🧱 → ⚡ 목표 전 = 확인 창 하나
+    if (gatePack && !R.state.rest && !gateForce(gLock)) return; // 🔒 🧱 → ⚡ 목표 전 = 잠금 · 확인 창 두 번으로만 (📜 11/29)
     if (nextStepObj?.kind === 'boss' && L.boss?.links?.length && bossLive(L, R).items <= 1 && !bossAsked) { sheet = 'bossask'; return; } // 👑 #27 ④ 남은 문항 ≤ 1 = 형성평가도 복습으로?
     nextStep(S, L, code);
   }
@@ -415,7 +416,7 @@
       <button type="button" data-slot="gift" onclick={() => { picked = {}; sheet = 'gift'; }}><i>💎</i>선물</button>
       <button type="button" data-slot="heal" data-k="heal-first" class:hot={!!order.length} disabled={!order.length} aria-label={order.length ? `⚔ 보급 · 🙋① ${nl(numOf(order[0]!))}번 ${pname(order[0]!)}` : '⚔ 보급 · 도움 요청 없음'} onclick={() => order[0] && release(order[0])}><i>⚔</i>보급</button>
     </div>
-    <div class="tact"><button type="button" class="btn2" aria-label="앞 단계" disabled={i <= 0} onclick={() => prevStep(S, L, code)}>◀</button><button type="button" class="btn" data-k="main" onclick={() => (funJoin ? goFun() : main())}>{mainText}</button></div>
+    <div class="tact"><button type="button" class="btn2" aria-label="앞 단계" disabled={i <= 0} onclick={() => prevStep(S, L, code)}>◀</button><button type="button" class="btn" class:locked={gLock > 0 && !R?.state.rest} data-k="main" data-lock={gLock || undefined} onclick={() => (funJoin ? goFun() : main())}>{gLock > 0 && !R?.state.rest ? `🔒 ⚡ 에너지 · 아직 ${gLock}명 더` : mainText}</button></div>
     <div class="lbar"><i class="live"></i><span>{trialRm ? '👩‍🏫 체험판' : live.test ? '🧪 테스트' : `${live.cls}반`} · {L.no ? `${L.no}차시` : '🌀'} · <b>수업 중</b>{left != null ? ` · ${mmss(left)}` : ''}</span><button type="button" data-k="qr-open" onclick={() => (sheet = 'qr')}>📷 입장 QR</button><button type="button" onclick={() => (sheet = 'ask')}>수업 닫기</button></div>
   {/if}
 
@@ -795,4 +796,5 @@
   .ask .btn2 { width: 92px; height: 52px; border-radius: 14px; border: 1px solid var(--line); background: none; color: var(--text); font: 700 15px var(--font); }
   .wlist { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; } .wlh { font-size: 13px; font-weight: 700; color: var(--text-2); } .wl { display: flex; align-items: center; gap: 8px; font-size: 14px; } .wl b { flex: none; } .wl span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .wl.bad span { color: var(--bad); } .wl.off { opacity: 0.45; } .wl button { flex: none; min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 600 13px var(--font); }
   .ajr { display: grid; gap: 6px; font: 700 14px var(--font); color: var(--text-2); } .ajrs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; } .ajrs button { min-height: 40px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 800 15px var(--font); } .ajrs button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .btn.locked { background: var(--surface-2); color: var(--text-2); box-shadow: 0 3px 0 #11131a; }
 </style>

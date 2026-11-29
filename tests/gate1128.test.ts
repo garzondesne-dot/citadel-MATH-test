@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { memoryStore } from '../src/store/device';
 import type { Store } from '../src/model/types';
-import { AREA, E_BASE, REGIONS, RUNES, addEnergy, addPractice, doorName, doorShare, energyGain, energyOf, frameOf, gateTally, isGatePack, kstDay, markOpened, gateOpened, passWrites, payPass, pickRoom, pieceOrder, publishTally, runesOn, tallyOf, PASS_GEM, PASS_XP } from '../src/school/gate';
+import { gateForce, gateLock, AREA, E_BASE, REGIONS, RUNES, addEnergy, addPractice, doorName, doorShare, energyGain, energyOf, frameOf, gateTally, isGatePack, kstDay, markOpened, gateOpened, passWrites, payPass, pickRoom, pieceOrder, publishTally, runesOn, tallyOf, PASS_GEM, PASS_XP } from '../src/school/gate';
 import { abcStep, submitAbc, type AbcRec } from '../src/school/abcSheet';
 import { PACKS, packOf } from '../src/engine/packs';
 import { nextStep, openRoom } from '../src/raid/actions';
@@ -142,4 +142,24 @@ describe('🌀 차시 팩 gate-1', () => {
     const t0 = S.get('school/gate/opened/1-2'); markOpened(S, '1-2'); expect(S.get('school/gate/opened/1-2')).toBe(t0);
   });
   it('E_BASE 108', () => expect(E_BASE).toBe(108));
+});
+
+describe('🔒 🧱 → ⚡ 잠금 (📜 11/29 「잠금 + 선생님 강제」)', () => {
+  it('목표 전 = 남은 명수 · 확인 두 번 다 「예」일 때만 넘김', () => {
+    expect(gateForce(0, () => false)).toBe(true);
+    const asked: string[] = [];
+    expect(gateForce(3, (m) => { asked.push(m); return asked.length < 2; })).toBe(false);
+    expect(asked.length).toBe(2);
+    expect(asked[0]).toMatch(/3명 더/);
+    expect(gateForce(3, () => true)).toBe(true);
+    expect(gateForce(3, () => false)).toBe(false);
+  });
+  it('gateLock = 🧱 → ⚡ 사이에서만', () => {
+    const S = memoryStore(); S.set('roster/1-9', { 1: 'a', 2: 'b', 3: 'c', 4: 'd', 5: 'e' });
+    const sheet = { kind: 'intro', gate: 'sheet' } as never, energy = { kind: 'intro', gate: 'energy' } as never;
+    expect(gateLock(S, '1-9', sheet, energy)).toBe(4);
+    expect(gateLock(S, '1-9', energy, sheet)).toBe(0);
+    for (const n of [1, 2, 3, 4]) S.set(`bonus/1-9/${n}/abc`, { pass: { at: 1, by: 'A' } });
+    expect(gateLock(S, '1-9', sheet, energy)).toBe(0);
+  });
 });

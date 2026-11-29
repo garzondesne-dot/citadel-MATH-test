@@ -179,9 +179,14 @@ export function gateCard(kind: 'sheet' | 'energy' | 'door' | null, t: Tally, ent
   return null;
 }
 
-/** 🧱 → ⚡ 를 목표 전에 넘길 때 묻는 말 (리모컨 · TV 같은 문 · 🐞 11/29 머리 #3 「잘못 누름 = 확인 창 하나」) · 물을 일 없으면 null */
-export function gateSkipAsk(S: Store, cls: string, cur: Step | null | undefined, next: Step | null | undefined): string | null {
-  if (gateOf(cur) !== 'sheet' || gateOf(next) !== 'energy') return null;
+/** 🔒 🧱 → ⚡ 잠금 (📜 11/29 선생님 「잠금 + 선생님 강제」) = 목표(명단 80% 통과) 전이면 남은 명수 · 아니면 0 · 리모컨 · TV 같은 문 */
+export function gateLock(S: Store, cls: string, cur: Step | null | undefined, next: Step | null | undefined): number {
+  if (gateOf(cur) !== 'sheet' || gateOf(next) !== 'energy') return 0;
   const t = gateTally(S, cls), f = frameOf(t.n, t.pass);
-  return f.full ? null : `🧱 뼈대 목표 ${f.target}명 중 ${f.pass}명 통과 · 아직 목표 전이에요.\n⚡ 에너지로 넘어가면 남은 조각을 🧙 현자가 채워요. (◀ 로 되돌리면 다시 비워져요)\n넘어갈까요?`;
+  return f.full ? 0 : Math.max(1, f.target - f.pass);
+}
+/** 잠긴 채 누르면 = 확인 창 두 번으로만 넘김 → 그때만 현자 채움 · 넘기면 true */
+export function gateForce(left: number, ask: (m: string) => boolean = (m) => confirm(m)): boolean {
+  if (left <= 0) return true;
+  return ask(`🔒 아직 목표 전이에요 (${left}명 더 통과해야 해요).\n현자가 남은 조각을 채우고 넘어갈까요?`) && ask('정말 넘어가기 — ⚡ 에너지로 넘어갈까요? (◀ 로 되돌리면 뼈대가 다시 비워져요)');
 }
