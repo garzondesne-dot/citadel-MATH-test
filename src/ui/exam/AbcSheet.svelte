@@ -78,7 +78,7 @@
         <div class="row" data-k="abc-row" data-n={n}>
           <b class="no">{n}.</b>
           <div class="opts" role="radiogroup" aria-label="{n}번 답">
-            {#each CIRC as c, k (k)}<button type="button" role="radio" aria-checked={given[i] === k + 1} class:on={given[i] === k + 1} data-k="abc-opt" data-v={k + 1} disabled={!open || !key} onclick={() => { given[i] = given[i] === k + 1 ? 0 : k + 1; ask = false; }}>{c}</button>{/each}
+            {#each CIRC as c, k (k)}<button type="button" role="radio" aria-checked={given[i] === k + 1} class:on={given[i] === k + 1} data-k="abc-opt" data-v={k + 1} disabled={!open} onclick={() => { given[i] = given[i] === k + 1 ? 0 : k + 1; ask = false; }}>{c}</button>{/each}
           </div>
         </div>
       {/each}
