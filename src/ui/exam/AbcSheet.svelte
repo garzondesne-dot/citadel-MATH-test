@@ -20,14 +20,14 @@
   let given = $state<number[]>([]), ask = $state(false), res = $state<{ ok: number; total: number; wrong: number[]; title: string } | null>(null);
   const st = $derived<AbcStep>(abcStep(rec));
   const key = $derived.by(() => { void ver; return keyFor(st, abcKeys(S)); });
-  const nums = $derived(st.kind === 'done' ? [] : st.nums);
+  const nums = $derived(st.kind === 'done' || st.kind === 'wait' ? [] : st.nums);
   $effect(() => { const n = nums.length; untrack(() => { if (given.length !== n) given = Array(n).fill(0); }); });
   const blanks = $derived(given.filter((x) => !x).length);
-  const title = $derived(st.kind === 'set' ? `${st.set}세트` : st.kind === 'redo' ? `C세트 다시 · ${st.round}번째` : '통과');
+  const title = $derived(st.kind === 'set' ? `${st.set}세트` : st.kind === 'redo' ? `C세트 다시 · ${st.round}번째` : st.kind === 'wait' ? (st.by === 'R' ? 'C세트 다시' : `${st.by}세트`) : '통과');
   function submit() {
     if (!key || !open || !ready) return;
     if (!ask) { ask = true; return; }
-    const at = Date.now(), r = submitAbc(rec, key, given.slice(), at), t = title;
+    const at = Date.now(), r = submitAbc(rec, key, given.slice(), at, !!base && !practice), t = title; // ✋ 진짜 기록 = 선생님 확인을 기다림 (📜 11/29) · 연습 · 🧪 이 화면 = 안 기다림
     if (base && !practice) { S.set(abcRecPath(base), r.rec); saved++; } else local = r.rec;
     res = { ok: r.ok, total: r.total, wrong: r.wrong, title: t }; ask = false; given = [];
     sfx(r.wrong.length ? 'smash' : 'finish', 0.6); scrollTo?.({ top: 0 });
@@ -57,11 +57,20 @@
         {#if st.kind === 'redo' && st.round > ABC_HELP_AT}<p class="help" data-k="abc-help">{T.help}</p>{/if}
       {/if}
     </section>
-    {#if st.kind === 'done' || (practice && st.kind === 'redo')}
+    {#if st.kind === 'wait'}
+      <p class="waitb" data-k="abc-wait">{T.wait}<small>{T.waitSub}</small></p>
+      <BottomAction dock={false} mainLabel={T.wait} text="⏳ 선생님 확인 기다리는 중" disabled why={T.waitSub} onmain={() => {}} />
+    {:else if st.kind === 'done' || (practice && st.kind === 'redo')}
       <BottomAction dock={false} mainLabel={practice ? '연습 끝' : '🏰 성채 던전으로'} text={practice ? '◀ 연습 끝' : '🏰 성채 던전으로'} onmain={() => (oncastle ? oncastle() : onclose())} />
     {:else}
       <BottomAction dock={false} mainLabel={st.kind === 'set' ? T.next(st.set) : T.redo} text={st.kind === 'set' ? T.next(st.set) : T.redo} onmain={() => { res = null; scrollTo?.({ top: 0 }); }} />
     {/if}
+  {:else if st.kind === 'wait'}
+    <section class="res" data-k="abc-wait-card" data-pass={st.pass}>
+      <p class="rt">{title} · {st.ok} / {st.n}</p>
+      <p class="waitb" data-k="abc-wait">{T.wait}<small>{T.waitSub}</small></p>
+    </section>
+    <BottomAction dock={false} mainLabel={T.wait} text="⏳ 선생님 확인 기다리는 중" disabled why={T.waitSub} onmain={() => {}} />
   {:else if st.kind === 'done'}
     <section class="res" data-k="abc-done">
       <div class="stones still" aria-hidden="true">{#each Array(7) as _, i (i)}<i style="--i:{i}">🪨</i>{/each}</div>
@@ -88,6 +97,7 @@
 </div>
 
 <style>
+  .waitb { display: grid; gap: 6px; margin: 14px 0 0; padding: 14px; border-radius: var(--r); border: 2px dashed var(--accent); background: var(--surface-2); color: var(--text); font-weight: 900; font-size: 18px; text-align: center; } .waitb small { font-size: 14px; font-weight: 600; color: var(--text-2); }
   .ab.inline:not([data-practice='1']) .back { visibility: hidden; }
   .ab.inline { position: relative; inset: auto; z-index: auto; min-height: 100%; max-width: none; }
   .ab { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: #120a1c var(--bg) center top / cover no-repeat; color: var(--text); display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; }

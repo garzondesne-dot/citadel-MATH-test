@@ -42,7 +42,7 @@
   import { boardCols, boardScroll, cellOf, givenName, swordDots, todayCols, todayRow, type Cell } from '../../school/stuBoard';
   import { kstToday0 } from '../../school/noteDiff';
   import { doorPending, enteredOf, gateCard, gateOf, gateRoster, gateForce, gateLock, isGatePack, myGatePath, gateBase, openDoor, publishTally } from '../../school/gate';
-  import { abcRecPath, type AbcRec } from '../../school/abcSheet';
+  import { abcRecPath, abcStep, confirmAbc, type AbcRec } from '../../school/abcSheet';
 
   // ⑬ 대기실 · ⑭ 리모컨 (#119 · DECISIONS 「대기실 확정」 「리모컨 칸 고정」 「도구 두 줄 맞춤」) — 같은 틀: 위 막대 · 가운데(스크롤 없음) · 주요 단추 68 · 수업 중 막대 62
   //   리모컨 칸 고정: 지금 단계 카드 = 배지 한 줄 · 제출 n / m · 미제출 · 높이 48 칸(정찰 중 −30초 · 등장까지 · +30초 → 등장 뒤 −5% · 체력 · +5%) · 🔒 · 🔄 칩 자리 늘 2줄 · 도구 여섯 칸 52 · 「다음 ▶」
@@ -89,7 +89,11 @@
   const gLock = $derived.by(() => { void now; return gatePack && R ? gateLock(S, live.cls, step, nextStepObj) : 0; }); // 🔒 아직 n명 더
   const gCard = $derived(gT && R ? gateCard(gk, gT, enteredOf(R), ids.length) : null);
   // 👥 학생판 칸 (🧱 = ✔ 통과 · ↻ 다시 · ⚡ = 그 학생 에너지 작게 · 순위 없음)
-  const gMark = $derived.by(() => { void now; const m: Record<string, string> = {}; if (!gatePack || !gk || gk === 'door') return m; for (const p of gateRoster(S, live.cls)) { const b = gateBase(live.cls, p.num); if (gk === 'energy') m[p.uid] = `⚡${Number(S.get<{ e?: number }>(myGatePath(b))?.e) || 0}`; else { const r = S.get<AbcRec>(abcRecPath(b)); m[p.uid] = r?.pass ? '✔' : r && (r.A || r.B || r.C) ? '↻' : ''; } } return m; });
+  // ✋ 답안지 선생님 확인 (📜 11/29 「맞든 틀리든 교사 확인 뒤에만 다음 단계」) — 낸 학생이 쌓임 · 한 줄씩 ✔ 확인 · 모두 확인
+  const gWait = $derived.by(() => { void now; if (!gatePack || gk !== 'sheet') return []; const out: { num: number; name: string; base: string; by: string; ok: number; n: number; pass: boolean; at: number }[] = []; for (const p of gateRoster(S, live.cls)) { const b = gateBase(live.cls, p.num), st = abcStep(S.get<AbcRec>(abcRecPath(b))); if (st.kind === 'wait') out.push({ num: p.num, name: filmOn ? maskName(p.name) : givenName(p.name), base: b, by: st.by === 'R' ? 'C다시' : st.by, ok: st.ok, n: st.n, pass: st.pass, at: st.at }); } return out.sort((a, b) => a.at - b.at); });
+  const ckOne = (base: string) => { confirmAbc(S, base, S.now()); };
+  const ckAll = () => { if (!confirm(`✋ ${gWait.length}명 모두 확인할까요?`)) return; for (const w of gWait) confirmAbc(S, w.base, S.now()); };
+  const gMark = $derived.by(() => { void now; const m: Record<string, string> = {}; if (!gatePack || !gk || gk === 'door') return m; for (const p of gateRoster(S, live.cls)) { const b = gateBase(live.cls, p.num); if (gk === 'energy') m[p.uid] = `⚡${Number(S.get<{ e?: number }>(myGatePath(b))?.e) || 0}`; else { const r = S.get<AbcRec>(abcRecPath(b)), k = abcStep(r).kind; m[p.uid] = k === 'done' ? '✔' : k === 'wait' ? '✋' : r && (r.A || r.B || r.C) ? '↻' : ''; } } return m; });
   const steps = $derived(L.steps.map((s, k) => ({ s, k })).filter((x) => !x.s.later));
   const restMin = $derived(steps.filter((x) => x.k > i).reduce((a, x) => a + minOf(L, R, x.s), 0) + (step ? Math.ceil(minOf(L, R, step) / 2) : 0));
   const endAt = $derived(isLobby(R as Room) ? now + mins * 60e3 : now + restMin * 60e3);
@@ -389,6 +393,7 @@
         {:else if gk && gCard}
           <!-- 🌀 차원문 (📜 11/28 시안 0): 체력 칸 자리 = TV 카드와 같은 막대 · 한 줄 -->
           <div class="adj talk" aria-label="차원문 현황" data-k="gate-now"><div class="hpl"><div class="b"><i style:width="{gCard.bar * 100}%" style:background={gk === 'energy' ? 'linear-gradient(90deg,#5a7dff,#b78cff)' : gk === 'sheet' ? '#c98a5a' : ''}></i></div><small>{gCard.line}</small></div></div>
+          {#if gWait.length}<div class="gwait" data-k="gate-wait"><div class="gwh"><b>✋ 확인 필요 {gWait.length}</b>{#if gWait.length > 1}<button type="button" class="gwall" data-k="gate-wait-all" onclick={ckAll}>✔ 모두 확인</button>{/if}</div>{#each gWait as w (w.base)}<div class="gwr" data-k="gate-wait-row" data-n={w.num}><span class="gwn">{w.num} {w.name}</span><span class="gws">{w.by}세트 · {w.ok}/{w.n} {w.pass ? '⭕' : '❌'}</span><button type="button" data-k="gate-wait-ok" onclick={() => ckOne(w.base)}>✔ 확인</button></div>{/each}</div>{/if}
         {:else if !gk && gatePack && step?.kind === 'intro'}
           <div class="adj talk" aria-label="말할 거리"><p><b>💬</b> {step.say ?? ''}</p></div>
         {:else if step?.kind === 'concept' && talkOf(step.say ?? '')}
@@ -797,4 +802,9 @@
   .wlist { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; } .wlh { font-size: 13px; font-weight: 700; color: var(--text-2); } .wl { display: flex; align-items: center; gap: 8px; font-size: 14px; } .wl b { flex: none; } .wl span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .wl.bad span { color: var(--bad); } .wl.off { opacity: 0.45; } .wl button { flex: none; min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 600 13px var(--font); }
   .ajr { display: grid; gap: 6px; font: 700 14px var(--font); color: var(--text-2); } .ajrs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; } .ajrs button { min-height: 40px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 800 15px var(--font); } .ajrs button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .btn.locked { background: var(--surface-2); color: var(--text-2); box-shadow: 0 3px 0 #11131a; }
+  .gwait { display: grid; gap: 6px; margin-top: 8px; padding: 10px; border-radius: 12px; border: 2px solid var(--accent); background: var(--surface-2); }
+  .gwh { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .gwh b { font-size: 15px; }
+  .gwr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 14px; }
+  .gwn { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gws { color: var(--text-2); white-space: nowrap; }
+  .gwr button, .gwall { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--accent); color: #221707; font: 900 14px var(--font); box-shadow: 0 3px 0 #a3741f; }
 </style>

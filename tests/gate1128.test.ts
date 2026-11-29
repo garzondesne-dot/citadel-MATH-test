@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { memoryStore } from '../src/store/device';
 import type { Store } from '../src/model/types';
 import { gateForce, gateLock, AREA, E_BASE, REGIONS, RUNES, addEnergy, addPractice, doorName, doorShare, energyGain, energyOf, frameOf, gateTally, isGatePack, kstDay, markOpened, gateOpened, passWrites, payPass, pickRoom, pieceOrder, publishTally, runesOn, tallyOf, PASS_GEM, PASS_XP } from '../src/school/gate';
-import { abcStep, submitAbc, type AbcRec } from '../src/school/abcSheet';
+import { abcStep, confirmAbc, submitAbc, type AbcRec } from '../src/school/abcSheet';
 import { PACKS, packOf } from '../src/engine/packs';
 import { nextStep, openRoom } from '../src/raid/actions';
 import { PROFILES } from '../src/model/profiles';
@@ -161,5 +161,26 @@ describe('🔒 🧱 → ⚡ 잠금 (📜 11/29 「잠금 + 선생님 강제」)'
     expect(gateLock(S, '1-9', energy, sheet)).toBe(0);
     for (const n of [1, 2, 3, 4]) S.set(`bonus/1-9/${n}/abc`, { pass: { at: 1, by: 'A' } });
     expect(gateLock(S, '1-9', sheet, energy)).toBe(0);
+  });
+});
+
+describe('✋ 답안지 선생님 확인 (📜 11/29 「맞든 틀리든 교사 확인 뒤에만」)', () => {
+  const K = '1234123', W = [1, 2, 3, 4, 1, 2, 4];
+  it('낸 뒤 = wait (맞아도) · 확인 → done · 반 합 = 확인된 통과만', () => {
+    const r1 = submitAbc(null, K, K.split('').map(Number), 10, true);
+    expect(r1.step.kind).toBe('wait');
+    expect(abcStep(r1.rec)).toMatchObject({ kind: 'wait', by: 'A', ok: 7, n: 7, pass: true });
+    const S = memoryStore(); S.set('bonus/1-9/1/abc', r1.rec);
+    expect(confirmAbc(S, 'bonus/1-9/1', 20)).toBe(true);
+    expect(abcStep(S.get<AbcRec>('bonus/1-9/1/abc')).kind).toBe('done');
+    expect(confirmAbc(S, 'bonus/1-9/1', 30)).toBe(false);
+  });
+  it('틀림 → wait → 확인 → 다음 세트 B · 예전 기록(w 없음) = 그대로', () => {
+    const r1 = submitAbc(null, K, W, 10, true);
+    expect(abcStep(r1.rec)).toMatchObject({ kind: 'wait', pass: false, ok: 6 });
+    expect(submitAbc(r1.rec, K, W, 11, true).step.kind).toBe('wait'); // 기다리는 동안 더 못 냄
+    const S = memoryStore(); S.set('bonus/1-9/2/abc', r1.rec); confirmAbc(S, 'bonus/1-9/2', 20);
+    expect(abcStep(S.get<AbcRec>('bonus/1-9/2/abc'))).toMatchObject({ kind: 'set', set: 'B' });
+    expect(abcStep(submitAbc(null, K, K.split('').map(Number), 10).rec).kind).toBe('done'); // 연습 · 옛 판 = 안 기다림
   });
 });

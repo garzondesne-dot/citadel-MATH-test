@@ -16,10 +16,10 @@ export const ABC_N = 7;
 export const ABC_HELP_AT = 3;
 
 /** 낸 답 한 번: g = 낸 답('1' ~ '4' · 빈칸 '0') · nums = 문항 번호(1부터) · wrong = 틀린 번호 */
-export interface AbcTry { nums: number[]; g: string; wrong: number[]; at: number }
+export interface AbcTry { nums: number[]; g: string; wrong: number[]; at: number; /** ✋ 1 = 선생님 확인을 기다림 (📜 11/29) */ w?: number; /** ✔ 선생님이 확인한 때 */ ck?: number }
 export interface AbcRec { A?: AbcTry; B?: AbcTry; C?: AbcTry; /** C 뒤 다시 입력 (차례대로) */ R?: AbcTry[]; /** 통과 */ pass?: { at: number; by: AbcSet | 'R' } }
 /** 지금 할 것 */
-export type AbcStep = { kind: 'done'; by: AbcSet | 'R'; at: number } | { kind: 'set'; set: AbcSet; nums: number[]; prev: AbcTry | null } | { kind: 'redo'; nums: number[]; round: number; prev: AbcTry };
+export type AbcStep = { kind: 'done'; by: AbcSet | 'R'; at: number } | { kind: 'wait'; by: AbcSet | 'R'; key: string; ok: number; n: number; pass: boolean; at: number; prev: AbcTry } | { kind: 'set'; set: AbcSet; nums: number[]; prev: AbcTry | null } | { kind: 'redo'; nums: number[]; round: number; prev: AbcTry };
 
 export const keyOk = (k: unknown): k is string => typeof k === 'string' && /^[1-4]{7}$/.test(k);
 /** 정답표 글(띄어쓰기 · 동그라미 숫자 · 쉼표 허용) → '1234123' · 틀린 꼴 = '' */
@@ -31,11 +31,22 @@ const all = () => Array.from({ length: ABC_N }, (_, i) => i + 1);
 
 /** 서버 배열 · 빈칸이 빠진 꼴도 받기 */
 const arr = <T>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]).filter((x) => x != null) : v && typeof v === 'object' ? (Object.values(v) as T[]) : []);
-const tryOf = (v: unknown): AbcTry | null => { if (!v || typeof v !== 'object') return null; const o = v as Partial<AbcTry>; return { nums: arr<number>(o.nums).map(Number), g: String(o.g ?? ''), wrong: arr<number>(o.wrong).map(Number), at: Number(o.at) || 0 }; };
+const tryOf = (v: unknown): AbcTry | null => { if (!v || typeof v !== 'object') return null; const o = v as Partial<AbcTry>; return { nums: arr<number>(o.nums).map(Number), g: String(o.g ?? ''), wrong: arr<number>(o.wrong).map(Number), at: Number(o.at) || 0, w: Number(o.w) || 0, ck: Number(o.ck) || 0 }; };
+/** 마지막으로 낸 것 (A → B → C → 다시 입력 차례) · key = 기록 안 자리('A' · 'R/2') */
+export function abcLast(rec0: AbcRec | null | undefined): { t: AbcTry; key: string; by: AbcSet | 'R' } | null {
+  const rec = rec0 || {}; let last: { t: AbcTry; key: string; by: AbcSet | 'R' } | null = null;
+  for (const s of ABC_SETS) { const t = tryOf(rec[s]); if (!t) break; last = { t, key: s, by: s }; }
+  const R = Array.isArray(rec.R) ? rec.R : rec.R && typeof rec.R === 'object' ? Object.values(rec.R) : [];
+  R.forEach((v, i) => { const t = tryOf(v); if (t) last = { t, key: `R/${i}`, by: 'R' }; });
+  return last;
+}
 
 /** 지금 할 일 (기록 → 다음 세트 · 다시 입력 · 끝) */
 export function abcStep(rec0: AbcRec | null | undefined): AbcStep {
   const rec = rec0 || {};
+  // ✋ 선생님 확인 전 = 맞든 틀리든 멈춤 (📜 11/29 선생님 「A세트 전부 맞아도 · 틀려도 교사 확인」) · 예전 기록(w 없음) = 확인된 것으로
+  const L = abcLast(rec);
+  if (L && L.t.w && !L.t.ck) return { kind: 'wait', by: L.by, key: L.key, ok: L.t.nums.length - L.t.wrong.length, n: L.t.nums.length, pass: !L.t.wrong.length, at: L.t.at, prev: L.t };
   if (rec.pass) return { kind: 'done', by: rec.pass.by, at: Number(rec.pass.at) || 0 };
   let prev: AbcTry | null = null;
   for (const s of ABC_SETS) { const t = tryOf(rec[s]); if (!t) return { kind: 'set', set: s, nums: all(), prev }; prev = t; }
@@ -50,10 +61,10 @@ export function gradeAbc(key: string, nums: number[], given: number[]): { wrong:
 }
 
 /** 낸 답을 기록에 더함 (지금 단계 그대로 · 통과면 pass) */
-export function submitAbc(rec0: AbcRec | null | undefined, key: string, given: number[], at: number): { rec: AbcRec; step: AbcStep; wrong: number[]; ok: number; total: number } {
+export function submitAbc(rec0: AbcRec | null | undefined, key: string, given: number[], at: number, wait = false): { rec: AbcRec; step: AbcStep; wrong: number[]; ok: number; total: number } {
   const rec: AbcRec = { ...(rec0 || {}) }, st = abcStep(rec);
-  if (st.kind === 'done') return { rec, step: st, wrong: [], ok: 0, total: 0 };
-  const { wrong, ok } = gradeAbc(key, st.nums, given), t: AbcTry = { nums: st.nums, g: given.map((x) => String(x || 0)).join(''), wrong, at };
+  if (st.kind === 'done' || st.kind === 'wait') return { rec, step: st, wrong: [], ok: 0, total: 0 };
+  const { wrong, ok } = gradeAbc(key, st.nums, given), t: AbcTry = { nums: st.nums, g: given.map((x) => String(x || 0)).join(''), wrong, at, ...(wait ? { w: 1 } : {}) };
   if (st.kind === 'set') rec[st.set] = t;
   else rec.R = [...arr<AbcTry>(rec.R), t];
   if (!wrong.length) rec.pass = { at, by: st.kind === 'set' ? st.set : 'R' };
@@ -71,6 +82,12 @@ export const abcKeys = (S: Pick<Store, 'get'>): Partial<Record<AbcSet, string>> 
 export const abcOpen = (S: Pick<Store, 'get'>, cls: string): boolean => S.get<boolean>(`${ABC_PATH}/open/${cls.replace(/[.#$/[\]]/g, '_')}`) === true;
 export const abcOpenAny = (S: Pick<Store, 'get'>): string[] => Object.entries(S.get<Record<string, boolean>>(`${ABC_PATH}/open`) || {}).filter(([, v]) => v === true).map(([c]) => c);
 export const abcRecPath = (base: string) => `${base}/abc`;
+/** ✔ 선생님 확인 (리모컨 · 교사 기기만 · 📜 11/29) = 마지막으로 낸 것에 ck · 확인 뒤엔 지금 규칙 그대로(맞음 = 통과 · 틀림 = 다음 세트) */
+export function confirmAbc(S: Pick<Store, 'get' | 'set'>, base: string, at: number): boolean {
+  const st = abcStep(S.get<AbcRec>(abcRecPath(base)));
+  if (st.kind !== 'wait') return false;
+  S.set(`${abcRecPath(base)}/${st.key}/ck`, at); return true;
+}
 
 /** 🚪 반마다 통과 수 (교사 · 교사 로그인 TV = 모든 학생 기록을 읽음) · 시험 계정 빼고 · beta = 🧪 시험 반(전체 합에서 빠짐) */
 export interface AbcTally { cls: string; pass: number; total: number; beta: boolean; open: boolean }
@@ -100,4 +117,6 @@ export const ABC_TXT = {
   closed: '선생님이 수업에서 열면 들어갈 수 있어요',
   noKey: '먼저 골라 두세요 · 정답표가 오면 낼 수 있어요 (선생님께 말해 주세요)',
   after: '이제 🏰 성채 던전을 자유롭게 풀어요',
+  wait: '✋ 선생님 확인을 기다려요',
+  waitSub: '학습지를 들고 선생님께 가요 · 확인을 받으면 다음으로 넘어가요',
 } as const;
