@@ -11,9 +11,9 @@ describe('🥚 #74 이스터에그', () => {
     for (const e of EGGS) expect(TITLES.some((t) => t.id === e.title)).toBe(true);
     expect(EGGS.find((e) => e.id === 'e7')!.title).toBe('dummyfriend');
   });
-  it('원주율의 달 = KST 오후 3:14 · 1:59 그 1분만', () => {
-    expect(piMinute(KST(15, 14))).toBe(true); expect(piMinute(KST(13, 59))).toBe(true);
-    expect(piMinute(KST(15, 15))).toBe(false); expect(piMinute(KST(3, 14))).toBe(false); expect(piMinute(KST(14, 13))).toBe(false);
+  it('원주율의 달 = KST 03:13 ~ 03:15 · 15:13 ~ 15:15 (📜 11/30 · 1:59 없앰)', () => {
+    for (const [h, m] of [[3, 13], [3, 14], [3, 15], [15, 13], [15, 14], [15, 15]]) expect(piMinute(KST(h!, m!))).toBe(true);
+    for (const [h, m] of [[3, 12], [3, 16], [15, 12], [15, 16], [13, 59], [1, 59], [14, 13], [4, 14]]) expect(piMinute(KST(h!, m!))).toBe(false);
   });
   it('피보나치 불꽃 = 2초 안 간격 8번 연달아 · 끊기면 처음부터', () => {
     let t: number[] = [], hit = false;
