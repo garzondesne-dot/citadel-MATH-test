@@ -458,6 +458,8 @@
   let fibT: number[] = [], stumpSeq: number[] = [], shroomHit = $state<Record<number, true>>({});
   let eggFx = $state<{ kind: string; first: boolean; name: string; title: string } | null>(null);
   const eggNow = () => ((globalThis as { __eggNow?: number }).__eggNow ?? Date.now()); // 시험 고리 (원주율의 달 시각)
+  // 🐞 11/30 1-2 학생 「원주율의 달이 안 눌려요」 = 위 💎 · 📜 지갑이 달 위를 덮음 → 그 1분(오후 3:14 · 1:59)만 달 칸을 지갑 위로 올림 (다른 때는 지갑 그대로)
+  let piOn = $state(false); { const tp = setInterval(() => (piOn = piMinute(eggNow())), 3000); onDestroy(() => clearInterval(tp)); }
   function eggHave(id: string): boolean { const b = meBound(); return b ? !!b.S.get(`${bonusBase(b.cls, b.num)}/egg/${id}`) : !!me.seen[`egg-${id}`]; }
   function eggGo(id: string) {
     if (paperOn() || eggFx) return;
@@ -587,7 +589,7 @@
     <button type="button" class="hot" data-hot="fire" aria-label="모닥불" style="{propPos(CAMP.fire)};aspect-ratio:{CAMP.fire.aspect}" onclick={(e) => { poke0('fire', e); const r = fibTap(fibT, Date.now()); fibT = r.taps; if (r.hit) eggGo('e4'); }}></button>
     {#each STUMPS as st, i (i)}<button type="button" class="hot stump" data-hot="stump{i}" aria-label="그루터기" style="left:{st[0]}%;top:{st[1]}%" onclick={(e) => { poke0('fire', e); const r = stumpStep(stumpSeq, i); stumpSeq = r.seq; if (r.hit) eggGo('e5'); }}></button>{/each}
     {#each SHROOMS as m, i (i)}<button type="button" class="hot shroom" data-hot="shroom{i}" aria-label="빛 버섯" style="left:{m[0]}%;top:{m[1]}%" onclick={(e) => { poke0('shroom', e); shroomHit = { ...shroomHit, [i]: true }; if (Object.keys(shroomHit).length >= SHROOMS.length) { shroomHit = {}; eggGo('e6'); } }}></button>{/each}
-    {#each [['tree', 'left:1%;top:18%;width:17%;height:26%'], ['tree', 'left:82%;top:16%;width:17%;height:26%'], ['moon', 'left:51%;top:6%;width:10%;height:8%'], ['fly', 'left:60%;top:46%;width:14%;height:9%']] as h, i (i)}<button type="button" class="hot hid" data-hot={h[0]} aria-label="숨은 곳" style={h[1]} onclick={(e) => { poke0(h[0]!, e); if (h[0] === 'moon' && piMinute(eggNow())) eggGo('e3'); }}></button>{/each}
+    {#each [['tree', 'left:1%;top:18%;width:17%;height:26%'], ['tree', 'left:82%;top:16%;width:17%;height:26%'], ['moon', 'left:51%;top:6%;width:10%;height:8%'], ['fly', 'left:60%;top:46%;width:14%;height:9%']] as h, i (i)}<button type="button" class="hot hid" class:pi={h[0] === 'moon' && piOn} data-hot={h[0]} aria-label="숨은 곳" style={h[1]} onclick={(e) => { poke0(h[0]!, e); if (h[0] === 'moon' && piMinute(eggNow())) eggGo('e3'); }}></button>{/each}
     {#if eggFx}<EggFx kind={eggFx.kind} first={eggFx.first} name={eggFx.name} title={eggFx.title} ondone={() => (eggFx = null)} />{/if}<!-- 🥚 #74 -->
     {#each fxs as f (f.id)}<span class="cfx {f.k}" style="left:{f.x}%;top:{f.y}%" aria-hidden="true">{#each Array(f.k === 'bell' || f.k === 'glow' ? 1 : 6) as _, n (n)}<i style="--n:{n}"></i>{/each}{#if f.k === 'twinkle'}<b>✦</b>{/if}</span>{/each}
     <CampFriends {S} {pupil} enh={me.enh} bind:hiN={cfHi} /><!-- 🔥 모닥불 친구 (📜 2026-11-20) -->
@@ -1068,6 +1070,7 @@
   .snews { margin: 0; padding: 0 0 0 1.1em; display: flex; flex-direction: column; gap: 8px; font-size: 15px; line-height: 1.5; }
 
   /* 🏕 B 만지면 반응 · D 걷기 · E 친구 (transform · opacity 만) */
+  .hot.hid.pi { z-index: 60; }
   .hot { position: absolute; z-index: 4; background: none; border: 0; padding: 0; min-width: 48px; min-height: 48px; }
   .prop[data-prop='anvil'].pk :global(.img) { animation: pkBounce 0.45s ease-out; } /* 🏕 #71 그 밖 물건 = 반응 그림 4칸 (CampProp) */
   @keyframes pkBounce { 30% { transform: translateY(-8%) scale(1.04); } 60% { transform: translateY(0) scale(0.98); } }
