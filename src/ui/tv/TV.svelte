@@ -4,7 +4,7 @@
   import { petFromTag } from '../../model/pets';
   import { bandText, examDateOf } from '../../school/examEvent';
   import GateTV from '../gate/GateTV.svelte';
-  import { doorPending, isGatePack, openDoor } from '../../school/gate';
+  import { doorPending, gateSkipAsk, isGatePack, openDoor } from '../../school/gate';
   import { clearDoorVideo, doorVideo, pickDoorVideo } from '../gate/localVideo';
   import NameTag from '../cos/NameTag.svelte';
   import { cosClean } from '../../model/cosmetics';
@@ -273,6 +273,7 @@
     if (R.state.rest) endRest(S, code); // 🏕 쉼터 중 「앞으로 ▶」 = 쉼터 끝 + 수업으로 (#142)
     else if (scout?.on) { appearNow(S, L, code); return; } // 🌫 정찰 중 = 지금 등장
     else if (doorPending(step, R)) { openDoor(S, code); return; } // 🌀 문 단계 = 먼저 문 열기 (영상 → 열린 그림)
+    if (live && isGatePack(L)) { const ask = gateSkipAsk(S, live.cls, step, L.steps[nextIdx(L, R)]); if (ask && !confirm(ask)) return; } // 🌀 🧱 → ⚡ 목표 전 = 확인 창 하나
     nextStep(S, L, code);
   }
   function full() { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen?.().catch(() => {}); }
@@ -406,6 +407,9 @@
     </div>
   {:else if view === 'gate' && step && R && live}
     <div class="gpane"><GateTV {S} {R} {step} {now} admin={tvAdm(now)} cls={live.cls} /></div><!-- 🌀 마왕성 차원문 (📜 11/28) -->
+    <!-- 🐞 11/29 머리 #2 「접속해도 종합실에 용사가 안 보임」 = 평소 차시처럼 들어온 용사 줄 + 입장 수 (문 앞 바닥 · 조작 막대와 안 겹치게 왼쪽) -->
+    <p class="gin" data-k="tv-gate-in">📱 입장 <b>{ids.length}</b> / {expected.length}</p>
+    <div class="grow" data-k="tv-gate-heroes">{#each expected.filter((p) => inSet.has(p.uid)) as p (p.uid)}<div class="h"><HeroSprite id={R?.players?.[p.uid]?.hero ?? 0} scale={1.6} /><span>{p.num} <NameTag name={p.name} on={cosClean((R?.players?.[p.uid] as { cos?: unknown } | undefined)?.cos)} tv /></span></div>{/each}{#each others as u (u)}<div class="h oth"><HeroSprite id={R?.players?.[u]?.hero ?? 0} scale={1.6} /><span><NameTag name={nameOf(u)} on={cosClean((R?.players?.[u] as { cos?: unknown } | undefined)?.cos)} tv /></span></div>{/each}</div>
   {:else if view === 'concept' && step}
     <!-- 📖 개념 = 2분할 (왼 개념 · 오른 문제 · 누르면 크게) -->
     <div class="split" class:z1={zoom === 1} class:z2={zoom === 2}>
@@ -635,6 +639,9 @@
   .h span { font-size: var(--tv-small); font-weight: 700; background: rgba(8, 9, 12, 0.72); padding: 0.2cqh 0.7cqw; border-radius: 999px; white-space: nowrap; }
   .h.nin { opacity: 0.4; }
   .gpane { position: absolute; inset: 0; z-index: 0; }
+  .gin { position: absolute; z-index: 2; left: 1.2cqw; top: 8cqh; margin: 0; padding: 0.4cqh 1cqw; border-radius: 99px; background: rgba(10, 8, 18, 0.72); color: #fff; font: 800 2.2cqh var(--font); } .gin b { color: var(--accent); }
+  .grow { position: absolute; z-index: 2; left: 2cqw; right: 42cqw; bottom: 6cqh; display: flex; flex-wrap: wrap-reverse; align-items: flex-end; gap: 0.6cqh 0.8cqw; pointer-events: none; }
+  .grow .h span { font-size: 1.7cqh; color: #fff; text-shadow: 0 1px 2px #000; }
   .split { position: absolute; left: 2cqw; right: 2cqw; top: 13cqh; bottom: 16cqh; z-index: 1; display: grid; grid-template-columns: 1fr 1fr; gap: 1.4cqw; }
   /* 🐞 2026-11-15 「문제 1번 확대 = 좁은 세로 띠」: 0fr 1fr + 첫 칸 숨김 = 남은 칸이 0 폭 첫 줄로 들어감 → 확대 = 한 칸 1fr */
   .split.z1, .split.z2 { grid-template-columns: 1fr; }
