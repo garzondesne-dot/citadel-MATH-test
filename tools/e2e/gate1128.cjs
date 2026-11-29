@@ -18,7 +18,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
   await ctx.addInitScript(() => { try { localStorage.setItem('atb-e2e-nointro', '1'); for (const w of ['me', 'teacher', '1-1|3']) localStorage.setItem(`citadel-exam-cut|${w}|2026-12-10`, '1'); } catch { /* */ } });
   const txt = async (p, s) => ((await p.textContent(s).catch(() => '')) || '').replace(/\s+/g, ' ').trim();
   // ① 교사
-  const t = await ctx.newPage(); t.on('pageerror', (e) => errs.push('교사 ' + e));
+  const t = await ctx.newPage(); t.on('pageerror', (e) => errs.push('교사 ' + e)); const dialogs = []; t.on('dialog', (d) => { dialogs.push(d.message()); d.accept(); }); // 🐞 11/29 #3 🧱 → ⚡ 목표 전 확인 창
   await t.goto(B + '?role=teacher'); await t.evaluate(() => localStorage.clear()); await t.reload(); await t.waitForSelector('.tabs');
   await t.evaluate(([k, e1]) => { window.__dbSet('school/abc/key', k); window.__dbSet('prep/addons/castle/eval-1', { ...e1, at: Date.now() }); window.__dbSet('held/1-1/set-06', true); }, [K, E1]);
   await t.reload(); await t.waitForSelector('.tabs');
@@ -46,6 +46,12 @@ fs.mkdirSync(SHOTS, { recursive: true });
   ok('② 폰 = 답안지 A세트 (TV 를 봐요 대신)', (await txt(s, '[data-k="abc-set"]')).includes('A') && !(await s.$('[data-k="talk"]')));
   const pickAll = async (p, ans) => { const rows = await p.$$('[data-k="abc-row"]'); for (let i = 0; i < rows.length; i++) await (await rows[i].$(`[data-k="abc-opt"][data-v="${ans[i]}"]`)).click(); };
   const send = async (p) => { for (let i = 0; i < 2; i++) { await p.click('.ab .bact button, .ab button.pmain'); await p.waitForTimeout(300); } };
+  // 🐞 11/29 머리 #1 정답표가 없어도 고르기는 됨 · 내기만 막힘
+  await t.evaluate(() => window.__dbSet('school/abc/key', null)); await s.waitForTimeout(2600);
+  const optOn = await s.$eval('[data-k="abc-opt"]', (b) => !b.disabled); const sendOff = /정답표가 오면/.test(await txt(s, '.ab'));
+  ok('🐞#1 정답표 없음 = 번호는 눌림 · 내기만 막힘', optOn && sendOff);
+  await s.screenshot({ path: `${SHOTS}/ph-2a-nokey.png` });
+  await t.evaluate((k) => window.__dbSet('school/abc/key', k), K); await s.waitForTimeout(2600);
   await pickAll(s, [...K.A]); await s.screenshot({ path: `${SHOTS}/ph-2-sheet.png` }); await send(s);
   await s.waitForSelector('[data-k="gate-pass"]', { timeout: 8000 });
   await s.waitForSelector('[data-k="gate-got"]', { timeout: 6000 }).catch(() => {});
@@ -56,6 +62,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
   ok('② TV 「🧱 돌 한 조각이 올라갔다! · 1 / 12」 · 이름 없음', /돌 한 조각이 올라갔다! · 1 \/ \d+/.test(ban) && (await tv.$eval('[data-k="tv-gate"]', (e) => e.dataset.pass)) === '1', ban);
   ok('② TV 오른쪽 위 카드 = 🧱 답안지 통과 1 / 12', /답안지 통과\s*1\s*\/\s*12/.test(await txt(tv, '[data-k="tv-gate-card"]')), await txt(tv, '[data-k="tv-gate-card"]'));
   await tv.mouse.move(600, 400); await tv.waitForTimeout(500); await tv.screenshot({ path: `${SHOTS}/tv-2-piece.png` });
+  ok('🐞#2 TV 차원문 = 들어온 용사 줄 + 입장 수', (await tv.$$('[data-k="tv-gate-heroes"] .h')).length >= 1 && /입장\s*\d+/.test(await txt(tv, '[data-k="tv-gate-in"]')), await txt(tv, '[data-k="tv-gate-in"]'));
   await t.bringToFront(); await t.waitForTimeout(1200);
   ok('② 리모컨 지금 카드 = TV 와 같은 「🧱 답안지 통과 · 1 / 12」 · 학생판 3번 ✔', /답안지 통과 · 1 \/ 12/.test(await txt(t, '[data-k="gate-line"]')) && (await txt(t, '.n[data-n="3"] [data-k="gate-mark"]')) === '✔', await txt(t, '[data-k="gate-line"]'));
   await t.screenshot({ path: `${SHOTS}/remote-1-sheet.png` });
@@ -68,7 +75,15 @@ fs.mkdirSync(SHOTS, { recursive: true });
   const ab = await s.evaluate(() => window.__dbGet('bonus/1-1/3/abc'));
   ok('③ 답안지 기록 그대로(A 통과) · 연습 판 수 1', ab?.pass?.by === 'A' && !ab.B && (await s.evaluate(() => window.__dbGet('bonus/1-1/3/gate/p'))) === 1, JSON.stringify(ab?.pass));
   await s.screenshot({ path: `${SHOTS}/ph-4-practice.png` });
-  // ④ 에너지
+  // ④ 에너지 (목표 전 = 확인 창 → 넘김 → ◀ 되돌리면 뼈대 다시 비워짐 → 다시 넘김)
+  await t.bringToFront(); await t.click('[data-k="main"]'); await t.waitForTimeout(1200);
+  ok('🐞#3 목표 전 🧱 → ⚡ = 확인 창 하나', dialogs.length === 1 && /목표 전/.test(dialogs[0] || ''), (dialogs[0] || '').split('\n')[0]);
+  ok('🐞#3 넘긴 뒤 반 합 s = 1 (현자 채움)', (await t.evaluate(() => window.__dbGet('school/gate/tally/1-1')))?.s === 1);
+  await t.click('[aria-label="앞 단계"]'); await t.waitForTimeout(1500);
+  const tb = await t.evaluate(() => window.__dbGet('school/gate/tally/1-1'));
+  await tv.bringToFront(); await tv.waitForTimeout(1200);
+  ok('🐞#3 ◀ 되돌림 = 반 합 s 0 · TV 다시 🧱 카드', tb?.s === 0 && /답안지 통과\s*1\s*\/\s*12/.test(await txt(tv, '[data-k="tv-gate-card"]')), JSON.stringify(tb));
+  await tv.screenshot({ path: `${SHOTS}/tv-2b-back.png` });
   await t.bringToFront(); await t.click('[data-k="main"]'); await t.waitForTimeout(800);
   await s.bringToFront(); await s.waitForSelector('[data-k="gate-random"]', { timeout: 8000 });
   ok('④ 폰 = ⚡ 에너지 화면 · 반 카드 · 🎲', !!(await s.$('[data-k="gate-card"]')) && /108 기준/.test(await txt(s, '[data-k="gate-card"]')));

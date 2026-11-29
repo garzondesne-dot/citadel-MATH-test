@@ -35,10 +35,11 @@ describe('🧱 뼈대', () => {
     expect(gateTally(S, '1-2')).toEqual({ n: 17, pass: 2, e: 5 });
     expect(publishTally(S, '1-2')).toEqual({ n: 17, pass: 2, e: 5, s: 0 });
     expect(tallyOf(S, '1-2')).toMatchObject({ n: 17, pass: 2, e: 5, at: 1000, s: 0 });
-    // ⚡ 단계로 넘어감 = 현자 채움 표시 · 한 번 켜지면 그대로
+    // ⚡ 단계 = 현자 채움 표시 · 🧱 로 되돌리면 다시 0 (🐞 11/29 머리 #3)
     expect(publishTally(S, '1-2', true)).toMatchObject({ s: 1 });
-    expect(publishTally(S, '1-2')).toMatchObject({ s: 1 });
     expect(tallyOf(S, '1-2').s).toBe(1);
+    expect(publishTally(S, '1-2')).toMatchObject({ s: 0 });
+    expect(tallyOf(S, '1-2').s).toBe(0);
   });
 });
 

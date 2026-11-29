@@ -41,7 +41,7 @@
   import { AJ } from '../../rest/ajae';
   import { boardCols, boardScroll, cellOf, givenName, swordDots, todayCols, todayRow, type Cell } from '../../school/stuBoard';
   import { kstToday0 } from '../../school/noteDiff';
-  import { doorPending, enteredOf, gateCard, gateOf, gateRoster, isGatePack, myGatePath, gateBase, openDoor, publishTally } from '../../school/gate';
+  import { doorPending, enteredOf, gateCard, gateOf, gateRoster, gateSkipAsk, isGatePack, myGatePath, gateBase, openDoor, publishTally } from '../../school/gate';
   import { abcRecPath, type AbcRec } from '../../school/abcSheet';
 
   // ⑬ 대기실 · ⑭ 리모컨 (#119 · DECISIONS 「대기실 확정」 「리모컨 칸 고정」 「도구 두 줄 맞춤」) — 같은 틀: 위 막대 · 가운데(스크롤 없음) · 주요 단추 68 · 수업 중 막대 62
@@ -267,6 +267,7 @@
     if (isEnd(L, R)) { sheet = 'ask'; return; }
     if (R.state.rest) endRest(S, code); // 🏕 쉼터 중 「다음 ▶」 = 쉼터 끝 + 수업으로
     else if (doorPending(step, R)) { openDoor(S, code); return; } // 🌀 문 단계 = 먼저 「🌀 문 열기 (영상)」
+    { const ask = gatePack ? gateSkipAsk(S, live.cls, step, nextStepObj) : null; if (ask && !confirm(ask)) return; } // 🌀 🧱 → ⚡ 목표 전 = 확인 창 하나
     if (nextStepObj?.kind === 'boss' && L.boss?.links?.length && bossLive(L, R).items <= 1 && !bossAsked) { sheet = 'bossask'; return; } // 👑 #27 ④ 남은 문항 ≤ 1 = 형성평가도 복습으로?
     nextStep(S, L, code);
   }
