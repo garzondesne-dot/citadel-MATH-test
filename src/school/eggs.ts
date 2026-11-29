@@ -6,7 +6,7 @@ export interface Egg { id: string; no: number; ic: string; name: string; title: 
 export const EGGS: Egg[] = [
   { id: 'e1', no: 1, ic: '🔢', name: '일사일사 이일삼오육', title: 'egg_root2', how: '🚪 코드 칸에 1414', hint: '√2를 외울 때 부르는 그 주문, 앞 네 자리를 문에 말해 봐 (일사일사…)', hint2: '1.414…' },
   { id: 'e2', no: 2, ic: '💯', name: '참 잘했어요', title: 'egg_100', how: '🚪 코드 칸에 100', hint: '시험에서 가장 받고 싶은 점수를 문에 말해 봐', hint2: '세 자리 숫자' },
-  { id: 'e3', no: 3, ic: '🌙', name: '원주율의 달', title: 'egg_pi', how: '3:14 무렵(새벽 · 오후 3:13 ~ 3:15)에 달 누르기', hint: '원주율의 첫 자리들이 시계에 뜨는 순간, 달을 봐', hint2: '오후 3시 14분' },
+  { id: 'e3', no: 3, ic: '🌙', name: '원주율의 달', title: 'egg_pi', how: '3:14 무렵(새벽 · 오후 3:13 ~ 3:15)에 달 누르기', hint: '원주율의 첫 자리들이 시계에 뜨는 순간, 달을 봐', hint2: '3시 14분 무렵' },
   { id: 'e4', no: 4, ic: '🔥', name: '피보나치 불꽃', title: 'egg_fib', how: '모닥불 8번 연달아' },
   { id: 'e5', no: 5, ic: '🪵', name: '넷이 둘러앉기', title: 'egg_round', how: '그루터기 4개 시계 방향 차례로' },
   { id: 'e6', no: 6, ic: '🍄', name: '빛 버섯 별자리', title: 'egg_inf', how: '빛나는 버섯 모두 누르기' },
