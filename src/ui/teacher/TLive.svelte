@@ -307,6 +307,8 @@
     </div>
   {/snippet}
   {#snippet att()}
+    <!-- ✋ 답안지 확인 (📜 11/29) = 학생판 바로 위 · 눈에 띄게 -->
+    {#if gWait.length}<div class="gwait" data-k="gate-wait"><div class="gwh"><b>✋ 확인 필요 {gWait.length}</b>{#if gWait.length > 1}<button type="button" class="gwall" data-k="gate-wait-all" onclick={ckAll}>✔ 모두 확인</button>{/if}</div>{#each gWait as w (w.base)}<div class="gwr" data-k="gate-wait-row" data-n={w.num}><span class="gwn">{w.num} {w.name}</span><span class="gws">{w.by}세트 · {w.ok}/{w.n} {w.pass ? '⭕' : '❌'}</span><button type="button" data-k="gate-wait-ok" onclick={() => ckOne(w.base)}>✔ 확인</button></div>{/each}</div>{/if}
     <div class="card att" aria-label="학생판" data-k="board" data-mid={curMid ?? ""}>
       <div class="hd"><span class="lab">👥 학생판{isLobby(R) ? ' · 대기실' : scouting ? ' · 정찰 중' : ''}</span>
         {#if isLobby(R)}<b class="cnt">{ids.length} <small>/ {expected.length}</small></b>
@@ -393,7 +395,6 @@
         {:else if gk && gCard}
           <!-- 🌀 차원문 (📜 11/28 시안 0): 체력 칸 자리 = TV 카드와 같은 막대 · 한 줄 -->
           <div class="adj talk" aria-label="차원문 현황" data-k="gate-now"><div class="hpl"><div class="b"><i style:width="{gCard.bar * 100}%" style:background={gk === 'energy' ? 'linear-gradient(90deg,#5a7dff,#b78cff)' : gk === 'sheet' ? '#c98a5a' : ''}></i></div><small>{gCard.line}</small></div></div>
-          {#if gWait.length}<div class="gwait" data-k="gate-wait"><div class="gwh"><b>✋ 확인 필요 {gWait.length}</b>{#if gWait.length > 1}<button type="button" class="gwall" data-k="gate-wait-all" onclick={ckAll}>✔ 모두 확인</button>{/if}</div>{#each gWait as w (w.base)}<div class="gwr" data-k="gate-wait-row" data-n={w.num}><span class="gwn">{w.num} {w.name}</span><span class="gws">{w.by}세트 · {w.ok}/{w.n} {w.pass ? '⭕' : '❌'}</span><button type="button" data-k="gate-wait-ok" onclick={() => ckOne(w.base)}>✔ 확인</button></div>{/each}</div>{/if}
         {:else if !gk && gatePack && step?.kind === 'intro'}
           <div class="adj talk" aria-label="말할 거리"><p><b>💬</b> {step.say ?? ''}</p></div>
         {:else if step?.kind === 'concept' && talkOf(step.say ?? '')}
@@ -802,7 +803,7 @@
   .wlist { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; } .wlh { font-size: 13px; font-weight: 700; color: var(--text-2); } .wl { display: flex; align-items: center; gap: 8px; font-size: 14px; } .wl b { flex: none; } .wl span { flex: 1; min-width: 0; overflow-wrap: anywhere; } .wl.bad span { color: var(--bad); } .wl.off { opacity: 0.45; } .wl button { flex: none; min-height: 36px; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 600 13px var(--font); }
   .ajr { display: grid; gap: 6px; font: 700 14px var(--font); color: var(--text-2); } .ajrs { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; } .ajrs button { min-height: 40px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 800 15px var(--font); } .ajrs button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .btn.locked { background: var(--surface-2); color: var(--text-2); box-shadow: 0 3px 0 #11131a; }
-  .gwait { display: grid; gap: 6px; margin-top: 8px; padding: 10px; border-radius: 12px; border: 2px solid var(--accent); background: var(--surface-2); }
+  .gwait { display: grid; gap: 6px; margin: 0 0 8px; padding: 10px; border-radius: 12px; border: 2px solid var(--accent); background: var(--surface-2); }
   .gwh { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .gwh b { font-size: 15px; }
   .gwr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 14px; }
   .gwn { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gws { color: var(--text-2); white-space: nowrap; }

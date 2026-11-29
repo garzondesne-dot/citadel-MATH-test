@@ -48,8 +48,8 @@
       <p class="rt">{res.title}</p>
       {#if !res.wrong.length}
         <div class="stones" aria-hidden="true">{#each Array(7) as _, i (i)}<i style="--i:{i}">🪨</i>{/each}</div>
-        <p class="big ok" data-k="abc-pass">{practice ? '7 / 7 · 연습 통과!' : T.pass}</p>
-        <p class="sub">{practice ? '연습은 기록 · 조각 · 에너지 · 보상이 없어요' : T.after}</p>
+        <p class="big ok" data-k="abc-pass">{practice ? '7 / 7 · 연습 통과!' : st.kind === 'wait' ? '7 / 7 · 모두 맞았어요!' : T.pass}</p>
+        {#if st.kind !== 'wait'}<p class="sub">{practice ? '연습은 기록 · 조각 · 에너지 · 보상이 없어요' : T.after}</p>{/if}
       {:else}
         <p class="big" data-k="abc-score">{T.fail(res.ok, res.total)}</p>
         <p class="sub">{T.wrongLine}</p>
@@ -59,7 +59,7 @@
     </section>
     {#if st.kind === 'wait'}
       <p class="waitb" data-k="abc-wait">{T.wait}<small>{T.waitSub}</small></p>
-      <BottomAction dock={false} mainLabel={T.wait} text="⏳ 선생님 확인 기다리는 중" disabled why={T.waitSub} onmain={() => {}} />
+      <BottomAction dock={false} mainLabel={T.wait} text="⏳ 선생님 확인 기다리는 중" disabled onmain={() => {}} />
     {:else if st.kind === 'done' || (practice && st.kind === 'redo')}
       <BottomAction dock={false} mainLabel={practice ? '연습 끝' : '🏰 성채 던전으로'} text={practice ? '◀ 연습 끝' : '🏰 성채 던전으로'} onmain={() => (oncastle ? oncastle() : onclose())} />
     {:else}
@@ -70,7 +70,7 @@
       <p class="rt">{title} · {st.ok} / {st.n}</p>
       <p class="waitb" data-k="abc-wait">{T.wait}<small>{T.waitSub}</small></p>
     </section>
-    <BottomAction dock={false} mainLabel={T.wait} text="⏳ 선생님 확인 기다리는 중" disabled why={T.waitSub} onmain={() => {}} />
+    <BottomAction dock={false} mainLabel={T.wait} text="⏳ 선생님 확인 기다리는 중" disabled onmain={() => {}} />
   {:else if st.kind === 'done'}
     <section class="res" data-k="abc-done">
       <div class="stones still" aria-hidden="true">{#each Array(7) as _, i (i)}<i style="--i:{i}">🪨</i>{/each}</div>
