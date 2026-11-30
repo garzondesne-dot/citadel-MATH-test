@@ -151,7 +151,7 @@
     const L = roomPack(p, r, safe(r.sprite)), S2: Store = { ...memoryStore(), kind: 'memory' as const }, code = `C${Date.now() % 1e6}`;
     openRoom(S2, L, code, PROFILES.board);
     const M = `${roomPath(code)}/meta`;
-    S2.set(`${M}/castle`, true); S2.set(`${M}/fresh`, { [r.id]: preview ? 0 : baseVer(recs[r.id]) });
+    const cl = !!recs[r.id]?.clear; S2.set(`${M}/castle`, true); S2.set(`${M}/fresh`, { [r.id]: preview || !cl ? 0 : baseVer(recs[r.id]) }); if (!cl) S2.set(`${M}/lock0`, true); // 📜 11/30 처치 전 = 늘 학습지 숫자 · 처치 뒤 = 새 숫자로 연습
     S2.set(`${M}/retries`, 3); S2.set(`${M}/healMax`, 0); S2.set(`${M}/solve`, 0); S2.set(`${M}/pct`, 100);
     nextStep(S2, L, code);
     sfx(r.boss ? 'mon-appear-boss' : 'mon-appear', 0.8);
@@ -253,7 +253,7 @@
       {#if top}{@render top()}{/if}
       {#if gate && floors.length}<button type="button" class="rnd" data-k="gate-random" onclick={randomGo}><b>{GATE_TXT.random}</b><small>{GATE_TXT.randomSub}</small></button><p class="fxl">아래에서 직접 골라도 돼요</p>{/if}
       <!-- 🏰 옛 정식 「게임처럼」 배치 (📜 2026-11-17 #16 · js/raid/bonus.js render): 큰 띠(보스 방 배경 + 소개) → 💎 보상 줄 → 🌀 층 포털 → 그 층 방 지도(몬스터 · 번호 · 이름 · 상태 · 💎) · 값 · 열림 규칙은 그대로 -->
-      {#if !gate}<div class="cshero" style:background-image="url({dungeonOf('citadel-boss')})" data-k="castle-hero"><p>교과서 평가 문제를 숫자만 바꾼 문제 · <b>방 하나에 몬스터 한 마리</b><br /><small>순서 없이 아무 방이나 · 그 차시 진도를 나가면 방이 열려요 · 👑 보스 방은 열린 방의 60%를 처치하면!</small></p></div>{/if}
+      {#if !gate}<div class="cshero" style:background-image="url({dungeonOf('citadel-boss')})" data-k="castle-hero"><p>교과서 평가 문제를 숫자만 바꾼 문제 · <b>방 하나에 몬스터 한 마리</b><br /><small>순서 없이 아무 방이나 · 그 차시 진도를 나가면 방이 열려요 · 👑 보스 방은 열린 방의 60%를 처치하면! · 처음 깰 때까지 같은 숫자 · 깬 뒤엔 새 숫자로 연습</small></p></div>{/if}
       {#if !gate}<p class="fxl">✨ 🏆 업적 {seals}개 · 층마다 👑 보스 방을 처음 처치하면 업적 +1 (🎯 허수아비 형성평가 재대결도)</p>{/if}
       {#if !preview}<p class="gml" data-k="castle-gem">💎 방을 처음 처치하면 <b>+{CASTLE_GEM.room}</b> · 👑 보스 방 <b>+{CASTLE_GEM.roomBoss}</b> + 🏆 업적 <b>+{CASTLE_GEM.seal}</b>{anyClear ? '' : ` · 🎁 첫 방은 +${CASTLE_GEM.first} 더!`}</p>{/if}
       {#if !floors.length}

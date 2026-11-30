@@ -51,7 +51,7 @@ const norm = (t) => String(t).replace(/\s+/g, '').replace(/^\d+[⑴⑵⑶⑷⑸�
   const s = await ctx.newPage(); s.on('pageerror', (e) => errs.push(String(e)));
   await s.goto(B); await s.evaluate(() => { localStorage.setItem('citadel-v1-login', JSON.stringify({ cls: '1-1', num: 3 })); }); await s.reload(); await s.waitForSelector('.stage');
   await s.click('button[aria-label="성채"]'); await s.waitForSelector('.sheet .floor');
-  const fl = await s.$$eval('.sheet .floor', (x) => x.map((e) => e.getAttribute('data-floor')));
+  const fl = await s.$$eval('.sheet .floor', (x) => x.map((e) => e.getAttribute('data-floor')).filter(Boolean)); // 🌀 차원문 칸(data-floor 없음 · 11/28) 빼고
   ok('② 캠프 성채 시트 = 보이는 층 (층 순서)', fl.join(',') === 'eval-1,eval-2', fl.join(','));
   await s.screenshot({ path: `${SHOTS}/castle-4-camp-sheet.png` });
   await s.click('.sheet .floor[data-floor="eval-1"]'); await s.waitForSelector('[data-k="castle"] [data-room]');
@@ -72,7 +72,7 @@ const norm = (t) => String(t).replace(/\s+/g, '').replace(/^\d+[⑴⑵⑶⑷⑸�
   await s.waitForTimeout(1500); await s.screenshot({ path: `${SHOTS}/castle-7-graded.png` });
   await main(); // 다음 틀린 문제 (생각 시간 뒤)
   const b1 = await curQ();
-  ok('③ 틀린 소문제만 다시 = 새 숫자(판 1)', b1 && b1.k === 1 && b1.q.q !== a1.q.q, b1 && b1.q.q);
+  ok('③ 📜 11/30 처음 처치 전 = 틀린 소문제 다시 = 같은 숫자(판 0 · 학습지 숫자)', b1 && b1.k === 0 && b1.q.q === a1.q.q, b1 && b1.q.q);
   await pick(Number(b1.q.a)); await s.screenshot({ path: `${SHOTS}/castle-8-retry.png` }); await main();
   await s.waitForSelector('[data-k="castle-res"]', { timeout: 15000 });
   const res = await s.$eval('[data-k="castle-res"]', (e) => ({ c: e.getAttribute('data-clear'), t: e.textContent.replace(/\s+/g, ' ') }));

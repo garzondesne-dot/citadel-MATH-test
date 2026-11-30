@@ -32,6 +32,8 @@ export const unlocksOf = (R: Room, mid: string, uid: string) => Number((R as { u
 export const shiftOf = (R: Room, mid: string) => { const f = R.meta.fresh?.[mid]; return typeof f === 'number' ? f : f ? 1 : 0; };
 /** 🏰 성채 방 (📜 2026-11-14 · 정식 bonus.js): 틀린 소문제만 다음 판(버전) 숫자로 · 맞힌 소문제는 그 판 그대로 잠김 */
 export const isCastle = (R: Room) => !!R.meta.castle;
+/** 🏰 📜 11/30 선생님 「자기 문제가 자기 숙제 · 그 방을 처음 처치할 때까지 숫자 변경 안 되게」 = 그 학생이 아직 처치 못 한 방 = 틀려도 · 다시 들어와도 첫 판(학습지 숫자 vers[0]) 그대로 · 처치한 뒤부터 새 숫자 */
+export const castleLock0 = (R: Room) => isCastle(R) && !!(R.meta as { lock0?: boolean }).lock0;
 
 // ── 단계 ─────────────────────────────────────────────────
 export const stepIdx = (R: Room) => R?.state?.step ?? -1; // 🚨 11/19 ⓪ 반쪽 방 = 대기실처럼
@@ -70,6 +72,7 @@ export const itemsFor = (L: LessonPack, R: Room, mid: string, uid: string, attem
 /** 🏰 소문제마다 판 번호: 처음 = 들어온 판(shift) · 그 소문제를 틀릴 때마다 +1 (맞히면 그 판에 머묾) */
 export function castleVers(L: LessonPack, R: Room, mid: string, uid: string, attempt: number): number[] {
   const seed = seedOf(R, uid), b = shiftOf(R, mid), v = items(L, mid, seed, b).map(() => b);
+  if (castleLock0(R)) return v.map(() => 0); // 📜 11/30 첫 처치 전 = 늘 첫 판
   for (const t of attemptsOf(R, mid, uid)) {
     if (t.attempt >= attempt) break;
     v.forEach((vi, i) => { const q = items(L, mid, seed, vi)[i]; if (!(q && t.given != null && t.given[i] != null && grade(q, t.given[i] as Given))) v[i] = vi + 1; });
@@ -218,7 +221,7 @@ export function plainRecord(L: LessonPack, R: Room, mid: string, uid: string): R
 export const CHAIN_SLOTS = 4;
 export const PRAC_MAX = 3;
 export const isChain = (L: LessonPack, R: Room, mid: string) => NEWR(R) && !!L.monsters[mid]?.chain;
-export const chainItems = (L: LessonPack, R: Room, mid: string, uid: string, pass: number) => packChainItems(L, mid, seedOf(R, uid), (pass || 0) + shiftOf(R, mid));
+export const chainItems = (L: LessonPack, R: Room, mid: string, uid: string, pass: number) => packChainItems(L, mid, seedOf(R, uid), castleLock0(R) ? 0 : (pass || 0) + shiftOf(R, mid)); // 📜 11/30 🏰 첫 처치 전 = 소레이드도 첫 판
 export const chainSubs = (R: Room, mid: string, uid: string) => { const a = R.chain?.[mid]?.[uid] || {}; return keys(a).map(Number).sort((x, y) => x - y).map((k) => ({ k, ...(a[k] as ChainSub) })); };
 export const whyStages = (its: Question[]) => (its || []).map((q, i) => (q && q.why ? i : -1)).filter((i) => i >= 0);
 export const pracUsed = (R: Room, mid: string, uid: string, rec?: { pass?: number }) => Math.max(Number(R.players?.[uid]?.pr?.[mid]) || 0, (rec && rec.pass) || 0);

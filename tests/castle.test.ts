@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { baseVer, castleState, checkCastle, clearedBy, diffRooms, reviveRaw, roomPack, SPRITE_RE, spanOf, type CastlePack } from '../src/school/castle';
 import { checkUpload } from '../src/school/packUpload';
-import { castleVers, itemsFor, plainRecord, seedOf } from '../src/raid/raid';
+import { castleVers, chainItems, itemsFor, plainRecord, seedOf } from '../src/raid/raid';
 import { answerOf } from '../src/raid/raid';
 import { items } from '../src/engine/lessons';
 import { SUBJ } from '../src/engine/subject';
@@ -147,5 +147,23 @@ describe('🏰 옛 1층 7마리 기록 (정식 roomRec LEGACY)', async () => {
     const r = withLegacy('eval-1', raw);
     expect(['q01', 'q02', 'q03', 'q04', 'q05', 'q06', 'q07'].map((k) => !!r[k]?.clear)).toEqual([true, true, true, true, true, true, false]);
     expect(raw).not.toHaveProperty('q01'); expect(withLegacy('eval-2', raw)).toBe(raw);
+  });
+});
+
+describe('🏰 📜 11/30 처음 처치할 때까지 같은 숫자 (방마다)', () => {
+  const P = checkCastle(raw('eval-1.json'), look).pack!;
+  const room = P.rooms.find((r) => r.id === 'q05')!, L = roomPack(P, room);
+  const mk = (subs: Given[][], lock0: boolean): Room => ({ meta: { code: 'C', lesson: L.id, version: 4, created: 0, retries: 3, healMax: 0, bossTries: 4, think: 0, solve: 0, castle: true, fresh: { [room.id]: 0 }, ...(lock0 ? { lock0: true } : {}) } as Room['meta'], state: { step: 0, stepAt: 0 }, subs: { [room.id]: { u: Object.fromEntries(subs.map((g, i) => [String(i), g])) } } });
+  const wrongOf = (q: Question): Given => (q.type === 'choice' ? (q.answerIndex + 1) % q.choices.length : q.type === 'number' ? q.answer + 1 : q.type === 'ox' ? !q.answer : q.type === 'multi' ? [] : null);
+  it('처치 전 = 다 틀려도 2 · 3 · 4번째 기회 모두 학습지 숫자(판 0) · 처치 뒤 = 지금처럼 틀린 소문제만 새 숫자', () => {
+    const g = room.vers[0]!.map((q) => wrongOf(q));
+    for (let a = 1; a <= 3; a++) { expect(castleVers(L, mk(Array(a).fill(g), true), room.id, 'u', a)).toEqual([0, 0, 0, 0]); expect(itemsFor(L, mk(Array(a).fill(g), true), room.id, 'u', a)).toEqual(room.vers[0]); }
+    expect(castleVers(L, mk([g], false), room.id, 'u', 1)).toEqual([1, 1, 1, 1]);
+  });
+  it('소레이드 방도 처치 전 = 첫 판', () => {
+    const ch = P.rooms.find((r) => r.chain)!, LC = roomPack(P, ch);
+    const R = (lock0: boolean): Room => ({ meta: { code: 'C', lesson: LC.id, version: 4, created: 0, castle: true, fresh: { [ch.id]: 0 }, ...(lock0 ? { lock0: true } : {}) } as Room['meta'], state: { step: 0, stepAt: 0 } });
+    expect(chainItems(LC, R(true), ch.id, 'u', 2)).toEqual(ch.vers[0]);
+    expect(chainItems(LC, R(false), ch.id, 'u', 2)).toEqual(ch.vers[2]);
   });
 });
