@@ -36,7 +36,7 @@
   onDestroy(() => stopDrive());
   let pick = $state(false), pickErr = $state('');
   const fun = $derived(funOf(R));
-  const joinN = $derived(!R?.state.rest || !fun || fun.phase !== 'join' || !['ak', 'lg'].includes(fun.kind as string) ? -1 : Object.keys(((R as unknown as { fv?: Record<string, Record<string, unknown>> }).fv?.[`${fun.kind}${fun.g}_j`]) || {}).length);
+  const joinN = $derived(!R?.state.rest || !fun || fun.phase !== 'join' || !['ak', 'akt', 'lg'].includes(fun.kind as string) ? -1 : Object.keys(((R as unknown as { fv?: Record<string, Record<string, unknown>> }).fv?.[`${fun.kind}${fun.g}_j`]) || {}).length);
   function restBtn() { if (!R) return; if (!R.state.rest) { setRest(S, code, true, 1); pick = true; } else pick = true; pickErr = ''; now = Date.now(); }
   function choose(k: Game) { if (!R) return; const e = startFun(S, code, R, k, { which: 'now', no: L.no, me: 'tp' }); pickErr = e || ''; if (!e) pick = false; now = Date.now(); }
   const where = $derived(!R ? '' : isLobby(R) ? '대기실' : isEnd(L, R) ? '마무리' : R.state.rest ? '🏕 쉼터' : short(step));
@@ -47,7 +47,7 @@
   <div class="ph">{#key code}<Student {S} {L} {code} uid="me" num={0} {nick} />{/key}{#if tvOn}<div class="tvw" data-k="try-tv"><TV {S} {L} live={{ code, cls: 'test', lesson: L.id, test: true }} now={clock.now} embed /></div>{/if}</div>
   <nav class="rbar" class:t={trial} aria-label="진행 리모컨" data-k="try-remote">
     <button type="button" aria-label="앞 단계" data-k="try-prev" disabled={!R || isLobby(R)} onclick={() => go(-1)}>◀</button>
-    {#if joinN >= 0}<button type="button" class="nx" data-k="try-go" onclick={() => { if (joinN < 2) { pickErr = '2명부터 시작해요'; pick = true; } else lgGo(S, code); now = Date.now(); }}>▶ {fun?.kind === 'ak' ? '🥏' : '🏁'} 출발 {joinN}명</button>{:else}<button type="button" class="nx" aria-label="다음 단계" data-k="try-next" disabled={!R || isEnd(L, R)} onclick={() => go(1)}>다음 ▶</button>{/if}
+    {#if joinN >= 0}<button type="button" class="nx" data-k="try-go" onclick={() => { const mn = (fun?.kind as string) === 'akt' ? 4 : 2; if (joinN < mn) { pickErr = `${mn}명부터 시작해요`; pick = true; } else lgGo(S, code); now = Date.now(); }}>▶ {(fun?.kind as string) === 'lg' ? '🏁' : '🥏'} 출발 {joinN}명</button>{:else}<button type="button" class="nx" aria-label="다음 단계" data-k="try-next" disabled={!R || isEnd(L, R)} onclick={() => go(1)}>다음 ▶</button>{/if}
     <button type="button" class:on={!!R?.state.rest} aria-pressed={!!R?.state.rest} aria-label="쉼터" data-k="try-rest" disabled={!R || isLobby(R)} onclick={restBtn}>🏕</button>
     <button type="button" class:on={!!R?.state.focus} aria-pressed={!!R?.state.focus} aria-label="집중" data-k="try-focus" disabled={!R || isLobby(R)} onclick={() => { setFocus(S, code, !R?.state.focus); now = Date.now(); }}>⏸</button>
     {#if trial}<button type="button" class:on={tvOn} aria-pressed={tvOn} aria-label="📺 TV 화면 보기" data-k="try-tv-btn" onclick={() => (tvOn = !tvOn)}>📺</button>{/if}

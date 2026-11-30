@@ -12,7 +12,8 @@ describe('🏫 학교판 알까기 숨김', () => {
     expect(schoolHides('rest-alkkagi', false)).toBe(false);
     expect(FEATS.some((f) => f.id === 'rest-alkkagi')).toBe(true);
     expect(GAMES.map((g) => g.k)).toContain('ak'); // 쉼터 목록 맨 뒤 (선생님이 엶)
-    expect(GAMES.at(-1)?.k).toBe('ak');
+    expect(GAMES.slice(-2).map((g) => g.k)).toEqual(['ak', 'akt']); // 🥏 개인전 · 팀전 (11/30 팀전 = 맨 뒤)
+    expect(schoolHides('rest-alkkagi-team', true)).toBe(true);
     void feat; void gamesOn;
   });
 });

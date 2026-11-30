@@ -10,24 +10,26 @@ import { AJ, nextRound, startAj, stepAj, standingsAj, type Aj, type Ans } from '
 import { isBeta } from '../school/school';
 import { isLgBot, LG, rkJoin, rkTurn, startLg, stepLg, type Lg } from './landgrab';
 import { AK, rkJoin as akJoinK, rkShot, startAk, stepAk, type Ak, type Shot } from './alkkagi';
+import { AKT, rkJoinT, rkPlaceT, rkShotT, startAkt, stepAkt, type Akt, type TShot } from './akTeam';
 
 // 🏕 쉼터 놀이 진행 (#142 · 정식 fun.js start · stop · drive · hold 를 Store 위로)
 //   시계를 맡는 기기 = 교실 TV(먼저) 또는 교사 폰 · 4초(눈치 3초) 넘게 소식이 없으면 다른 기기가 이어받음 (fun.drv)
 //   🔴 집중 = 놀이 시계 멈춤: 켜진 동안 fun.frz = 멈춘 시각 · 끄면 그만큼 to · lastAt 을 뒤로 (정식 #117 hold)
-export type Game = Kind | 'nun' | 'td' | 'drg' | 'aj' | 'lg' | 'ak';
+export type Game = Kind | 'nun' | 'td' | 'drg' | 'aj' | 'lg' | 'ak' | 'akt';
 /** 🧩 놀이마다 스위치 (⚙ 우리 학교 기능) */
-export const GAME_FEAT: Record<Game, FeatId> = { bal: 'rest-balance', rev: 'rest-flip', quiz: 'rest-ox', ox: 'rest-ox', nun: 'rest-nunchi', td: 'rest-defense', drg: 'rest-dragon', aj: 'rest-ajae', lg: 'rest-landgrab', ak: 'rest-alkkagi' };
+export const GAME_FEAT: Record<Game, FeatId> = { bal: 'rest-balance', rev: 'rest-flip', quiz: 'rest-ox', ox: 'rest-ox', nun: 'rest-nunchi', td: 'rest-defense', drg: 'rest-dragon', aj: 'rest-ajae', lg: 'rest-landgrab', ak: 'rest-alkkagi', akt: 'rest-alkkagi-team' };
 export const gamesOn = () => GAMES.filter((g) => feat(GAME_FEAT[g.k]));
-export const GAMES: { k: Game; ic: string; name: string }[] = [{ k: 'bal', ic: '⚖', name: '밸런스' }, { k: 'rev', ic: '🔄', name: '반대로' }, { k: 'quiz', ic: '⭕', name: 'OX' }, { k: 'nun', ic: '🙊', name: '눈치게임' }, { k: 'drg', ic: '🐉', name: '용이 잠든 사이' }, { k: 'td', ic: '🏰', name: '디펜스' }, { k: 'aj', ic: '😆', name: '아재 퀴즈' }, { k: 'lg', ic: '🏁', name: '땅따먹기' }, { k: 'ak', ic: '🥏', name: '알까기' }];
+export const GAMES: { k: Game; ic: string; name: string }[] = [{ k: 'bal', ic: '⚖', name: '밸런스' }, { k: 'rev', ic: '🔄', name: '반대로' }, { k: 'quiz', ic: '⭕', name: 'OX' }, { k: 'nun', ic: '🙊', name: '눈치게임' }, { k: 'drg', ic: '🐉', name: '용이 잠든 사이' }, { k: 'td', ic: '🏰', name: '디펜스' }, { k: 'aj', ic: '😆', name: '아재 퀴즈' }, { k: 'lg', ic: '🏁', name: '땅따먹기' }, { k: 'ak', ic: '🥏', name: '알까기' }, { k: 'akt', ic: '🥏', name: '알까기 팀전' }];
 const P = (code: string, s: string) => `${roomPath(code)}/${s}`;
 const ck = (c: string) => String(c).replace(/[.#$/[\]]/g, '_');
 export const studentsIn = (R: Room, now: number) => activeIds(R, now).filter((u) => !R.players?.[u]?.teacher);
-export type AnyFun = (Omit<Fun, 'kind'> & { kind: Game }) | (Omit<Nun, 'kind'> & { kind: Game }) | (Omit<Drg, 'kind'> & { kind: Game }) | (Omit<Aj, 'kind'> & { kind: Game }) | (Omit<Lg, 'kind'> & { kind: Game }) | (Omit<Ak, 'kind'> & { kind: Game });
+export type AnyFun = (Omit<Fun, 'kind'> & { kind: Game }) | (Omit<Nun, 'kind'> & { kind: Game }) | (Omit<Drg, 'kind'> & { kind: Game }) | (Omit<Aj, 'kind'> & { kind: Game }) | (Omit<Lg, 'kind'> & { kind: Game }) | (Omit<Ak, 'kind'> & { kind: Game }) | (Omit<Akt, 'kind'> & { kind: Game });
 /** 🐞 11/25 정식 b243 수업 「땅따먹기 안 움직임 · 알까기 화면 안 뜸」: 진짜 서버(Firebase)는 빈 {} · [] 를 저장하지 않음 → 읽으면 칸이 없음(undefined)
  *  → stars.map · Object.keys(st) 에서 멈춤 (이 기기 시험은 빈 칸을 그대로 둬서 못 잡았음 · tests/funfb1125 = 서버 꼴 흉내) · 놀이마다 빈 칸을 채워서 돌려줌 */
 const FUN_EMPTY: Partial<Record<string, Record<string, () => unknown>>> = {
   lg: { team: () => ({}), pos: () => ({}), last: () => ({}), stars: () => [], starHit: () => [0, 0, 0, 0], mine: () => ({}), alive: () => ({}) },
   ak: { st: () => ({}), sc: () => ({}), kn: () => ({}), fall: () => ({}) },
+  akt: { st: () => ({}), team: () => ({}), ev: () => [], hits: () => ({}) },
   aj: { alive: () => ({}), score: () => ({}), qs: () => [], chips: () => [] },
 };
 export function funFill<T>(f: T): T {
@@ -70,6 +72,11 @@ export function startFun(S: Store, code: string, R: Room, kind: Game, opt: { whi
     S.set(P(code, 'fv'), null); S.set(P(code, 'fun'), { ...startAk(now), drv: { u: opt.me, at: now } });
     return null;
   }
+  if (kind === 'akt') { // 🥏 알까기 팀전 (📜 11/27 TEAM-FINAL-v1): 모이기 = 학생 「참가」 → 선생님 「출발」(lgGo) · 4명부터 · 지난 팀전 정타 수 = 편 나누기
+    const old = funOf(R) as unknown as Akt | null, prev = old && (old.kind as string) === 'akt' ? old.hits : undefined;
+    S.set(P(code, 'fv'), null); S.set(P(code, 'fun'), { ...startAkt(now, prev), drv: { u: opt.me, at: now } });
+    return null;
+  }
   if (kind === 'aj') { // 😆 아재 퀴즈 (📜 11/24 회차제): 1명부터 · 회차 = 리모컨이 고른 것 또는 그 반 다음 회차(school/funUsed/{반}/ajr)
     if (alive.length < AJ.min) return '입장한 학생이 없어요';
     const f = startAj(alive, now, opt.round || ajRoundOf(S, R));
@@ -101,6 +108,10 @@ export const lgGo = (S: Store, code: string) => S.set(P(code, 'fun/go'), S.now()
 /** 🥏 폰 = 참가 · 발사(각도 · 세기 0 ~ 2 · 번호 = 내 알 n + 1) · 리모컨 출발 = lgGo */
 export const akJoin = (S: Store, code: string, g: number, uid: string) => S.set(P(code, `fv/${akJoinK(g)}/${uid}`), 1);
 export const akShoot = (S: Store, code: string, g: number, uid: string, sh: Shot) => S.set(P(code, `fv/${rkShot(g)}/${uid}`), sh);
+/** 🥏 팀전 폰 = 참가 · 자리(판 좌표) · 발사 · 리모컨 출발 = lgGo */
+export const aktJoin = (S: Store, code: string, g: number, uid: string) => S.set(P(code, `fv/${rkJoinT(g)}/${uid}`), 1);
+export const aktPlace = (S: Store, code: string, g: number, uid: string, x: number, y: number) => S.set(P(code, `fv/${rkPlaceT(g)}/${uid}`), { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 });
+export const aktShoot = (S: Store, code: string, g: number, uid: string, sh: TShot) => S.set(P(code, `fv/${rkShotT(g)}/${uid}`), sh);
 /** 😆 폰 = 고른 글자 (맞힌 시각 = 이 폰 시계(서버 시각 맞춤)) · 틀리면 다시 씀 */
 export const ajAnswer = (S: Store, code: string, rk: string, uid: string, a: string) => S.set(P(code, `fv/${rk}/${uid}`), { a, at: S.now() });
 /** 🐉 폰 = 내 진행 (판정은 폰에서 · 칸 · 걸린 수 · 들어온 시각) · 리모컨 ⏭ = 지금 단계 바로 끝 */
@@ -164,6 +175,9 @@ export function tick(S: Store, code: string, me: string): boolean {
   } else if (f.kind === 'ak') {
     const k = f as unknown as Ak, fv = (R as unknown as { fv?: Record<string, Record<string, unknown>> }).fv;
     nx = stepAk(k, fv?.[akJoinK(k.g)] ?? null, notOut(fv?.[rkShot(k.g)] as Record<string, Shot> | undefined, f), now) as unknown as AnyFun | null;
+  } else if (f.kind === 'akt') {
+    const k = f as unknown as Akt, fv = (R as unknown as { fv?: Record<string, Record<string, unknown>> }).fv;
+    nx = stepAkt(k, fv?.[rkJoinT(k.g)] ?? null, (fv?.[rkPlaceT(k.g)] as Record<string, { x: number; y: number }> | undefined) ?? null, (fv?.[rkShotT(k.g)] as Record<string, TShot> | undefined) ?? null, now) as unknown as AnyFun | null;
   } else if (f.kind === 'aj') {
     const a = f as unknown as Aj; nx = stepAj(a, notOut((R as unknown as { fv?: Record<string, Record<string, Ans>> }).fv?.[a.rk], f), now) as unknown as AnyFun | null;
     if (nx && (nx as unknown as Aj).phase === 'end' && !ajNoSave(S, R)) { const r = (nx as unknown as Aj).round || 1; S.set(ajPath(R), nextRound(r)); if (r >= AJ.rounds) S.set(`${ajPath(R)}Done`, (Number(S.get(`${ajPath(R)}Done`)) || 0) + 1); } // 📜 판을 끝까지 = 다음 회차 · 8회 끝 = 한 바퀴
@@ -197,6 +211,7 @@ export function rewardOf(f: AnyFun, me: string): { gem: number; xp: number; why:
   const win = ((f as { win?: string[] }).win || []).includes(me);
   if (f.kind === 'lg') { const l = f as unknown as Lg, t = l.team?.[me]; if (t == null || isLgBot(me)) return null; const w = (l.winTeams || []).includes(t); return { gem: w ? LG.gemWin : LG.gemJoin, xp: 0, why: w ? '🏁 우리 팀 1등' : '🏁 참가' }; } // 📜 1등 팀 💎 30 · 참가 💎 10 · 하루 3판(payFun)
   if (f.kind === 'ak') { const k = f as unknown as Ak, r = k.rank?.[me]; if (r == null) return null; const gem = r === 1 ? AK.gem1 : r <= 3 ? AK.gem23 : AK.gemJoin; return { gem, xp: 0, why: `🥏 ${r}등 · ${k.sc?.[me] ?? 0}점` }; } // 📜 1등 💎 30 · 2 · 3등 20 · 참가 10 · 하루 3판(payFun)
+  if (f.kind === 'akt') { const k = f as unknown as Akt, t = k.team?.[me]; if (t == null) return null; const w = k.wt === t; return { gem: w ? AKT.gemWin : AKT.gemJoin, xp: 0, why: w ? '🥏 우리 편 승리' : '🥏 팀전 참가' }; } // 📜 보상 = 지금 쉼터 놀이 규칙 그대로(이긴 편 💎 30 · 참가 10 · 개인전과 합쳐 하루 3판)
   if (f.kind === 'aj') { const a = f as unknown as Aj, st = standingsAj(a).find((x) => x.u === me); if (!a.alive?.[me] && !st) return null; const top = !!st && st.rank <= 3; return { gem: G.funJoin + (top ? G.funWin : 0), xp: 0, why: top ? `😆 ${st!.rank}등 · ${st!.pts}점` : st ? `😆 ${st.pts}점` : '참여' }; } // 😆 득점 1 ~ 3등 = 우승 💎
   if (f.kind === 'drg') { const d = f as unknown as Drg; if (d.pts?.[me] == null) return null; return { gem: G.funJoin + (win ? G.funWin : 0), xp: 0, why: win ? (d.clean?.includes(me) && !(d.win || []).slice(0, 3).includes(me) ? '🐉 한 번도 안 걸림' : '🏆 상위') : '참여' }; } // 🐉 #25 = 다른 놀이와 같은 💎(참여 1 · 1~3등 · 안 걸린 용사 +4)
   const joined = f.kind === 'nun' ? !!((f as Nun).hist || []).length || !!(f as Nun).alive?.[me] || win : (f as Fun).outAt?.[me] != null || win || !!(f as Fun).alive?.[me];
@@ -219,8 +234,8 @@ export function driveFun(S: Store, code: string, me: string): () => void {
 export function payFun(S: Store, f: AnyFun, uid: string, code: string): { gem: number; xp: number; why: string } | null {
   const r = rewardOf(f, uid);
   if (!r || (!r.gem && !r.xp)) return r;
-  if (f.kind === 'lg' || f.kind === 'ak') { // 🏁 🥏 하루 3판까지 (그 뒤 = 순위만) · gifts/{uid}/lg{날짜}_{g} · ak{날짜}_{g}
-    const pre = f.kind, max = f.kind === 'ak' ? AK.dayMax : LG.dayMax, day = new Date(S.now() + 9 * 3600e3).toISOString().slice(0, 10), G = (S.get<Record<string, unknown>>(`gifts/${uid}`)) || {}, kk = `gifts/${uid}/${pre}${day}_${f.g}`;
+  if (f.kind === 'lg' || f.kind === 'ak' || f.kind === 'akt') { // 🏁 🥏 하루 3판까지 (그 뒤 = 순위만) · gifts/{uid}/lg{날짜}_{g} · ak{날짜}_{g}
+    const pre = f.kind === 'akt' ? 'ak' : f.kind, max = f.kind === 'lg' ? LG.dayMax : AK.dayMax, day = new Date(S.now() + 9 * 3600e3).toISOString().slice(0, 10), G = (S.get<Record<string, unknown>>(`gifts/${uid}`)) || {}, kk = `gifts/${uid}/${pre}${day}_${f.g}`;
     if (S.get(kk)) return r;
     if (Object.keys(G).filter((k) => k.startsWith(`${pre}${day}_`)).length >= max) return { ...r, gem: 0, why: `${r.why} · 오늘 보상은 ${max}판까지` };
     S.set(kk, { g: r.gem, at: S.now(), code, fun: r.why }); return r;

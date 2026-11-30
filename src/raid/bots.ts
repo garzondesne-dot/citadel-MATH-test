@@ -7,6 +7,7 @@
 import { qOf, syl, type Aj } from '../rest/ajae';
 import type { Lg } from '../rest/landgrab';
 import { botShot, rkJoin as akJ, rkShot as akS, type Ak } from '../rest/alkkagi';
+import { botShotT, canFire as aktCan, rkJoinT, rkShotT, type Akt } from '../rest/akTeam';
 import type { Given, LessonPack, Question, Room, Store } from '../model/types';
 import { bossItem, bossRecord, BOSS_ID, chainRecord, focusOn, isChain, isEnd, isLobby, plainRecord, restOn, solveLock, stepOf, V4, activeIds, healsReceived, healTarget, itemsFor, unlocksOf } from './raid';
 import { bossSubmit, bossSubmitAll, chainSubmit, heartbeat, roomPath, scoutReady, spendEnergy, submit } from './actions';
@@ -80,6 +81,14 @@ export function startBots(S: Store, L: LessonPack, code: string, n: number, opt:
       if (k.phase === 'join') { ids.forEach((u) => later(`akj|${k.g}|${u}`, rand(500, 3000), () => S.set(P(`fv/${akJ(k.g)}/${u}`), 1))); return; }
       if (k.phase !== 'play') return;
       ids.forEach((u, i) => { const s = k.st?.[u]; if (!s?.on || s.cd > 0 || i % 10 === 9) return; later(`ak|${k.g}|${k.beat}|${u}`, rand(300, 1500), () => { const RR = S.get<Room>(roomPath(code)) as Room & { fun?: Ak }; const cur = RR?.fun; if (!cur || cur.phase !== 'play' || cur.g !== k.g) return; const b = botShot(cur.st, u, 0.25 * [0.5, 1, 1, 2][i % 4]!); if (b) S.set(P(`fv/${akS(k.g)}/${u}`), { ...b, n: (cur.st[u]?.n || 0) + 1 }); }); });
+      return;
+    }
+    if ((f.kind as string) === 'akt') { // 🥏 팀전 11/30 가상 친구 = 모이기 때 참가 · 자리 = 기본 줄 · 겨누기 = 1 ~ 4초 뒤 저장 · 우리 편 차례 = 1 ~ 7초 뒤 한 발 · 10% 안 쏨
+      const k = f as unknown as Akt;
+      if (k.phase === 'join') { ids.forEach((u) => later(`aktj|${k.g}|${u}`, rand(500, 3000), () => S.set(P(`fv/${rkJoinT(k.g)}/${u}`), 1))); return; }
+      if (k.phase !== 'aim' && !(k.phase === 'turn' && k.side != null)) return;
+      const key = k.phase === 'aim' ? `${k.round}b` : `${k.round}${k.side}`;
+      ids.forEach((u, i) => { if (!aktCan(k, u) || i % 10 === 9) return; later(`akt|${k.g}|${key}|${u}`, k.phase === 'aim' ? rand(1000, 4000) : rand(1000, 7000), () => { const RR = S.get<Room>(roomPath(code)) as Room & { fun?: Akt }; const cur = RR?.fun; if (!cur || cur.g !== k.g || !aktCan(cur, u)) return; const b = botShotT(cur, u, 0.25 * [0.5, 1, 1, 2][i % 4]!); if (b) S.set(P(`fv/${rkShotT(k.g)}/${u}`), { ...b, n: (cur.st[u]?.n || 0) + 1 }); }); });
       return;
     }
     if (f.kind === 'aj') { // 😆 11/24 가상 친구 = 3 ~ 20초 뒤 맞힘(70%) · 아니면 틀린 글자
