@@ -19,7 +19,7 @@
 
   const packs = trialPacks(), byId = (id: string) => packs.find((p) => p.id === id) as LessonPack;
   // ⚙ 기능 = 실제 수업(전체 묶음)과 같되 체험판 규칙 목록만: 🏰 디펜스 · 📝 설문 · 🏆 대항전 · 📋 게시판(랭킹) · ✏ 출제 공방 · 📅 시간표 끔
-  setFeatCfg({ bundle: 'full', on: { 'rest-defense': false, 'rest-alkkagi-team': false, survey: false, contest: false, board: false, author: false, schedule: false } });
+  setFeatCfg({ bundle: 'full', on: { 'rest-defense': false, 'rest-alkkagi-team': false, 'final-survey': false, survey: false, contest: false, board: false, author: false, schedule: false } });
   const S: Store = { ...memoryStore(), kind: 'memory' as const } as Store; // 🏕 캠프 · 🎯 허수아비 · 🏰 성채 = 이 탭 메모리
   const M = useMe(200, 0, false, false); // 🧙 첫 용사 고르기 (캠프와 같은 이 탭 기록 · 시작 💎 200)
   const SK = 'citadel-trial-name';

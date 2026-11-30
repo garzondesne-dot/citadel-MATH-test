@@ -178,7 +178,7 @@ type RoomLike = { state: { gateOpen?: number | null } } | null | undefined;
 export const doorOpenAt = (R: RoomLike) => Number((R?.state as { gateOpen?: number } | undefined)?.gateOpen) || 0;
 /** 지금 문 단계인데 아직 안 열림 = 큰 단추가 「🌀 문 열기」 */
 export const doorPending = (s: Step | null | undefined, R: RoomLike) => gateOf(s) === 'door' && !doorOpenAt(R);
-export const openDoor = (S: Store, code: string) => S.set(`rooms/${code}/state/gateOpen`, S.now());
+export const openDoor = (S: Store, code: string, cls = '') => { S.set(`rooms/${code}/state/gateOpen`, S.now()); if (cls) { try { S.set(`${GATE_PATH}/door/${ck(cls)}`, S.now()); } catch { /* TV(교사 아님) = 못 씀 · 리모컨이 적음 */ } } }; // 📝 11/30 반별 문 열림 = 캠프에서 「마지막 설문」 다시
 /** 🚪 들어감 = 폰 「🌀 차원문으로 들어가기」 누른 학생 (방 내 칸 players/{uid}/gin) */
 export const markEnter = (S: Store, code: string, uid: string) => S.set(`rooms/${code}/players/${uid}/gin`, S.now());
 export const enteredOf = (R: { players?: Record<string, unknown> } | null | undefined) => Object.values(R?.players || {}).filter((p) => !!(p as { gin?: number } | null)?.gin).length;

@@ -271,7 +271,7 @@
     if (scout?.on) { appearNow(S, L, code); return; }
     if (isEnd(L, R)) { sheet = 'ask'; return; }
     if (R.state.rest) endRest(S, code); // 🏕 쉼터 중 「다음 ▶」 = 쉼터 끝 + 수업으로
-    else if (doorPending(step, R)) { openDoor(S, code); return; } // 🌀 문 단계 = 먼저 「🌀 문 열기 (영상)」
+    else if (doorPending(step, R)) { openDoor(S, code, live?.cls || (R.meta.cls as string) || ''); return; } // 🌀 문 단계 = 먼저 「🌀 문 열기 (영상)」
     if (gatePack && !R.state.rest && !gateForce(gLock)) return; // 🔒 🧱 → ⚡ 목표 전 = 잠금 · 확인 창 두 번으로만 (📜 11/29)
     if (nextStepObj?.kind === 'boss' && L.boss?.links?.length && bossLive(L, R).items <= 1 && !bossAsked) { sheet = 'bossask'; return; } // 👑 #27 ④ 남은 문항 ≤ 1 = 형성평가도 복습으로?
     nextStep(S, L, code);

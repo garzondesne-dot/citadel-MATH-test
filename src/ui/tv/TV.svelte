@@ -276,7 +276,7 @@
     if (view === 'camp' && isLobby(R)) { hallLobby(S, code); return; }
     if (R.state.rest) endRest(S, code); // 🏕 쉼터 중 「앞으로 ▶」 = 쉼터 끝 + 수업으로 (#142)
     else if (scout?.on) { appearNow(S, L, code); return; } // 🌫 정찰 중 = 지금 등장
-    else if (doorPending(step, R)) { openDoor(S, code); return; } // 🌀 문 단계 = 먼저 문 열기 (영상 → 열린 그림)
+    else if (doorPending(step, R)) { openDoor(S, code, live?.cls || (R.meta.cls as string) || ''); return; } // 🌀 문 단계 = 먼저 문 열기 (영상 → 열린 그림)
     if (live && isGatePack(L) && !R.state.rest && !gateForce(gateLock(S, live.cls, step, L.steps[nextIdx(L, R)]))) return; // 🔒 🧱 → ⚡ 목표 전 = 잠금 · 확인 창 두 번으로만 (📜 11/29)
     nextStep(S, L, code);
   }

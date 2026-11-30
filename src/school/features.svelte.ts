@@ -14,7 +14,7 @@ import { SCHOOL_BUILD } from '../channel';
 const BELLS0 = structuredClone(BELLS), PERIODS0 = structuredClone(PERIODS);
 
 export type FeatId =
-  | 'hero' | 'rest-balance' | 'rest-flip' | 'rest-nunchi' | 'rest-defense' | 'rest-ox' | 'rest-dragon' | 'rest-ajae' | 'rest-landgrab' | 'rest-alkkagi' | 'rest-alkkagi-team' | 'guide'
+  | 'hero' | 'rest-balance' | 'rest-flip' | 'rest-nunchi' | 'rest-defense' | 'rest-ox' | 'rest-dragon' | 'rest-ajae' | 'rest-landgrab' | 'rest-alkkagi' | 'rest-alkkagi-team' | 'final-survey' | 'guide'
   | 'mon-attack' | 'forge' | 'symtalk' | 'citadel' | 'seteuk' | 'schedule' | 'photo'
   | 'survey' | 'author' | 'contest' | 'theme' | 'lesson-fx' | 'juice' | 'scarecrow' | 'board'
   | 'sword' | 'help3' | 'review' | 'cc' | 'pre' | 'stamp' | 'qpaper' | 'keys' | 'keygem' | 'campfire';
@@ -24,7 +24,7 @@ export interface Feat { id: FeatId; ic: string; name: string; sub: string; group
 
 const packNeed = (has: boolean, what: string) => (has ? null : `📚 과목 팩에 ${what}이(가) 없어요 · 「준비」 탭에서 팩을 올리면 열려요`);
 /** 🏫 학교판(VITE_SCHOOL)에서 숨기는 기능 (📜 11/24 🔨 #12 · DECISIONS 2b6a94b: 🥏 알까기 = 우리 학교 정식에서 먼저 해 보고 · 학교판엔 아직) */
-export const SCHOOL_HIDE: readonly FeatId[] = ['rest-alkkagi', 'rest-alkkagi-team', 'rest-landgrab', 'rest-ajae']; // 📜 11/24 🔨 #13 더하기 · DECISIONS fc7c720 = 🏁 땅따먹기 · 😆 아재 퀴즈도 학교판 숨김
+export const SCHOOL_HIDE: readonly FeatId[] = ['rest-alkkagi', 'rest-alkkagi-team', 'rest-landgrab', 'rest-ajae', 'final-survey']; // 📜 11/24 🔨 #13 더하기 · DECISIONS fc7c720 = 🏁 땅따먹기 · 😆 아재 퀴즈도 학교판 숨김
 export const schoolHides = (id: FeatId, school = SCHOOL_BUILD) => school && SCHOOL_HIDE.includes(id);
 const FEATS_ALL: Feat[] = [
   { id: 'hero', ic: '🧙', name: '용사 · 스킬 · 강화', sub: '호칭 · 💎 상점 포함', group: '용사' },
@@ -62,6 +62,7 @@ const FEATS_ALL: Feat[] = [
   { id: 'qpaper', ic: '📜', name: '문제 칸 양피지 기본', sub: '끄면 처음 값만 끔 · 학생 🎨 테마 창 스위치는 그대로', group: '🧩 수업 기능' },
   { id: 'campfire', ic: '🔥', name: '모닥불 친구', sub: '내 캠프 그루터기에 같은 반 친구 3명 · 이모지 인사(하루 1번 · 글 없음) · 끄면 그루터기 비고 인사 단추 없음', group: '그 밖' }, // 📜 2026-11-20 선생님 「모닥불에 친구들이 놀러 왔으면」
   { id: 'survey', ic: '📝', name: '수업 설문', sub: '', group: '그 밖' },
+  { id: 'final-survey', ic: '📝', name: '마지막 설문 (차원문 문 열기 뒤)', sub: '익명 · 한 번 · 📦 팩 탭에서 문항 올림', group: '그 밖' }, // 📜 2026-11-30
   { id: 'author', ic: '✏', name: '출제 공방', sub: '학생이 문제를 냄', group: '그 밖' },
   { id: 'contest', ic: '🏁', name: '반 대항전', sub: '', group: '그 밖' },
   { id: 'theme', ic: '🎨', name: '테마', sub: '', group: '그 밖' },
