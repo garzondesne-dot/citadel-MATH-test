@@ -2,6 +2,7 @@
 //   판 = 나무색 사각 + 줄눈(알 지름 간격) · 가운데 선 · 진영 = 아래 붉은 · 위 푸른 옅은 빛 · 차례인 편 진영 테두리가 빛남
 //   알 = 편 색(🔴 · 🔵) + 이름표 · 내 알 = 금빛 테두리 · 정타로 맞은 알 = 붉은 고리 · 가림막 = 상대 진영 어둡게
 //   flip = 판을 180° 돌려 그림(푸른 편 폰 = 우리 편이 늘 아래)
+import { drawPull } from './pull';
 import { AKT, type Side, type TShot, type TStone } from '../../rest/akTeam';
 
 export const TEAM_COL = ['#e5484d', '#3e8ef7'] as const;
@@ -22,6 +23,7 @@ export interface TDraw {
   /** 조준선 공개 (reveal) · 내 저장 조준(aim) */ aims?: Record<string, TShot>;
   /** 궤적 미리 보기 */ path?: { pts: [number, number][]; out: boolean; hit?: { x: number; y: number; ex?: number; ey?: number; out?: boolean }; myEnd?: [number, number] } | null;
   /** 이 알은 안 보임 (가림막 뒤) */ hide?: (u: string) => boolean;
+  /** 👆 당김 고리 (화면 좌표 · 시작점 = 고리 · 손가락까지 줄 · p = 힘 0 ~ 2 · -1 = 너무 짧음) */ pull?: { x: number; y: number; cx: number; cy: number; p: number };
   /** 떨어진 자리 먼지 */ dust?: { x: number; y: number; t0: number }[]; now?: number;
 }
 
@@ -75,6 +77,9 @@ export function drawAkT(g: CanvasRenderingContext2D, W: number, H: number, h: nu
     const lab = o.label?.(u);
     if (lab) { g.font = `800 ${fs}px system-ui, sans-serif`; const tw = g.measureText(lab).width + 8 * dpr; g.fillStyle = mine ? 'rgba(245,184,74,0.95)' : 'rgba(10,12,16,0.72)'; g.fillRect(x - tw / 2, y + r + 2 * dpr, tw, fs + 4 * dpr); g.fillStyle = mine ? '#1a1206' : '#fff'; g.fillText(lab, x, y + r + 2 * dpr + (fs + 4 * dpr) / 2 + 1); }
   }
+  // 👆 당김 고리 (🐞 11/30 모서리 = 시작점을 안쪽으로 옮김 → 어디서 당기는지 보이게)
+  const u = o.pull;
+  if (u) drawPull(g, u, dpr);
   // 가림막
   if (o.curtain != null) {
     const sides: Side[] = o.curtain === 'both' ? [0, 1] : [o.curtain];

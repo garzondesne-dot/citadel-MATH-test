@@ -107,3 +107,9 @@ describe('🥏 팀전 무승부', () => {
     expect(rewardOf(r as unknown as Parameters<typeof rewardOf>[0], 'a')?.gem).toBe(10);
   });
 });
+describe('👆 당겨 쏘기 (🐞 11/30 모서리)', () => {
+  it('힘 세 단계 그대로 · 가장 센 힘까지 80px (화면 끝에서도 닿게)', async () => {
+    const { pullPower } = await import('../src/ui/rest/pull');
+    expect([10, 30, 60, 80, 200].map(pullPower)).toEqual([-1, 0, 1, 2, 2]);
+  });
+});

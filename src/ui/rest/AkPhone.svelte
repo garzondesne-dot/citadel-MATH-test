@@ -1,7 +1,8 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte';
   import type { Room, Store } from '../../model/types';
-  import { AK, akSmoother, powerOf, predict, rankAk, viewAt, type Ak, type Stone } from '../../rest/alkkagi';
+  import { pullAnchor, pullPower, drawPull } from './pull';
+  import { AK, akSmoother, predict, rankAk, viewAt, type Ak, type Stone } from '../../rest/alkkagi';
   import { akJoin, akShoot } from '../../rest/run';
   import { drawAk, fitCam, type Cam, type Dust } from './akDraw';
   import { AK_ART, artUrl } from '../manifest';
@@ -50,11 +51,12 @@
     const cam = (camNow = camOf(W, H));
     let path = null;
     if (drag && canShoot()) {
-      const dx = (drag.x - drag.cx) / dpr(), dy = (drag.y - drag.cy) / dpr(), p = powerOf(Math.hypot(dx, dy));
+      const dx = (drag.x - drag.cx) / dpr(), dy = (drag.y - drag.cy) / dpr(), p = pullPower(Math.hypot(dx, dy));
       if (p >= 0) path = predict(shotFrom(t), f.R, uid, Math.atan2(dy, dx), p, ar); // 🐞 11/26 「혼자 떨어짐」: 발사는 다음 박자에 들어감 → 그때 내 알 · 친구 알 자리에서 미리 보기
     }
     const s = mine();
     drawAk(g, W, H, f.R, view, { me: uid, crown: f.crown, path, ar, cam, dpr: dpr(), edges: mode === 'follow', dust, now: performance.now(), ring: s?.on ? 1 - Math.min(1, s.cd / AK.cool) : undefined, label: (u) => (u === uid ? '나' : nick(u)) });
+    if (drag && canShoot()) { const dx = (drag.x - drag.cx) / dpr(), dy = (drag.y - drag.cy) / dpr(); drawPull(g, { x: drag.x, y: drag.y, cx: drag.cx, cy: drag.cy, p: pullPower(Math.hypot(dx, dy)) }, dpr()); }
   }
   /** 캔버스 = 보이는 크기 × 화면 배율(최대 2) */
   const fit = (c: HTMLCanvasElement) => { const r = c.getBoundingClientRect(), d = dpr(), w = Math.round(r.width * d), h = Math.round(r.height * d); if (w && (c.width !== w || c.height !== h)) { c.width = w; c.height = h; } };
@@ -69,7 +71,7 @@
     const p = pt(e); ptrs.set(e.pointerId, p); (e.target as Element).setPointerCapture?.(e.pointerId);
     if (ptrs.size === 2) { drag = null; const [a, b] = [...ptrs.values()]; pinch0 = Math.hypot(a!.x - b!.x, a!.y - b!.y); zoom0 = zoom; return; }
     if (mode === 'all' && mine()?.on) { const s = mine()!, sx = cv!.width / 2 + (s.x - camNow.cx) * camNow.k, sy = cv!.height / 2 + (s.y - camNow.cy) * camNow.k; if (Math.hypot(p.x - sx, p.y - sy) < ar * camNow.k * 1.6) { mode = 'follow'; zoom = 1; return; } } // 내 알을 누르면 다시 따라가기
-    if (!canShoot()) return; drag = { x: p.x, y: p.y, cx: p.x, cy: p.y };
+    if (!canShoot()) return; const o = pullAnchor(cv!, p.x, p.y); drag = { x: o.x, y: o.y, cx: p.x, cy: p.y }; // 🐞 11/30 화면 끝 = 시작점 안쪽으로 (pull.ts)
   }
   function move(e: PointerEvent) {
     if (!ptrs.has(e.pointerId)) return; const p = pt(e); ptrs.set(e.pointerId, p);
@@ -79,7 +81,7 @@
   function up(e: PointerEvent) {
     ptrs.delete(e.pointerId); if (ptrs.size < 2) pinch0 = 0;
     const d = drag; drag = null; if (!d || !canShoot() || !cv) return;
-    const dx = (d.x - d.cx) / dpr(), dy = (d.y - d.cy) / dpr(), p = powerOf(Math.hypot(dx, dy));
+    const dx = (d.x - d.cx) / dpr(), dy = (d.y - d.cy) / dpr(), p = pullPower(Math.hypot(dx, dy));
     if (p < 0) return;
     const n = (me?.n ?? 0) + 1; sent = n; akShoot(S, code, f.g, uid, { a: Math.atan2(dy, dx), p, n });
     try { navigator.vibrate?.(25); } catch { /* 없음 */ }
@@ -110,7 +112,7 @@
         {#if mode === 'all'}<p class="tip">내 알을 누르면 다시 따라가요</p>{/if}
         {#if backIn}<div class="fall" data-k="ak-fall"><b>{backIn}</b><span>{fallMsg || '떨어졌어요'}</span></div>{/if}
       </div>
-      <p class="hint" data-k="ak-hint">{f.phase === 'ready' ? '곧 시작해요' : isOut ? '📵 이번 판은 끝 · 친구들 판을 구경해요' : !me.on ? `곧 다시 나와요 (나온 뒤 ${AK.inv}초 무적)` : sent > me.n ? '🚀 날아가는 중…' : me.cd > 0 ? `🔄 ${Math.ceil(me.cd)}초 쉬는 중` : '👆 판을 누르고 뒤로 당겼다 놓아요'}</p>
+      <p class="hint" data-k="ak-hint">{f.phase === 'ready' ? '곧 시작해요' : isOut ? '📵 이번 판은 끝 · 친구들 판을 구경해요' : !me.on ? `곧 다시 나와요 (나온 뒤 ${AK.inv}초 무적)` : sent > me.n ? '🚀 날아가는 중…' : me.cd > 0 ? `🔄 ${Math.ceil(me.cd)}초 쉬는 중` : '👆 판 아무 데나 눌러 뒤로 당겼다 놓아요'}</p>
       <ol class="top">{#each top as u, i (u)}<li class:me={u === uid}><b>{i + 1}</b><span>{nick(u)}{f.crown === u ? ' 👑' : ''}</span><em>{f.sc?.[u] ?? 0}점</em></li>{/each}</ol>
     {/if}
   {/if}
@@ -121,7 +123,7 @@
   .band { margin: 0; font: 800 16px var(--font); color: var(--text); } .sc { color: var(--accent); }
   .rule { margin: 0; font: 600 15px/1.5 var(--font); color: var(--text-2); } .ok { margin: 0; font: 700 16px var(--font); color: var(--ok); }
   .big { min-height: 64px; padding: 0 var(--s6); border-radius: var(--r); border: 0; background: var(--accent); color: var(--on-accent); font: 900 22px var(--font); box-shadow: 0 3px 0 var(--press-sh); }
-  .wrap { position: relative; width: min(100vw, 560px); margin-inline: calc((100% - min(100vw, 560px)) / 2); aspect-ratio: 1; } /* 🔨 #17 폰 = 원판이 화면 폭 꽉 (옆 여백까지 · 넓은 화면은 560) */
+  .wrap { touch-action: none; overscroll-behavior: contain; position: relative; width: min(100vw, 560px); margin-inline: calc((100% - min(100vw, 560px)) / 2); aspect-ratio: 1; } /* 🔨 #17 폰 = 원판이 화면 폭 꽉 (옆 여백까지 · 넓은 화면은 560) */
   .board { width: 100%; height: 100%; touch-action: none; display: block; border-radius: 0; background: #1a1410 var(--akbg) center / cover no-repeat; } /* 🎨 11/24 종합실과 같은 배경 · 어둡게 */
   .zoom { position: absolute; left: 8px; top: 8px; display: grid; gap: 6px; }
   .zoom button { width: 44px; height: 44px; border-radius: var(--r-sm); border: 1px solid var(--line); background: rgba(15, 17, 21, 0.78); color: #fff; font: 800 20px var(--font); box-shadow: 0 3px 0 var(--press-sh); } .zoom button.on { background: var(--accent); color: var(--on-accent); }
