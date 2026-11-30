@@ -189,7 +189,7 @@ export class GateDraw {
     g.addColorStop(0, `rgba(220,250,255,${0.85 * Math.min(1, lvl * 1.6) + 0.15 * pl})`); g.addColorStop(0.35, `rgba(70,190,255,${0.75 * Math.min(1, lvl * 1.4)})`); g.addColorStop(0.75, `rgba(40,70,200,${0.5 * lvl})`); g.addColorStop(1, 'rgba(10,20,60,0)');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     // 🎨 선생님 그림 소용돌이 (📜 11/30) = 돌면서 크기 = 에너지 · 그 위에 나선 팔 · 그다음 도트 5색 깎기(색 순환 그대로)
-    const vx = this.img.vortex; if (vx) { const D = R * 2.6; c.save(); c.translate(cx, cy); c.rotate(this.ang * 0.9); c.scale(1, 1.15); c.globalCompositeOperation = 'multiply'; c.globalAlpha = Math.min(0.9, 0.45 + 0.4 * lvl); // multiply = 그림 나선의 어두운 결이 빛 위에 새겨짐(하얗게 바래지 않게) c.drawImage(vx, -D / 2, -D / 2, D, D); c.restore(); }
+    const vx = this.img.vortex; if (vx) { const D = R * 2.6; c.save(); c.translate(cx, cy); c.rotate(this.ang * 0.9); c.scale(1, 1.15); c.globalCompositeOperation = 'multiply'; c.globalAlpha = Math.min(0.9, 0.45 + 0.4 * lvl); c.drawImage(vx, -D / 2, -D / 2, D, D); c.restore(); } // multiply = 그림 나선의 어두운 결이 빛 위에 새겨짐(하얗게 바래지 않게)
     c.lineCap = 'round';
     const arms = 4 + 2 * Math.min(3, this.stg), lit = Math.min(0.35, 0.09 * this.stg); // 단계가 오를수록 팔 많고 밝게
     for (let arm = 0; arm < arms; arm++) { // 나선 팔
