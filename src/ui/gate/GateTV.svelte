@@ -25,6 +25,8 @@
   $effect(() => { void kind; void opened; doorVideo().then((v) => (localVid = v?.url ?? null)).catch(() => {}); }); // 문 열기 순간 다시 봄(그 사이 ⚙ 에서 골랐을 수도)
   const vidSrc = $derived(localVid || GATE_ART.video || '');
   let needTap = $state(false);
+  /** 장면 칸(container) 밖으로 = 창 전체를 덮게 body 에 붙임 · 사라질 때 같이 지움 */
+  const toBody = (n: HTMLElement) => { document.body.appendChild(n); return { destroy: () => n.remove() }; };
   /** 소리 있게 재생 · 막히면(자동 재생 제한) 소리 없이 + 「🔊 소리 켜기」 */
   const playVid = (v: HTMLVideoElement) => { v.muted = false; v.play().catch(() => { v.muted = true; needTap = true; v.play().catch(() => (vidEnd = true)); }); };
   const open = $derived(kind === 'door' && opened && (!vidSrc || vidEnd) ? Math.max(0, Math.min(1, ((tick || Date.now()) - opened) / 2500)) : 0);
@@ -59,9 +61,12 @@
 
 <div class="gtv" data-k="tv-gate" data-kind={kind ?? 'intro'} data-pass={t.pass} data-n={t.n} data-e={t.e}>
   <div class="art"><GateArt v={{ n: fr.total, placed: fr.placed, full: fr.full, e: t.e, open }} {light} label="{GATE_TXT.name} · 뼈대 {fr.pass} / {fr.target} · 에너지 {t.e}" /></div>
-  {#if kind === 'door' && opened && vidSrc && !vidEnd}<!-- svelte-ignore a11y_media_has_caption --><video class="vid" data-k="tv-gate-video" data-local={localVid ? '1' : '0'} src={vidSrc} playsinline use:playVid onended={() => (vidEnd = true)} onerror={() => (vidEnd = true)}></video>
-    {#if needTap}<button type="button" class="vtap" data-k="tv-gate-sound" onclick={(e) => { const v = (e.currentTarget as HTMLElement).previousElementSibling as HTMLVideoElement | null; if (v) v.muted = false; needTap = false; }}>🔊 소리 켜기</button>{/if}
-    <button type="button" class="vskip" data-k="tv-gate-skip" onclick={() => (vidEnd = true)}>건너뛰기 ⏭</button>{/if}
+  {#if kind === 'door' && opened && vidSrc && !vidEnd}<!-- 🐞 11/30 선생님 「영상이 프레임에 갇혀」 = 재생하는 동안 TV 창 전체를 덮음(위 · 아래 막대 · 입장 수 · 용사 안 보임) · 장면 칸 밖(body)으로 옮겨 붙임 -->
+    <div class="vfull" data-k="tv-gate-vfull" use:toBody>
+      <!-- svelte-ignore a11y_media_has_caption --><video class="vid" data-k="tv-gate-video" data-local={localVid ? '1' : '0'} src={vidSrc} playsinline use:playVid onended={() => (vidEnd = true)} onerror={() => (vidEnd = true)}></video>
+      {#if needTap}<button type="button" class="vtap" data-k="tv-gate-sound" onclick={(e) => { const v = (e.currentTarget as HTMLElement).parentElement?.querySelector('video'); if (v) v.muted = false; needTap = false; }}>🔊 소리 켜기</button>{/if}
+      <button type="button" class="vskip" data-k="tv-gate-skip" onclick={() => (vidEnd = true)}>건너뛰기 ⏭</button>
+    </div>{/if}
   {#if card}
     <div class="card" data-k="tv-gate-card"><small>{card.k}</small><b>{card.n}<span> / {card.m}</span></b><i class="bar" class:e={kind === 'energy'}><i style:width="{card.bar * 100}%"></i></i><em>{card.line}</em>
       {#if kind === 'energy'}<span class="marks" data-k="tv-gate-energy"><u class:on={t.e >= E_BASE} class:now={t.e < E_BASE}>기준 {E_BASE}</u>{#each E_STAGES as x, k (x)}<u class:on={t.e >= x} class:now={t.e < x && (k === 0 ? t.e >= E_BASE : t.e >= E_STAGES[k - 1]!)}>{['Ⅰ', 'Ⅱ', 'Ⅲ'][k]} {x}</u>{/each}</span>{/if}
@@ -80,9 +85,10 @@
   .gtv { position: absolute; inset: 0; overflow: hidden; background: #07060c; color: #fff; }
   .art { position: absolute; inset: 0; }
   .art :global(canvas) { width: 100%; height: 100%; object-fit: cover; }
-  .vid { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; background: #000; z-index: 5; }
-  .vtap, .vskip { position: absolute; z-index: 6; bottom: 14%; padding: 10px 16px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(10, 8, 18, 0.75); color: #fff; font: 800 18px var(--font); }
-  .vtap { left: 50%; transform: translateX(-50%); border-color: #ffd25a; } .vskip { right: 2%; }
+  .vfull { position: fixed; inset: 0; z-index: 9000; background: #000; display: grid; place-items: center; }
+  .vid { width: 100vw; height: 100vh; object-fit: contain; background: #000; display: block; } /* 16:9 가운데 · 남는 곳 검정 */
+  .vtap, .vskip { position: absolute; z-index: 2; bottom: 4%; padding: 10px 16px; border-radius: 12px; border: 2px solid rgba(255, 255, 255, 0.5); background: rgba(10, 8, 18, 0.75); color: #fff; font: 800 18px var(--font); }
+  .vtap { left: 50%; transform: translateX(-50%); border-color: #ffd25a; } .vskip { right: 2%; font-size: 15px !important; padding: 6px 12px !important; animation: vfade 0.6s 4s forwards; } @keyframes vfade { to { opacity: 0.25; } } .vskip:hover { opacity: 1; }
   /* 오른쪽 위 = 평소 「제출」 카드 자리 (TV .nbox 와 같은 자리 · 같은 글자 크기) */
   .card { position: absolute; right: 1.5cqw; top: 11cqh; z-index: 3; width: 17cqw; border-radius: 1.6cqh; background: rgba(8, 9, 12, 0.78); border: 1px solid rgba(255, 255, 255, 0.18); padding: 1.2cqh 1.2cqw; display: flex; flex-direction: column; gap: 0.6cqh; }
   .card small { font-size: var(--tv-small); font-weight: 700; color: #d6d9e0; }

@@ -171,7 +171,9 @@ fs.mkdirSync(SHOTS, { recursive: true });
   await t.bringToFront(); await t.click('[data-k="main"]'); await t.waitForTimeout(800);
   ok('⑤ 연 뒤 큰 단추 = 다음 ▶ 마무리', /마무리/.test(await txt(t, '[data-k="main"]')), await txt(t, '[data-k="main"]'));
   if (vidOk) { await tv.bringToFront(); const v = await tv.waitForSelector('[data-k="tv-gate-video"]', { timeout: 5000 }).catch(() => null);
-    ok('🎬 문 열기 = 이 PC 에서 고른 영상 재생', !!v && (await v.getAttribute('data-local')) === '1'); await tv.waitForTimeout(300); await tv.screenshot({ path: `${SHOTS}/tv-5v-video.png` });
+    ok('🎬 문 열기 = 이 PC 에서 고른 영상 재생', !!v && (await v.getAttribute('data-local')) === '1');
+    { const cov = await tv.evaluate(() => { const f = document.querySelector('[data-k="tv-gate-vfull"]'); if (!f) return null; const r = f.getBoundingClientRect(), pts = [[20, 20], [innerWidth / 2, 10], [innerWidth - 30, innerHeight - 20], [innerWidth / 2, innerHeight / 2], [60, innerHeight - 40]]; return { full: r.left <= 0 && r.top <= 0 && r.right >= innerWidth && r.bottom >= innerHeight, top: pts.every(([x, y]) => f.contains(document.elementFromPoint(x, y))) }; });
+      ok('🐞 11/30 영상 = TV 창 전체를 덮음 (위 · 아래 막대 · 입장 수 · 용사 안 보임)', !!cov && cov.full && cov.top, JSON.stringify(cov)); } await tv.waitForTimeout(300); await tv.screenshot({ path: `${SHOTS}/tv-5v-video.png` });
     await tv.waitForSelector('[data-k="tv-gate-video"]', { state: 'detached', timeout: 8000 }).catch(() => {}); ok('🎬 영상 끝 → 열린 문으로', !(await tv.$('[data-k="tv-gate-video"]'))); }
   await tv.bringToFront(); await tv.waitForSelector('[data-k="tv-gate-door"]', { timeout: 8000 }).catch(() => {});
   ok('⑤ TV 문 열림 · 「우리 반 100%」 · 현자 말', /우리 반 100%/.test(await txt(tv, '[data-k="tv-gate-share"]')) && /12월 10일/.test(await txt(tv, '[data-k="tv-gate-door"]')), await txt(tv, '[data-k="tv-gate-door"]'));
