@@ -69,7 +69,7 @@ const ease = (t: number) => (t < 0.75 ? 1 - (1 - t / 0.75) ** 3 : 1 + 0.05 * Mat
 
 export class GateDraw {
   private ctx: CanvasRenderingContext2D;
-  private img: { bg?: Img; done?: Img; hole?: Img; open?: Img } = {};
+  private img: { bg?: Img; done?: Img; hole?: Img; open?: Img; vortex?: Img } = {};
   private art: ReturnType<typeof build> | null = null;
   private pn = -1;
   private v: GateView = { n: 0, placed: 0, full: false, e: 0 };
@@ -88,7 +88,8 @@ export class GateDraw {
     const [, , w, h] = o.crop ?? [0, 0, GATE_ART.W, GATE_ART.H];
     cv.width = w; cv.height = h;
     this.ctx = cv.getContext('2d')!;
-    void Promise.all([load(GATE_ART.bg), load(GATE_ART.done), load(GATE_ART.hole), load(GATE_ART.open)]).then(([bg, done, hole, open]) => { this.img = { bg, done, hole, open }; this.rebuild(); this.kick(); }).catch(() => {});
+    void Promise.all([load(GATE_ART.bg), load(GATE_ART.done), load(GATE_ART.hole), load(GATE_ART.open)]).then(([bg, done, hole, open]) => { this.img = { ...this.img, bg, done, hole, open }; this.rebuild(); this.kick(); }).catch(() => {});
+    void load(GATE_ART.vortex).then((vortex) => { this.img = { ...this.img, vortex }; this.kick(); }).catch(() => {}); // 🎨 소용돌이 그림 (없으면 코드 나선만)
   }
   private rebuild() { if (!this.img.done || this.pn === this.v.n) return; this.art = this.v.n > 0 ? build(this.img.done, this.v.n) : null; this.pn = this.v.n; this.glows.clear(); }
   private target() { return Math.min(this.v.n, this.v.full ? this.v.n : this.v.placed); }
@@ -187,6 +188,8 @@ export class GateDraw {
     const g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
     g.addColorStop(0, `rgba(220,250,255,${0.85 * Math.min(1, lvl * 1.6) + 0.15 * pl})`); g.addColorStop(0.35, `rgba(70,190,255,${0.75 * Math.min(1, lvl * 1.4)})`); g.addColorStop(0.75, `rgba(40,70,200,${0.5 * lvl})`); g.addColorStop(1, 'rgba(10,20,60,0)');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
+    // 🎨 선생님 그림 소용돌이 (📜 11/30) = 돌면서 크기 = 에너지 · 그 위에 나선 팔 · 그다음 도트 5색 깎기(색 순환 그대로)
+    const vx = this.img.vortex; if (vx) { const D = R * 2.6; c.save(); c.translate(cx, cy); c.rotate(this.ang * 0.9); c.scale(1, 1.15); c.globalCompositeOperation = 'multiply'; c.globalAlpha = Math.min(0.9, 0.45 + 0.4 * lvl); // multiply = 그림 나선의 어두운 결이 빛 위에 새겨짐(하얗게 바래지 않게) c.drawImage(vx, -D / 2, -D / 2, D, D); c.restore(); }
     c.lineCap = 'round';
     const arms = 4 + 2 * Math.min(3, this.stg), lit = Math.min(0.35, 0.09 * this.stg); // 단계가 오를수록 팔 많고 밝게
     for (let arm = 0; arm < arms; arm++) { // 나선 팔
