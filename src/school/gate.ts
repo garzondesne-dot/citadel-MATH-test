@@ -77,6 +77,17 @@ export function energyOf(e0: number): Energy {
   const stage = e < E_BASE ? 0 : 1 + E_STAGES.filter((x) => e >= x).length;
   return { e, pct, step10: Math.floor(pct * 10), stage, name: STAGE_NAME[stage] ?? '', over: e > E_BASE };
 }
+/** ⚡ 지금 목표 (📜 11/30 선생님 「108 넘어가면 기준점도 바꿔서 표시」) = 108 기준 → 144 각성 Ⅰ → 180 각성 Ⅱ → 216 각성 Ⅲ → 넘으면 ✨ 전설의 문
+ *  lo = 지난 기준(막대가 이 구간에서 다시 차오름) · bar = 0 ~ 1 · stage = energyOf 와 같은 단계 · TV 카드 · 리모컨 · 학생 폰 같은 숫자 */
+export interface EGoal { m: number; lo: number; bar: number; label: string; stage: number; done: boolean }
+const GOAL_LABEL = ['기준', '각성 Ⅰ까지', '각성 Ⅱ까지', '각성 Ⅲ까지'] as const;
+export function energyGoal(e0: number): EGoal {
+  const e = Math.max(0, Math.floor(Number(e0) || 0)), goals = [E_BASE, ...E_STAGES], st = energyOf(e).stage;
+  const i = goals.findIndex((g) => e < g);
+  if (i < 0) return { m: goals[goals.length - 1]!, lo: goals[goals.length - 2]!, bar: 1, label: '✨ 전설의 문', stage: st, done: true };
+  const lo = i ? goals[i - 1]! : 0, m = goals[i]!;
+  return { m, lo, bar: (e - lo) / (m - lo), label: GOAL_LABEL[i]!, stage: st, done: false };
+}
 /** ✨ 문틀 룬 10개 (아래 기둥부터 · 위 + ÷ · 쐐기 − × 마지막) = 에너지 10.8 마다 하나 · 108 = 모두 (📜 11/28 설계 변경: 뼈대 완성 때는 모두 꺼짐) */
 export const RUNES = ['p3L', 'p3R', 'p2L', 'p2R', 'p1L', 'p1R', 't1', 't4', 't2', 't3'] as const satisfies readonly Region[];
 export const runesOn = (e: number) => Math.max(0, Math.min(RUNES.length, Math.floor((Math.max(0, Number(e) || 0) * RUNES.length) / E_BASE)));
@@ -159,7 +170,7 @@ export const GATE_TXT = {
   toEnergy: '⚡ 에너지 모으러 가기',
   pieceBanner: (n: number, t: number) => `🧱 돌 한 조각이 올라갔다! · ${n} / ${t}`,
   lightBanner: '⚡ 성채 정답! 빛 하나가 문으로',
-  gain: (n: number) => `⚡ 내 에너지 +1 → 우리 반 ${n} / ${E_BASE}`,
+  gain: (n: number) => `⚡ 내 에너지 +1 → 우리 반 ${n} / ${energyGoal(n).m}`,
 } as const;
 
 // ── 🌀 문 열기 (📜 11/28 시안 0: 리모컨 큰 단추 · TV 「앞으로 ▶」 = 문 단계에서 먼저 「🌀 문 열기 (영상)」 → 그다음 마무리) ──
@@ -174,7 +185,7 @@ export const enteredOf = (R: { players?: Record<string, unknown> } | null | unde
 /** 카드 · 리모컨 같은 숫자 */
 export function gateCard(kind: 'sheet' | 'energy' | 'door' | null, t: Tally, entered = 0, online = 0): { k: string; n: number; m: number; bar: number; line: string } | null {
   if (kind === 'sheet') { const f = frameOf(t.n, t.pass, !!t.s); return { k: '🧱 답안지 통과', n: Math.min(t.pass, f.target), m: f.target, bar: f.target ? Math.min(1, t.pass / f.target) : 0, line: f.full ? `🧙 뼈대 완성 · 명단 ${t.n}명` : `목표 = ${t.n}명의 80% · 남은 ${Math.max(0, f.target - t.pass)}명` }; }
-  if (kind === 'energy') { const r = runesOn(t.e), left = Math.max(0, E_BASE - t.e), en = energyOf(t.e); return { k: `⚡ 에너지 · 기준 ${E_BASE}`, n: t.e, m: E_BASE, bar: Math.min(1, t.e / E_BASE), line: `룬 ${r} / 10${left ? ` · 기준까지 +${left}` : en.stage >= 2 ? ` · ✨ ${en.name}` : ' · 기준 달성!'}` }; }
+  if (kind === 'energy') { const r = runesOn(t.e), g = energyGoal(t.e), en = energyOf(t.e); return { k: g.done ? '⚡ 에너지 · ✨ 전설의 문' : g.stage ? `⚡ 에너지 · ${g.label} ${g.m}` : `⚡ 에너지 · 기준 ${E_BASE}`, n: t.e, m: g.m, bar: g.bar, line: g.done ? `✨ ${en.name}` : g.stage ? `✨ ${en.name} · ${g.label} +${g.m - t.e}` : `룬 ${r} / 10 · 기준까지 +${g.m - t.e}` }; } // 📜 11/30 108 넘으면 다음 기준 144 · 180 · 216
   if (kind === 'door') return { k: '🚪 차원문으로 들어감', n: entered, m: online, bar: online ? Math.min(1, entered / online) : 0, line: '각자 폰 「🌀 들어가기」 → 모의전' };
   return null;
 }

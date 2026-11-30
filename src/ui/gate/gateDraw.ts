@@ -4,12 +4,19 @@
 //   조각 = 완성 문(gate-done 300 × 420)을 school/gate.ts regionAt · pieceOrder 로 나눔(그림 한 장 · 가면만 따로)
 //   🧩 용사 반응(2차) 자리 = onLand(조각이 놓인 때 · 몇 번째) — 지금은 부르는 곳 없음
 import { GATE_ART } from '../manifest';
-import { E_BASE, REGIONS, RUNES, regionAt, pieceOrder, runesOn, type Region } from '../../school/gate';
+import { E_BASE, REGIONS, RUNES, energyOf, regionAt, pieceOrder, runesOn, type Region } from '../../school/gate';
 
 const C = GATE_ART.cell, BX = GATE_ART.box;
 const SW_PX = 4; // 소용돌이 도트 한 칸 = 화면 4px
 const SW_PAL = [[14, 31, 92], [29, 79, 184], [61, 143, 232], [127, 208, 255], [230, 251, 255]] as const;
 const SW_A = [0, 0.35, 0.6, 0.85, 1];
+/** 🌈 📜 11/30 선생님 「108 넘어가면 소용돌이 더 현란하게 · 색상이 계속 바뀌어도 좋아」 = 5색을 색상환에서 돌림 (도트 5색 그대로 · 밝기 순서 유지) */
+function hueRot(c: readonly number[], deg: number): [number, number, number] {
+  const a = (deg * Math.PI) / 180, co = Math.cos(a), si = Math.sin(a), [r, g, b] = c as [number, number, number];
+  const m = [0.213 + co * 0.787 - si * 0.213, 0.715 - co * 0.715 - si * 0.715, 0.072 - co * 0.072 + si * 0.928, 0.213 - co * 0.213 + si * 0.143, 0.715 + co * 0.285 + si * 0.14, 0.072 - co * 0.072 - si * 0.283, 0.213 - co * 0.213 - si * 0.787, 0.715 - co * 0.715 + si * 0.715, 0.072 + co * 0.928 + si * 0.072];
+  const cl = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
+  return [cl(m[0]! * r + m[1]! * g + m[2]! * b), cl(m[3]! * r + m[4]! * g + m[5]! * b), cl(m[6]! * r + m[7]! * g + m[8]! * b)];
+}
 type Img = HTMLImageElement;
 const cache = new Map<string, Promise<Img>>();
 const load = (src: string): Promise<Img> => {
@@ -71,7 +78,7 @@ export class GateDraw {
   private dots: Dot[] = [];
   private shake = 0; private raf = 0; private last = 0; private alive = true; private slow: ReturnType<typeof setTimeout> | undefined;
   /** 에너지 (그림이 부드럽게 따라감) · 맥박 · 소용돌이 각도 · 켜진 룬 (새로 켜질 때 반짝) */
-  private eA = 0; private pulse = 0; private ang = 0; private runeN = 0; private runeFlash: number[] = [];
+  private eA = 0; private pulse = 0; private ang = 0; private hue = 0; private stg = 0; private runeN = 0; private runeFlash: number[] = [];
   private swirl = mkCv(BX.w, BX.h);
   /** 📜 11/28 「도트 느낌으로」 = 소용돌이를 1/4 로 그려 5색 · 5단 투명으로 깎은 뒤 4배 키움(이웃 픽셀 그대로) */
   private swirlLo = mkCv(Math.ceil(BX.w / SW_PX), Math.ceil(BX.h / SW_PX));
@@ -136,7 +143,8 @@ export class GateDraw {
     const gateUp = !!A && this.shown >= A.pieces.length; // 문이 다 선 뒤에만 빛
     // 🌀 문 안 소용돌이 (에너지 0 = 어둠 · 108 = 문 안 가득 · 빨라짐) — 문이 다 선 뒤에만
     let live = false;
-    if (gateUp && lvl > 0 && this.img.hole) { this.ang += (0.4 + 2.6 * lvl) * (dt / 1000) * (this.o.anim ? 1 : 0); this.drawSwirl(lvl, pl); ctx.drawImage(this.swirl, BX.x, BX.y); live = this.o.anim; }
+    this.stg = energyOf(e).stage; // 0 = 108 전 · 1 기준 · 2 ~ 4 각성 Ⅰ ~ Ⅲ
+    if (gateUp && lvl > 0 && this.img.hole) { const an = this.o.anim ? 1 : 0; this.ang += (0.4 + 2.6 * lvl) * (1 + 0.45 * this.stg) * (dt / 1000) * an; if (this.stg) this.hue = (this.hue + (25 + 22 * this.stg) * (dt / 1000) * an) % 360; this.drawSwirl(lvl, pl); ctx.drawImage(this.swirl, BX.x, BX.y); live = this.o.anim; }
     // 테두리 빛 (에너지만큼 · 144 금빛 · 맥박)
     if (gateUp && lvl > 0 && A) { const g = this.glow(gold ? '#ffd25a' : '#46beff'); ctx.globalAlpha = Math.min(1, 0.15 + 0.75 * lvl + 0.5 * pl) * (this.o.anim ? 0.85 + 0.15 * Math.sin(t / 600) : 1); ctx.drawImage(g, C.x - 40, C.y - 40); ctx.globalAlpha = 1; }
     // 조각 (룬 = 늘 어둡게)
@@ -180,17 +188,18 @@ export class GateDraw {
     g.addColorStop(0, `rgba(220,250,255,${0.85 * Math.min(1, lvl * 1.6) + 0.15 * pl})`); g.addColorStop(0.35, `rgba(70,190,255,${0.75 * Math.min(1, lvl * 1.4)})`); g.addColorStop(0.75, `rgba(40,70,200,${0.5 * lvl})`); g.addColorStop(1, 'rgba(10,20,60,0)');
     c.fillStyle = g; c.fillRect(0, 0, W, H);
     c.lineCap = 'round';
-    for (let arm = 0; arm < 4; arm++) { // 나선 팔
+    const arms = 4 + 2 * Math.min(3, this.stg), lit = Math.min(0.35, 0.09 * this.stg); // 단계가 오를수록 팔 많고 밝게
+    for (let arm = 0; arm < arms; arm++) { // 나선 팔
       c.beginPath();
-      for (let s = 0; s <= 40; s++) { const u = s / 40, a = this.ang + arm * (Math.PI / 2) + u * 4.2, r = u * R; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 1.15; if (s) c.lineTo(x, y); else c.moveTo(x, y); }
-      c.strokeStyle = `rgba(180,240,255,${(0.25 + 0.45 * lvl + 0.3 * pl).toFixed(3)})`; c.lineWidth = 3 + 7 * lvl; c.stroke();
+      for (let s = 0; s <= 40; s++) { const u = s / 40, a = this.ang * (arm % 2 && this.stg >= 2 ? -1.3 : 1) + arm * ((Math.PI * 2) / arms) + u * 4.2, r = u * R; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 1.15; if (s) c.lineTo(x, y); else c.moveTo(x, y); }
+      c.strokeStyle = `rgba(180,240,255,${Math.min(1, 0.25 + 0.45 * lvl + 0.3 * pl + lit).toFixed(3)})`; c.lineWidth = 3 + 7 * lvl; c.stroke();
     }
     c.globalCompositeOperation = 'destination-in'; c.drawImage(this.img.hole!, 0, 0, W, H); c.globalCompositeOperation = 'source-over'; c.setTransform(1, 0, 0, 1, 0, 0);
     // 깎기: 밝기 → 5색 · 투명 → 5단
-    const im = c.getImageData(0, 0, lo.width, lo.height), d = im.data;
+    const im = c.getImageData(0, 0, lo.width, lo.height), d = im.data, pal = this.stg ? SW_PAL.map((x, i) => hueRot(x, this.hue + i * 18 * Math.min(3, this.stg))) : SW_PAL;
     for (let i = 0; i < d.length; i += 4) {
       const a = d[i + 3]! / 255; if (a < 0.12) { d[i + 3] = 0; continue; }
-      const L = (0.3 * d[i]! + 0.55 * d[i + 1]! + 0.15 * d[i + 2]!) / 255, b = Math.min(4, Math.floor(L * 5)), col = SW_PAL[b]!;
+      const L = (0.3 * d[i]! + 0.55 * d[i + 1]! + 0.15 * d[i + 2]!) / 255, b = Math.min(4, Math.floor(L * 5)), col = pal[b]!;
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; d[i + 3] = Math.round(SW_A[Math.max(b >= 3 ? 4 : 0, Math.min(4, Math.round(a * 4)))]! * 255); // 밝은 두 색 = 늘 불투명(회색으로 바래지 않게)
     }
     c.putImageData(im, 0, 0);

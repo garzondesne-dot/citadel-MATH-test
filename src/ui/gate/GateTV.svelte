@@ -2,7 +2,7 @@
   import { onDestroy, untrack } from 'svelte';
   import type { Room, Step, Store } from '../../model/types';
   import GateArt from './GateArt.svelte';
-  import { E_BASE, E_STAGES, GATE_TXT, doorName, doorOpenAt, doorShare, energyOf, enteredOf, frameOf, gateCard, gateOf, publishTally, tallyOf, type Tally } from '../../school/gate';
+  import { E_BASE, E_STAGES, GATE_TXT, STAGE_NAME, doorName, doorOpenAt, doorShare, energyOf, enteredOf, frameOf, gateCard, gateOf, publishTally, tallyOf, type Tally } from '../../school/gate';
   import { GATE_ART } from '../manifest';
   import { sfx } from '../sound.svelte';
   import { activeIds } from '../../raid/raid';
@@ -29,7 +29,8 @@
   const ids = $derived(activeIds(R, now));
   const card = $derived(R.state.rest ? null : gateCard(kind, t, enteredOf(R), ids.length));
   // 🧱 · ⚡ 늘어난 만큼 띠 (줄 서기 · 0.6초 간격 · 2초)
-  let banner = $state<{ k: string; text: string } | null>(null), light = $state(0);
+  let banner = $state<{ k: string; text: string } | null>(null), light = $state(0), big = $state<{ k: string; t: string; s: string } | null>(null);
+  $effect(() => { if (!big) return; const k = big.k, h = setTimeout(() => { if (big?.k === k) big = null; }, 3200); return () => clearTimeout(h); });
   const q: { text: string; k: string }[] = []; let qT: ReturnType<typeof setTimeout> | undefined, busy = false;
   const pump = () => { const x = q.shift(); if (!x) { busy = false; return; } busy = true; banner = x; qT = setTimeout(() => { banner = null; qT = setTimeout(pump, 600); }, 2000); };
   const push = (x: { text: string; k: string }) => { q.push(x); if (!busy) pump(); };
@@ -46,7 +47,8 @@
       const ne = c.e - was.e;
       if (ne > 0) { push({ k: `e${c.e}`, text: ne > 1 ? `⚡ 성채 정답 ${ne}개! 빛이 문으로` : GATE_TXT.lightBanner }); for (let k = 0; k < Math.min(ne, 5); k++) setTimeout(() => light++, k * 350); }
       if (c.e > was.e) sfx('star', 0.5);
-      if (was.e < E_BASE && c.e >= E_BASE) push({ k: 'base', text: '기준 달성! 문을 열 수 있다' });
+      if (was.e < E_BASE && c.e >= E_BASE) { push({ k: 'base', text: '기준 달성! 문을 열 수 있다 · 다음 = 각성 Ⅰ 144' }); big = { k: 'base', t: '⚡ 기준 108 달성!', s: '다음 목표 = 각성 Ⅰ 144' }; }
+      E_STAGES.forEach((x, i) => { if (was!.e < x && c.e >= x) { push({ k: `st${x}`, text: `✨ ${STAGE_NAME[i + 2]} 달성!` }); big = { k: `st${x}`, t: `✨ ${STAGE_NAME[i + 2]}!`, s: i < 2 ? `다음 목표 = 각성 ${['Ⅱ', 'Ⅲ'][i]} ${E_STAGES[i + 1]}` : '전설의 문이 열린다' }; sfx('star', 0.9); } }); // 📜 11/30 단계 넘는 순간 TV 크게 한 번
     }
     was = { ...c };
   }); });
@@ -60,7 +62,7 @@
     <button type="button" class="vskip" data-k="tv-gate-skip" onclick={() => (vidEnd = true)}>건너뛰기 ⏭</button>{/if}
   {#if card}
     <div class="card" data-k="tv-gate-card"><small>{card.k}</small><b>{card.n}<span> / {card.m}</span></b><i class="bar" class:e={kind === 'energy'}><i style:width="{card.bar * 100}%"></i></i><em>{card.line}</em>
-      {#if kind === 'energy'}<span class="marks" data-k="tv-gate-energy">{#each E_STAGES as x, k (x)}<u class:on={t.e >= x}>{['Ⅰ', 'Ⅱ', 'Ⅲ'][k]} {x}</u>{/each}</span>{/if}
+      {#if kind === 'energy'}<span class="marks" data-k="tv-gate-energy"><u class:on={t.e >= E_BASE} class:now={t.e < E_BASE}>기준 {E_BASE}</u>{#each E_STAGES as x, k (x)}<u class:on={t.e >= x} class:now={t.e < x && (k === 0 ? t.e >= E_BASE : t.e >= E_STAGES[k - 1]!)}>{['Ⅰ', 'Ⅱ', 'Ⅲ'][k]} {x}</u>{/each}</span>{/if}
     </div>
   {/if}
   {#if !kind && step.say}<p class="say" data-k="tv-gate-say">{step.say}</p>{/if}
@@ -68,6 +70,7 @@
     <div class="split" data-k="tv-gate-share"><b>{doorName(cls, t.e)}</b><span>우리 반 {share.a}%{share.b ? ` + 🧙 현자 ${share.b}%` : ''}</span><i class="bar2"><i style:width="{share.a}%" class="us"></i><i style:width="{share.b}%" class="sg"></i></i></div>
     <p class="say" data-k="tv-gate-door">🧙 「{GATE_TXT.sage}」{#if en.stage >= 2}<br /><b>✨ {en.name}</b>{/if}</p>
   {/if}
+  {#if big && !R.state.rest}{#key big.k}<div class="big" role="status" data-k="tv-gate-stage"><b>{big.t}</b><span>{big.s}</span></div>{/key}{/if}
   {#if banner && !R.state.rest}{#key banner.k}<p class="ban" class:e={banner.k.startsWith('e')} role="status" data-k="tv-gate-banner">{banner.text}</p>{/key}{/if}
 </div>
 
@@ -84,6 +87,10 @@
   .card b { font-size: var(--tv-big); line-height: 1; color: var(--accent); } .card b span { font-size: var(--tv-title); color: #fff; }
   .card em { font-style: normal; font-size: var(--tv-small); color: #ffd7a0; }
   .bar { display: block; height: 1.2cqh; border-radius: 99px; background: rgba(255, 255, 255, 0.15); overflow: hidden; } .bar > i { display: block; height: 100%; background: #c98a5a; transition: width 0.6s ease-out; } .bar.e > i { background: linear-gradient(90deg, #5a7dff, #b78cff); }
+  .marks u.now { color: #fff; outline: 1px solid rgba(183, 140, 255, 0.8); }
+  .big { position: absolute; left: 50%; top: 42%; z-index: 4; transform: translate(-50%, -50%); display: grid; gap: 1cqh; justify-items: center; padding: 2.4cqh 4cqw; border-radius: 2cqh; background: rgba(12, 8, 24, 0.82); border: 3px solid #ffd25a; box-shadow: 0 0 6cqw rgba(255, 210, 90, 0.55); animation: bigin 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; pointer-events: none; }
+  .big b { font: 900 8cqh var(--font); color: #ffd25a; text-shadow: 0 0 2cqw rgba(255, 210, 90, 0.8); white-space: nowrap; } .big span { font: 800 var(--tv-title) var(--font); color: #e6f6ff; }
+  @keyframes bigin { from { opacity: 0; transform: translate(-50%, -50%) scale(0.6); } }
   .marks { display: flex; gap: 0.4cqw; } .marks u { flex: 1; text-decoration: none; text-align: center; font-size: var(--tv-small); border-radius: 99px; padding: 0.2cqh 0; background: rgba(255, 255, 255, 0.08); color: #9a95a8; } .marks u.on { background: rgba(255, 210, 90, 0.25); color: #ffd25a; }
   /* 위 가운데 = 남은 시간 아래 띠 */
   .ban { position: absolute; top: 8cqh; left: 50%; transform: translateX(-50%); z-index: 4; margin: 0; padding: 0.8cqh 1.6cqw; border-radius: 999px; background: rgba(42, 29, 12, 0.92); border: 2px solid #f5b84a; font: 900 var(--tv-title) var(--font); white-space: nowrap; color: #ffd25a; box-shadow: 0 0 2cqw rgba(245, 184, 74, 0.5); animation: pop 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both; }

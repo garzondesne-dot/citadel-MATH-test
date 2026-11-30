@@ -145,9 +145,16 @@ fs.mkdirSync(SHOTS, { recursive: true });
   // 뼈대 완성 (가짜 기록 · 명단 80%) · 에너지 108 → TV 장면
   await t.evaluate(() => { for (let n = 1; n <= 15; n++) if (n !== 3) window.__dbSet(`bonus/1-1/${n}/abc`, { pass: { at: Date.now(), by: 'B' } }); window.__dbSet('bonus/1-1/5/gate', { e: 60 }); window.__dbSet('bonus/1-1/6/gate', { e: 50 }); });
   await tv.bringToFront(); await tv.mouse.move(600, 400); await tv.waitForTimeout(12000); await tv.screenshot({ path: `${SHOTS}/tv-4-energy-111.png` });
-  ok('④ TV 뼈대 완성 · 에너지 111 · 룬 10 / 10 · 기준 달성', (await tv.$eval('[data-k="tv-gate"]', (e) => e.dataset.e)) === '111' && /룬 10 \/ 10 · 기준 달성/.test(await txt(tv, '[data-k="tv-gate-card"]')), await txt(tv, '[data-k="tv-gate-card"]'));
+  ok('④ TV 뼈대 완성 · 에너지 111 · 📜 11/30 108 넘음 = 다음 기준 「각성 Ⅰ까지 144」', (await tv.$eval('[data-k="tv-gate"]', (e) => e.dataset.e)) === '111' && /111\s*\/\s*144/.test(await txt(tv, '[data-k="tv-gate-card"]')) && /각성 Ⅰ까지/.test(await txt(tv, '[data-k="tv-gate-card"]')), await txt(tv, '[data-k="tv-gate-card"]'));
   const px = await tv.$eval('[data-k="gate-art"]', (c) => [...c.getContext('2d').getImageData(690, 420, 1, 1).data]);
-  ok('④ 문 안 = 푸른 소용돌이 (마왕성 아님)', px[2] > 150 && px[2] > px[0], px.join(','));
+  ok('④ 문 안 = 밝은 소용돌이 (마왕성 아님 · 108 넘으면 색이 돎)', px[0] + px[1] + px[2] > 250, px.join(','));
+  { const hues = []; for (let k = 0; k < 3; k++) { hues.push(await tv.$eval('[data-k="gate-art"]', (c) => [...c.getContext('2d').getImageData(690, 420, 1, 1).data].slice(0, 3).join(','))); await tv.waitForTimeout(1500); } ok('🌈 108 넘음 = 소용돌이 색이 계속 바뀜', new Set(hues).size >= 2, hues.join(' | ')); }
+  // 📜 11/30 각성 Ⅰ 넘는 순간 = TV 크게 한 번 · 다음 기준 180
+  await t.evaluate(() => window.__dbSet('bonus/1-1/7/gate', { e: 40 })); await tv.waitForTimeout(2500);
+  ok('✨ 144 넘는 순간 = TV 크게 「각성 Ⅰ!」 · 카드 = n / 180', /각성 Ⅰ/.test(await txt(tv, '[data-k="tv-gate-stage"]')) && /151\s*\/\s*180/.test(await txt(tv, '[data-k="tv-gate-card"]')), `${await txt(tv, '[data-k="tv-gate-stage"]')} · ${await txt(tv, '[data-k="tv-gate-card"]')}`);
+  await tv.screenshot({ path: `${SHOTS}/tv-4b-stage1.png` });
+  await t.evaluate(() => window.__dbSet('bonus/1-1/7/gate', { e: 120 })); await tv.waitForTimeout(4500); await tv.screenshot({ path: `${SHOTS}/tv-4c-legend.png` });
+  ok('✨ 216 넘음 = 「전설의 문」', /전설의 문/.test(await txt(tv, '[data-k="tv-gate-card"]')), await txt(tv, '[data-k="tv-gate-card"]'));
   // ⑤ 문 열기
   await t.bringToFront(); await t.click('[data-k="main"]'); await t.waitForTimeout(800);
   ok('⑤ 문 단계 큰 단추 = 「🌀 문 열기 (영상)」', /🌀 문 열기 \(영상\)/.test(await txt(t, '[data-k="main"]')), await txt(t, '[data-k="main"]'));

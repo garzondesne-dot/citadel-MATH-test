@@ -6,7 +6,7 @@
   import Castle from '../castle/Castle.svelte';
   import GateArt from './GateArt.svelte';
   import GateMine from './GateMine.svelte';
-  import { E_BASE, GATE_TXT, addEnergy, frameOf, gateBase, myGate, tallyOf } from '../../school/gate';
+  import { E_BASE, GATE_TXT, addEnergy, energyGoal, frameOf, gateBase, myGate, tallyOf } from '../../school/gate';
   import { sfx } from '../sound.svelte';
   // ⚡ 에너지 · 성채 (📜 11/28) — 수업 ⚡ 단계 · 캠프 🌀 (그 반이 차원문 수업을 연 뒤 언제나)
   //   맨 위 = 우리 반 차원문 카드(작은 그림 · ⚡ n / 108 · 나 k · 📊) → 🎲 무작위 한 문제 → 아래 성채 방 목록(직접 고르기)
@@ -27,6 +27,7 @@
     addEnergy(RS, base, S.now()); plus++; ver++;
     toast = GATE_TXT.gain(t.e + plus); sfx('star', 0.7); clearTimeout(tT); tT = setTimeout(() => (toast = ''), 3200);
   }
+  const gl = $derived(energyGoal(classE)); // 📜 11/30 108 넘으면 다음 기준 144 · 180 · 216 · 막대 = 그 구간에서 다시 차오름
 </script>
 
 <Castle {S} {me} {save} {uid} {num} {cls} {noBack} {onclose} gate={{ onwin }}>
@@ -34,8 +35,8 @@
     <button type="button" class="gcard" data-k="gate-card" onclick={() => (mine = true)}>
       <span class="gimg"><GateArt v={{ n: fr.total, placed: fr.placed, full: fr.full, e: classE }} anim={false} crop={[380, 0, 616, 768]} /></span>
       <span class="gtx">
-        <b>우리 반 차원문 · ⚡ <em data-k="gate-class-e">{classE}</em> / {E_BASE} 기준</b>
-        <span class="bar" aria-hidden="true"><i style:width="{Math.min(100, (classE / E_BASE) * 100)}%" class:gold={classE >= E_BASE}></i></span>
+        <b>우리 반 차원문 · ⚡ <em data-k="gate-class-e">{classE}</em> / {gl.m} {gl.done ? '✨ 전설의 문' : gl.label}</b>
+        <span class="bar" aria-hidden="true"><i style:width="{Math.min(100, gl.bar * 100)}%" class:gold={classE >= E_BASE}></i></span>
         <small>나 <b data-k="gate-my-e">{k}</b> · 📊 눌러서 내 기여</small>
       </span>
     </button>
