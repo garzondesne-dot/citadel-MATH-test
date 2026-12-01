@@ -44,7 +44,7 @@
 
 <div class="try" data-k="stutry">
   <p class="note">{#if trial}<b>👩‍🏫 체험판 · {L.no}차시</b> · <span class="wh" data-k="try-where">{where}</span> · 🤖 친구 {nb}명 · 아래 「다음 ▶」 로 진행{:else}<b>🧪 🎒 {L.no}차시</b> · <span class="wh" data-k="try-where">{where}</span> · 🤖 {nb}명 · 기록 · 💎 안 남아요{/if}</p>
-  <div class="ph">{#key code}<Student {S} {L} {code} uid="me" num={0} {nick} />{/key}{#if tvOn}<div class="tvw" data-k="try-tv"><TV {S} {L} live={{ code, cls: 'test', lesson: L.id, test: true }} now={clock.now} embed /></div>{/if}</div>
+  <div class="ph"><div class="phs" data-k="try-scroll">{#key code}<Student {S} {L} {code} uid="me" num={0} {nick} />{/key}</div>{#if tvOn}<div class="tvw" data-k="try-tv"><TV {S} {L} live={{ code, cls: 'test', lesson: L.id, test: true }} now={clock.now} embed /></div>{/if}</div>
   <nav class="rbar" class:t={trial} aria-label="진행 리모컨" data-k="try-remote">
     <button type="button" aria-label="앞 단계" data-k="try-prev" disabled={!R || isLobby(R)} onclick={() => go(-1)}>◀</button>
     {#if joinN >= 0}<button type="button" class="nx" data-k="try-go" onclick={() => { const mn = (fun?.kind as string) === 'akt' ? 4 : 2; if (joinN < mn) { pickErr = `${mn}명부터 시작해요`; pick = true; } else lgGo(S, code); now = Date.now(); }}>▶ {(fun?.kind as string) === 'lg' ? '🏁' : '🥏'} 출발 {joinN}명</button>{:else}<button type="button" class="nx" aria-label="다음 단계" data-k="try-next" disabled={!R || isEnd(L, R)} onclick={() => go(1)}>다음 ▶</button>{/if}
@@ -66,7 +66,8 @@
 <style>
   .try { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: var(--bg); }
   .note { margin: 0; padding: 6px 12px; font-size: 13px; color: var(--text-2); background: var(--surface); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .note b { color: #c79bff; } .wh { color: var(--accent); font-weight: 700; }
-  .ph { flex: 1; min-height: 0; overflow: auto; position: relative; transform: translateZ(0); /* 학생 화면의 고정 칸(아래 단추 · 시트)이 이 칸 안에 = 진행 리모컨을 덮지 않음 */ }
+  .ph { flex: 1; min-height: 0; overflow: hidden; position: relative; transform: translateZ(0); /* 학생 화면의 고정 칸(아래 단추 · 시트)이 이 칸 안에 = 진행 리모컨을 덮지 않음 */ }
+  .phs { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain; } /* 🐞 12/1 체험판: 스크롤은 안쪽 칸만 · 바깥 칸(.ph)이 고정 칸의 기준 = 내려도 아래 단추가 카드 가운데로 따라 올라오지 않고 진행 막대 바로 위에 붙음 */
   .tvw { position: absolute; inset: 0; z-index: 30; background: #000; display: grid; place-items: center; } /* 📺 체험판 = 학생 화면 위에 교실 TV(같은 방) */
   .rbar.t { grid-template-columns: 48px 1fr 48px 48px 48px 48px; }
   .rbar { display: grid; grid-template-columns: 52px 1fr 52px 52px 52px; gap: 6px; padding: 8px 10px calc(8px + env(safe-area-inset-bottom, 0px)); background: var(--surface); border-top: 2px solid #8b5cf6; }
