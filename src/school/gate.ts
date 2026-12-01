@@ -187,7 +187,10 @@ type RoomLike = { state: { gateOpen?: number | null } } | null | undefined;
 export const doorOpenAt = (R: RoomLike) => Number((R?.state as { gateOpen?: number } | undefined)?.gateOpen) || 0;
 /** 지금 문 단계인데 아직 안 열림 = 큰 단추가 「🌀 문 열기」 */
 export const doorPending = (s: Step | null | undefined, R: RoomLike) => gateOf(s) === 'door' && !doorOpenAt(R);
-export const openDoor = (S: Store, code: string, _cls = '') => { S.set(`rooms/${code}/state/gateOpen`, S.now()); }; // 📜 12/1 마지막 설문 = 캠프 배너로 옮김 → 반별 문 열림 칸 안 씀
+/** 🎬 12/1 그 반이 차원문 문을 연 때(= 차원문 수업을 마침) · 학생 캠프 「🎬 다시 보기」 기준 · 교사 기기가 씀(school/ = 교사 쓰기) */
+export const doorAtPath = (cls: string) => `${GATE_PATH}/door/${ck(cls)}`;
+export const doorDone = (S: Pick<Store, 'get'>, cls: string) => !!cls && !!S.get(doorAtPath(cls));
+export const openDoor = (S: Store, code: string, cls = '') => { const t = S.now(); S.set(`rooms/${code}/state/gateOpen`, t); if (cls && cls !== 'test' && !S.get(doorAtPath(cls))) S.set(doorAtPath(cls), t); }; // 📜 12/1 마지막 설문 = 캠프 배너로 옮김 → 반별 문 열림 칸 안 씀
 /** 🚪 들어감 = 폰 「🌀 차원문으로 들어가기」 누른 학생 (방 내 칸 players/{uid}/gin) */
 export const markEnter = (S: Store, code: string, uid: string) => S.set(`rooms/${code}/players/${uid}/gin`, S.now());
 export const enteredOf = (R: { players?: Record<string, unknown> } | null | undefined) => Object.values(R?.players || {}).filter((p) => !!(p as { gin?: number } | null)?.gin).length;

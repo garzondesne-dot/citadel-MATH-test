@@ -195,3 +195,19 @@ describe('🐞 📜 12/1 반 합 = 교사 폰이 열릴 때 다시 셈 (수업 �
     expect(S.get('school/gate/tally/1-4')).toBeFalsy();
   });
 });
+
+describe('🎬 12/1 차원문 영상 다시 보기 기준', () => {
+  it('문 열기 = 그 반 school/gate/door 에 처음 연 때 한 번 · 테스트 방은 안 씀', async () => {
+    const { openDoor, doorDone, doorAtPath } = await import('../src/school/gate');
+    const S = mk(5000);
+    expect(doorDone(S, '1-6')).toBe(false);
+    openDoor(S, 'R1', '1-6');
+    expect(S.get('rooms/R1/state/gateOpen')).toBe(5000);
+    expect(S.get(doorAtPath('1-6'))).toBe(5000);
+    expect(doorDone(S, '1-6')).toBe(true);
+    const S2 = { ...S, now: () => 9000 } as Store; openDoor(S2, 'R2', '1-6');
+    expect(S.get(doorAtPath('1-6'))).toBe(5000); // 처음 연 때 그대로
+    openDoor(S, 'R3', 'test'); openDoor(S, 'R4', '');
+    expect(doorDone(S, 'test')).toBe(false);
+  });
+});

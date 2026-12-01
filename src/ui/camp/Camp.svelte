@@ -24,7 +24,7 @@
   import MyHero from './MyHero.svelte';
   import FirstHero from './FirstHero.svelte';
   import { isEnd } from '../../raid/raid';
-  import { ANIM, CAMP, CAMP_BUDDY, CAMP_PORTAL, CAMP_PROPS, HERO, cellBg, heroGeo, heroNudge, heroUrl, propPos } from '../manifest';
+  import { ANIM, CAMP, CAMP_BUDDY, CAMP_PORTAL, CAMP_PROPS, GATE_ART, HERO, cellBg, heroGeo, heroNudge, heroUrl, propPos } from '../manifest';
   import { fly } from 'svelte/transition';
   import CampProp from './CampProp.svelte';
   import { portalOf } from './portal.svelte';
@@ -46,7 +46,8 @@
   import ExamCutin from '../exam/ExamCutin.svelte';
   import MockExam from '../exam/MockExam.svelte';
   import GateEnergy from '../gate/GateEnergy.svelte';
-  import { GATE_PATH, GATE_TXT, gateOpened } from '../../school/gate';
+  import { GATE_PATH, GATE_TXT, doorDone, gateOpened } from '../../school/gate';
+  import GateReplay from './GateReplay.svelte';
   import { SCHOOL_BUILD } from '../../channel';
   import { EXAM_TXT, bandText, cutSeen, examDateOf, inPeriod, markCut, skyColor, skyLevel } from '../../school/examEvent';
   import NameTag from '../cos/NameTag.svelte';
@@ -142,6 +143,10 @@
   onDestroy(S.watch(`${GATE_PATH}/opened`, () => gateV++));
   const gateCls = untrack(() => (!trial && !fromMe0 && pupil ? pupil.cls : ''));
   const gateOn = $derived.by(() => { void gateV; void tVer; return !!gateCls && gateOpened(S, gateCls); });
+  // 🎬 12/1 차원문 영상 다시 보기 = 그 반이 차원문 문을 연 뒤부터(교사 「🌀 문 열기」 때 school/gate/door/{반}) · 🧪 테스트 · 체험판 = 바로 · 학교판 = 숨김
+  let doorV = $state(0), replay = $state(false);
+  onDestroy(S.watch(`${GATE_PATH}/door`, () => doorV++));
+  const replayOn = $derived.by(() => { void doorV; if (SCHOOL_BUILD || !GATE_ART.video) return false; if (trial || me.test) return true; return !!pupil?.cls && doorDone(S, pupil.cls); });
   const realStu = untrack(() => !fromMe0 && !!pupil && !!meBound() && !isExcluded(S, pupil.cls, pupil.num));
   const M = realStu ? useMe(0, 0, false, false) : trial ? useMe(TRIAL_GEM[0], 0, false, false) : useMe(typeof P.reward.gem === 'number' ? P.reward.gem : 0, typeof P.reward.scroll === 'number' ? P.reward.scroll : 0, true, fromMe0);
   const me = M.me;
@@ -657,6 +662,7 @@
   </div>
 
   <section class="info">
+    {#if replayOn}<button type="button" class="svbtn" data-k="gate-replay" onclick={() => { sfx('click', 0.5); replay = true; }}><span>🎬</span><b>차원문 영상 <small>· 2분</small></b><em>다시 보기</em></button>{/if}
     {#if fvOn}<button type="button" class="svbtn" data-k="fv-open" onclick={() => (sheet = 'final')}><span>📝</span><b>마지막 설문 <small>· 3분 · 이름 없이</small></b><em>한 학기 고마워요</em></button>{/if}
     {#if svNo && !svSent}<button type="button" class="svbtn" data-k="sv-open" onclick={() => (sheet = 'survey')}><span>📝</span><b>수업 설문 <small>· {svLabel(svNo)} · {is12(svNo) ? '5분' : '3분'} · 이름 없이</small></b><em>+{REWARD.xp} EXP · 💎+{REWARD.gem}</em></button>{/if}
     {#if feat('hero')}<button type="button" class="card hero-card" class:awk-shine={awkFx(lk)} style:background={cardBgOf(myCos) || null} data-k="hero-card" onclick={heroTap} aria-label="내 용사 보기">
@@ -691,6 +697,7 @@
 {#if exCut && exDate}<ExamCutin date={exDate} ondone={() => { markCut(exWho, exDate); exCut = false; }} />{/if}<!-- ⚔ 출정 컷인 (📜 11/25) -->
 {#if awkPop !== null}<AwakenPop hero={awkPop} onclose={() => { markAwkSeen(awkPop!, S); awkPop = null; }} />{/if}
 {#if achQ.length}<AchievePop list={achQ} more={achMore} claim={achClaim} ondone={() => { achQ = []; achMore = 0; }} />{/if}<!-- 🏆 #73 -->
+{#if replay}<GateReplay onclose={() => (replay = false)} />{/if}
 {#if gateGo}<GateEnergy {S} {me} save={M.save} uid={castleWho.uid} num={castleWho.num} cls={gateCls} onclose={() => (gateGo = false)} />{/if}<!-- 🌀 마왕성 차원문 ⚡ (📜 11/28) -->
 {#if castleGo != null}
   <!-- 🏰 성채 던전 (📜 2026-11-14 · 올린 성채 팩 · 방 = 몬스터 한 마리 · 학생 레이드 화면 그대로) -->
