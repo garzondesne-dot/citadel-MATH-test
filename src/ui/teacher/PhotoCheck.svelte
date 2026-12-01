@@ -6,6 +6,10 @@
   import { markPhoto, roomTitle, type PhotoRow } from '../../school/photo';
   const { S, x, readonly = false, who = true, ondone }: { S: Store; x: PhotoRow; readonly?: boolean; who?: boolean; ondone?: (ok: boolean, saved: boolean) => void } = $props();
   const ST: Record<string, string> = { pass: '✅ 통과', retry: '✏ 재도전', check: '⏳ 확인 필요' };
+  // 🐞 12/1 머리 🔨: 영어 그대로 보이던 것 = 한국어 · 정답이 없는 서술형(증명 등) = 「정답 undefined」 대신 「서술형 · 단계 채점」
+  const CONF: Record<string, string> = { high: '높음', medium: '보통', low: '낮음' };
+  const FLAG: Record<string, string> = { unclear: '글씨 확인 필요', blank: '빈 답안', other_problem: '다른 문제', instructions_in_image: '사진 속 지시 글', copied_answer_only: '답만 옮겨 씀', not_handwritten: '손글씨 아님', refused: 'AI 채점 거절' };
+  const rightTx = (r?: string) => { const t = String(r ?? '').trim(); return !t || t === 'undefined' || t === 'null' ? '' : t; };
   const when = (t?: number) => { const d = new Date(Number(t) + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`; };
   const nm = $derived(roster(x.c, S).find((p) => p.num === Number(x.n))?.name ?? '');
   let busy = $state(false);
@@ -13,8 +17,8 @@
 </script>
 
 <div class="pc" class:new={x.ok == null && (x.status === 'check' || !!x.appeal)} data-photo={x.id}>
-  <p class="meta"><b>{ST[x.status] ?? x.status}{x.ok === true ? ' → ✔ 인정' : x.ok === false ? ' → ✖ 그대로' : ''}</b>{#if who} · {x.c}반 {x.n}번 {nm}{/if} · {roomTitle(S, x.k)} · <b>{x.score} / {x.total}</b> (통과 {x.pass}) · 확신 {x.conf || ''} · {when(x.at)}</p>
-  <p class="tx">📝 {x.ask || ''}<br />정답 {x.right || ''} · AI 가 읽은 답 {x.ans || '-'}<br />단계 {x.steps.map((s) => `${s.id} ${s.earned}/${s.pts}${s.note ? ` (${s.note})` : ''}`).join(' · ')}<br />💬 {x.fb || ''}{#if x.appeal}<br /><b>🙋 이의 신청:</b> {x.appeal.t || ''}{/if}{#if x.flags.length}<br />⚠ {x.flags.join(' · ')}{/if}</p>
+  <p class="meta"><b>{ST[x.status] ?? x.status}{x.ok === true ? ' → ✔ 인정' : x.ok === false ? ' → ✖ 그대로' : ''}</b>{#if who} · {x.c}반 {x.n}번 {nm}{/if} · {roomTitle(S, x.k)} · <b>{x.score} / {x.total}</b> (통과 {x.pass}) · 확신 {CONF[x.conf || ''] ?? (x.conf || '-')} · {when(x.at)}</p>
+  <p class="tx">📝 {x.ask || ''}<br />{#if rightTx(x.right)}정답 {rightTx(x.right)}{:else}서술형 · 단계 채점{/if} · AI 가 읽은 답 {x.ans || '-'}<br />단계 {x.steps.map((s) => `${s.id} ${s.earned}/${s.pts}${s.note ? ` (${s.note})` : ''}`).join(' · ')}<br />💬 {x.fb || ''}{#if x.appeal}<br /><b>🙋 이의 신청:</b> {x.appeal.t || ''}{/if}{#if x.flags.length}<br />⚠ {x.flags.map((f) => FLAG[f] ?? f).join(' · ')}{/if}</p>
   {#if !readonly && x.ok == null}<div class="row"><button type="button" class="pri" data-ok="1" disabled={busy} onclick={() => mark(true)}>✔ 처치 인정</button><button type="button" data-ok="0" disabled={busy} onclick={() => mark(false)}>✖ 그대로 (다시 풀기)</button></div>{/if}
 </div>
 
