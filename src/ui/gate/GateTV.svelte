@@ -18,10 +18,10 @@
   const opened = $derived(doorOpenAt(R));
   let tick = $state(0); { const iv = setInterval(() => { if (kind === 'door' && opened) tick = Date.now(); }, 100); onDestroy(() => clearInterval(iv)); }
   let vidEnd = $state(false);
-  // 🎬 영상 = 이 컴퓨터에서 고른 파일(교실 재생판 · 📜 11/28) → 없으면 게임판 GATE_ART.video → 없으면 그림 전환
+  // 🎬 영상 = 게임판 GATE_ART.video (📜 12/1 무료 음원판 하나 · 선생님이 따로 안 골라도 됨) → 없으면 이 컴퓨터에서 고른 파일(📜 11/28) → 없으면 그림 전환
   let localVid = $state<string | null>(null);
   $effect(() => { void kind; void opened; doorVideo().then((v) => (localVid = v?.url ?? null)).catch(() => {}); }); // 문 열기 순간 다시 봄(그 사이 ⚙ 에서 골랐을 수도)
-  const vidSrc = $derived(localVid || GATE_ART.video || '');
+  const vidSrc = $derived(GATE_ART.video || localVid || '');
   let needTap = $state(false);
   /** 장면 칸(container) 밖으로 = 창 전체를 덮게 body 에 붙임 · 사라질 때 같이 지움 */
   const toBody = (n: HTMLElement) => { document.body.appendChild(n); return { destroy: () => n.remove() }; };

@@ -30,7 +30,7 @@
   import { clsLabel, isOld, maskName, roster, type Live } from '../../school/school';
   import { COLOR, kindOf, minOf, short } from '../teacher/flow';
   import { liveRoom, liveValue } from '../room.svelte';
-  import { CAMP, CAMP_PROPS, dungeonOf, propPos } from '../manifest';
+  import { CAMP, CAMP_PROPS, GATE_ART, dungeonOf, propPos } from '../manifest';
   import CampProp from '../camp/CampProp.svelte';
   import { portalOf } from '../camp/portal.svelte';
   import { feat } from '../../school/features.svelte';
@@ -556,7 +556,7 @@
         <button type="button" role="menuitemcheckbox" aria-checked={sound} onclick={() => (sound = !sound)}>{sound ? '🔊' : '🔇'}<span>소리 {sound ? '켬' : '끔'}</span></button>
         {#if R && code && !R.state.closed}{@const film = (R.meta as { film?: boolean } | undefined)?.film === true}<!-- 🎥 #150 촬영 모드 = 교사 폰 리모컨과 같은 칸(방 meta/film · 어느 쪽에서 켜도 같은 상태 · 수업이 끝나면 저절로 꺼짐) · 📜 11/24 「종합실엔 녹화 모드가 없어 · 설정에 넣어 줘」 · TV 에 따로 촬영 표시는 안 함 -->
         <button type="button" role="menuitemcheckbox" aria-checked={film} data-k="tvfilm" onclick={() => S.set(`${roomPath(code)}/meta/film`, film ? null : true)}>🎥<span>촬영 모드 {film ? '켬 · 친구 이름 가림' : '끔'}</span></button>{/if}
-        {#if isGatePack(L)}<label class="sbl" data-k="tv-gate-vid">🎬<span>문 여는 영상 · {gateVid ? `이 PC: ${gateVid}` : '고르기 (이 PC 의 mp4 · 서버에 안 올라감)'}</span><input type="file" accept="video/mp4,video/*" hidden onchange={pickGateVid} /></label>
+        {#if isGatePack(L) && !GATE_ART.video}<label class="sbl" data-k="tv-gate-vid">🎬<span>문 여는 영상 · {gateVid ? `이 PC: ${gateVid}` : '고르기 (이 PC 의 mp4 · 서버에 안 올라감)'}</span><input type="file" accept="video/mp4,video/*" hidden onchange={pickGateVid} /></label>
         {#if gateVid}<button type="button" role="menuitem" data-k="tv-gate-vid-clear" onclick={async () => { await clearDoorVideo(); gateVid = ''; }}>✕<span>고른 영상 지우기 (게임판으로)</span></button>{/if}{/if}
         <button type="button" role="menuitem" data-k="out" onclick={() => { if (confirm('🚪 처음 화면으로 갈까요? (교실 TV 로그인만 끝나요 · 수업 기록은 그대로)')) location.replace(location.pathname); }}>🚪<span>처음으로</span></button>
       </div>
