@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { refreshTallies } from '../../school/gate';
   import { fillRecords } from '../../school/recFill';
   import { closeWeek } from '../../board/war';
   import { BETA } from '../../channel';
@@ -63,6 +64,7 @@
   // ⚔ #51 주간 마감 (서버 함수 없음): 교사 로그인한 폰이 켜질 때 · 그 뒤 1시간마다 지난주 done 이 없으면 확정 (두 기기 = transaction 한 번)
   $effect(() => { if (!(S as AS).auth || S.kind === 'memory') return; const go = () => { if ((S as AS).isAdmin?.()) void closeWeek(S).catch(() => null); }; const t0 = setTimeout(go, 5000), t1 = setInterval(go, 3600e3); return () => { clearTimeout(t0); clearInterval(t1); }; });
   // 🧩 빠진 수업 기록 채우기 (🐞 11/26 「수업 종료를 안 누르면 대시보드 기록 누락」 · school/recFill): 교사 로그인한 폰이 켜질 때 · 2분마다 · 수업을 열 때
+  $effect(() => { if (S.kind === 'memory') return; const go = () => { if (!(S as AS).auth || (S as AS).isAdmin?.()) void refreshTallies(S).catch(() => []); }; const t0 = setTimeout(go, 6000), t1 = setInterval(go, 600e3); return () => { clearTimeout(t0); clearInterval(t1); }; }); // ⚡ 📜 12/1 차원문 반 합 = 교사 폰이 열릴 때 · 10분마다 다시 셈 (수업 방 밖에서도)
   $effect(() => { if (S.kind === 'memory') return; const go = () => { if (!(S as AS).auth || (S as AS).isAdmin?.()) void fillRecords(S, packs).catch(() => 0); }; const t0 = setTimeout(go, 4000), t1 = setInterval(go, 120e3); return () => { clearTimeout(t0); clearInterval(t1); }; });
   let loginAsk = $state(false), setOpen = $state<'' | 'main' | 'login'>(''); // ⚙ 상시 설정 (📜 2026-11-17 #21 A)
   const gate = needAdmin(); // 🔐 입구 (📜 2026-11-13 밤 선생님 「진행」): 서버인데 교사 로그인 안 한 폰 = 교사 화면 대신 로그인 화면만 (로그인하면 새로 고침)

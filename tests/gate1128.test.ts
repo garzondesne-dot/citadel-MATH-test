@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { memoryStore } from '../src/store/device';
 import type { Store } from '../src/model/types';
-import { gateForce, gateLock, AREA, E_BASE, REGIONS, RUNES, addEnergy, addPractice, doorName, doorShare, energyGain, energyOf, frameOf, gateTally, isGatePack, kstDay, markOpened, gateOpened, passWrites, payPass, pickRoom, pieceOrder, publishTally, runesOn, tallyOf, PASS_GEM, PASS_XP } from '../src/school/gate';
+import { gateForce, gateLock, AREA, E_BASE, REGIONS, RUNES, addEnergy, addPractice, doorName, doorShare, energyGain, energyOf, frameOf, gateTally, isGatePack, kstDay, markOpened, gateOpened, passWrites, payPass, pickRoom, pieceOrder, publishTally, refreshTallies, runesOn, tallyOf, PASS_GEM, PASS_XP } from '../src/school/gate';
 import { abcStep, confirmAbc, submitAbc, type AbcRec } from '../src/school/abcSheet';
 import { PACKS, packOf } from '../src/engine/packs';
 import { nextStep, openRoom } from '../src/raid/actions';
@@ -182,5 +182,16 @@ describe('✋ 답안지 선생님 확인 (📜 11/29 「맞든 틀리든 교사 
     const S = memoryStore(); S.set('bonus/1-9/2/abc', r1.rec); confirmAbc(S, 'bonus/1-9/2', 20);
     expect(abcStep(S.get<AbcRec>('bonus/1-9/2/abc'))).toMatchObject({ kind: 'set', set: 'B' });
     expect(abcStep(submitAbc(null, K, K.split('').map(Number), 10).rec).kind).toBe('done'); // 연습 · 옛 판 = 안 기다림
+  });
+});
+describe('🐞 📜 12/1 반 합 = 교사 폰이 열릴 때 다시 셈 (수업 방 밖)', () => {
+  it('차원문이 열린 반만 · 학생 ⚡ 합으로 · 단계 표시 s 그대로', async () => {
+    const S = mk(); roster(S, '1-5', 3);
+    S.set('school/gate/opened/1-5', 1); S.set('school/gate/tally/1-5', { n: 3, pass: 0, e: 4, at: 1, s: 1 });
+    S.set('bonus/1-5/1/gate', { e: 5 }); S.set('bonus/1-5/2/gate', { e: 7 });
+    S.set('bonus/1-4/1/gate', { e: 9 }); // 문 안 열린 반 = 안 셈
+    expect(await refreshTallies(S as never)).toEqual(['1-5']);
+    expect(tallyOf(S, '1-5')).toMatchObject({ e: 12, s: 1 });
+    expect(S.get('school/gate/tally/1-4')).toBeFalsy();
   });
 });

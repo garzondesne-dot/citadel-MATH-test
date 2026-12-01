@@ -122,6 +122,15 @@ export function publishTally(S: Store, cls: string, sage = false): Tally {
   if (!cur || cur.n !== t.n || cur.pass !== t.pass || cur.e !== t.e || (Number(cur.s) || 0) !== t.s) S.set(tallyPath(cls), { ...t, at: S.now() });
   return t;
 }
+/** 🐞 📜 12/1 반 합 다시 셈 = 교사 기기(리모컨)가 열릴 때 · 수업 방 밖에서도 (차원문이 열린 반마다 · 단계 표시 s 는 그대로) */
+export async function refreshTallies(S: Store): Promise<string[]> {
+  const done: string[] = [];
+  for (const cls of Object.keys(S.get<Record<string, unknown>>(`${GATE_PATH}/opened`) || {})) {
+    try { if (S.fetch) await S.fetch(`bonus/${cls}`); } catch { continue; }
+    publishTally(S, cls, !!Number(S.get<Tally>(tallyPath(cls))?.s)); done.push(cls);
+  }
+  return done;
+}
 /** 학생 폰이 보는 반 합 (교사 기기가 적은 값 · 없으면 0) */
 export const tallyOf = (S: Pick<Store, 'get'>, cls: string): Tally => { const v = S.get<Tally>(tallyPath(cls)); return { n: Number(v?.n) || 0, pass: Number(v?.pass) || 0, e: Number(v?.e) || 0, at: Number(v?.at) || 0, s: Number(v?.s) ? 1 : 0 }; };
 /** 이 반이 차원문 수업을 연 적 있나 (캠프 🌀 · 수업 밖 에너지) */
