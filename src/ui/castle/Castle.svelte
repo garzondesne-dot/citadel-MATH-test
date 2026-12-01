@@ -24,7 +24,7 @@
   import Student from '../Student.svelte';
   import BottomAction from '../battle/BottomAction.svelte';
   import type { Snippet } from 'svelte';
-  import { GATE_TXT, pickRoom } from '../../school/gate';
+  import { GATE_TXT, addEnergy, openedPath, pickRoom } from '../../school/gate';
 
   // 🏰 성채 던전 (📜 2026-11-14 · DECISIONS 「🏰 성채던전 팩 · ➕ 추가 팩 관리」 · 정식 js/raid/bonus.js)
   //   층 목록 → 방 목록 → 방 하나 = 몬스터 한 마리(1:1 · 혼자) · 전투 = 학생 레이드 화면(Student · MonsterForm · ChainView · 룬 키패드) 그대로 🪞
@@ -40,6 +40,9 @@
   /** 🧑‍🎓 수식 책사가 이미 열렸나 (gem log s_ph_ · 정식 photoPassed) */
   const photoHero = $derived.by(() => { void ver; const b = meBound(); return !!b && Object.keys(b.S.get<Record<string, unknown>>(`gem/${b.cls}/${b.num}/log`) || {}).some((k) => k.startsWith('s_ph_')); });
   const base = untrack(() => { const b = meBound(); return b ? bonusBase(b.cls, b.num) : bonusBase(cls, num || uid); });
+  // ⚡ 📜 12/1 선생님 「칠」 = 어느 입구로 들어가든 성채 정답이면 차원문 에너지 +1 (그 반 차원문이 열린 뒤부터 · 🌀 ⚡ 화면은 gate.onwin 이 함)
+  let gateOn = $state(false);
+  untrack(() => { const c = meBound()?.cls ?? cls; if (!c || preview || gate) return; void (async () => { try { const v = S.fetch ? await S.fetch(openedPath(c)) : S.get(openedPath(c)); gateOn = !!v; } catch { /* 없음 = 안 붙임 */ } })(); });
   let ver = $state(0);
   // 🔓 교사 수동 해금 (school/castleOpen · castleAuto = 실시간) — 바뀌면 바로 다시 그림
   const mStop = untrack(() => [S.watch('school/castleOpen', () => ver++), S.watch('school/castleAuto', () => ver++)]); onDestroy(() => mStop.forEach((f) => f()));
@@ -185,6 +188,7 @@
     if (drive) clearInterval(drive); drive = null;
     const runs0 = Number(recs[x.r.id]?.runs) || (Number(recs[x.r.id]?.tries) ? 1 : 0), o0 = outcome(x, RR);
     if (gate && !preview && o0.clear) gate.onwin(); // 🌀 ⚡ 에너지 화면에서 연 방 + 맞힘 = +1 (다시 맞혀도)
+    else if (!gate && gateOn && !preview && o0.clear) addEnergy(RS, base, S.now()); // ⚡ 📜 12/1 캠프 🏰 성채 입구도 같이
     const phAsk = o0.clear && !!x.r.photo && !x.r.chain && phOn(x.P, x.r) && !recs[x.r.id]?.clear; // 📷 답을 맞힘 → 처치는 사진 통과 뒤
     let ans: CastleRec['ans'];
     if (phAsk) { const pr = plainRecord(x.L, RR, x.r.id, uid), at = pr.tries.find((t) => t.total > 0 && t.correct === t.total)?.attempt ?? 0; ans = { items: phItemsOf(itemsFor(x.L, RR, x.r.id, uid, at)) }; }

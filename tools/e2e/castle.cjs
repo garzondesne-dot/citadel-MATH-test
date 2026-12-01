@@ -48,6 +48,7 @@ const norm = (t) => String(t).replace(/\s+/g, '').replace(/^\d+[⑴⑵⑶⑷⑸�
   ok('① 👀 보임/숨김 스위치 = 서버 hide 칸', hid === true && (await t.evaluate(() => window.__dbGet('prep/addons/castle/eval-2/hide'))) == null);
   // ② 진도 6
   await t.evaluate(() => window.__dbSet('school/last/1-1', { lesson: 'x', no: 6, at: Date.now(), done: true, code: '1' }));
+  await t.evaluate(() => window.__dbSet('school/gate/opened/1-1', Date.now())); // ⚡ 📜 12/1 차원문이 열린 반 = 캠프 🏰 성채 입구에서 깨도 ⚡ +1
   const s = await ctx.newPage(); s.on('pageerror', (e) => errs.push(String(e)));
   await s.goto(B); await s.evaluate(() => { localStorage.setItem('citadel-v1-login', JSON.stringify({ cls: '1-1', num: 3 })); }); await s.reload(); await s.waitForSelector('.stage');
   await s.click('button[aria-label="성채"]'); await s.waitForSelector('.sheet .floor');
@@ -79,6 +80,7 @@ const norm = (t) => String(t).replace(/\s+/g, '').replace(/^\d+[⑴⑵⑶⑷⑸�
   const rec = await s.evaluate(() => window.__dbGet('bonus/1-1/3/eval-1/q03'));
   ok('③ 처치 · 기록 bonus/1-1/3/eval-1/q03 = clear · tries 2', res.c === '1' && rec && rec.clear === true && rec.tries === 2 && rec.runs === 1, `${res.t} · ${JSON.stringify(rec)}`);
   await s.screenshot({ path: `${SHOTS}/castle-9-clear.png` });
+  ok('③ ⚡ 📜 12/1 캠프 🏰 성채 입구로 깨도 차원문 에너지 +1 (반 차원문 열림)', (await s.evaluate(() => window.__dbGet('bonus/1-1/3/gate/e'))) === 1, JSON.stringify(await s.evaluate(() => window.__dbGet('bonus/1-1/3/gate'))));
   // 💎 정식 값 (📜 2026-11-14 머리): 처음 처치 = 방 8 + 성채 첫 방 4 (두 번째 판에 처치라 「첫 판에 처치」 6 없음) · EXP 5
   const got = await s.$$eval('[data-k="castle-got"] li', (xs) => xs.map((x) => x.textContent.trim())).catch(() => []);
   ok('③ 보상 = +5 EXP · 💎 +8 방 · 💎 +4 첫 방', got.join('|') === '+5 EXP|💎 +8 성채 방 처치|💎 +4 성채 첫 방', got.join(' · '));
