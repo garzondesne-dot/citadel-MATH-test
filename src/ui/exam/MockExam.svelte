@@ -94,6 +94,8 @@
   .ttl { flex: 1; font: 800 18px var(--font); color: #fff; }
   .tm { font: 800 16px var(--font); color: #ffd25a; font-variant-numeric: tabular-nums; } .tm.over { color: #ff7a7a; font-size: 13px; }
   .intro, .res { padding: 16px; display: grid; gap: 12px; justify-items: center; }
+  .res { grid-template-columns: minmax(0, 1fr); } /* 🐞 12/1 결과 화면 가로 넘침 = 긴 보기 · 정답 · 해설이 칸을 밀어냄 → 폰 폭 안에서 줄바꿈 */
+  .res > * { max-width: 100%; min-width: 0; }
   .boss { width: 180px; aspect-ratio: 543 / 724; background-size: 400% 100%; background-position: 0 0; image-rendering: pixelated; filter: drop-shadow(0 0 14px rgba(160, 40, 255, 0.7)); animation: fl 2s ease-in-out infinite; }
   .boss.big { width: 160px; transition: background-position 0s; }
   .boss.down { animation: none; filter: grayscale(0.3) drop-shadow(0 0 8px rgba(0, 0, 0, 0.6)); }
@@ -111,8 +113,10 @@
   .hpbar { width: 220px; height: 14px; border-radius: 999px; background: rgba(0, 0, 0, 0.5); border: 2px solid #ff8a8a; overflow: hidden; }
   .hpbar i { display: block; height: 100%; background: linear-gradient(90deg, #c8232a, #ff5b5b); transition: width 1.4s cubic-bezier(0.2, 0.8, 0.3, 1); }
   .score { margin: 0; font: 800 22px var(--font); color: #fff; display: grid; justify-items: center; } .score b { font-size: 44px; color: #ffd25a; } .score em { font-style: normal; color: #ffd25a; font-size: 18px; }
-  .wrong { width: 100%; padding: 12px; border-radius: 12px; background: #fbfaf6; color: #1b1b1b; display: grid; gap: 8px; --text: #1b1b1b; --text-2: #4a4a4a; --surface: #ffffff; --surface-2: #f1efe8; --line: #c9c4b6; }
-  .wt { margin: 0; font: 700 14px var(--font); }
-  .sol { margin: 0; font: 500 14px/1.5 var(--font); color: #3a3a3a; }
+  .wrong { width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); box-sizing: border-box; overflow-wrap: anywhere; word-break: keep-all; padding: 12px; border-radius: 12px; background: #fbfaf6; color: #1b1b1b; display: grid; gap: 8px; --text: #1b1b1b; --text-2: #4a4a4a; --surface: #ffffff; --surface-2: #f1efe8; --line: #c9c4b6; }
+  .wrong > * { min-width: 0; }
+  .wrong :global(.ans) { white-space: normal; height: auto; overflow: visible; overflow-wrap: anywhere; padding-block: 10px; } /* 정답 줄 = 결과에선 잘리지 않고 줄바꿈 (시험지 답 줄은 높이 고정 그대로) */
+  .wt { margin: 0; overflow-wrap: anywhere; font: 700 14px var(--font); }
+  .sol { margin: 0; overflow-wrap: anywhere; font: 500 14px/1.5 var(--font); color: #3a3a3a; }
   .go { min-height: 44px; border-radius: 12px; border: 2px solid #1b1b1b; background: #fff; color: #1b1b1b; font: 800 14px var(--font); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
 </style>

@@ -11,7 +11,7 @@ const SHOTS = process.argv[2] || '.', B = process.argv[3] || 'http://localhost:4
   await ctx.addInitScript(() => { const T = Date.parse('2026-11-25T03:00:00Z'), D0 = Date, off = T - D0.now(); class FD extends D0 { constructor(...a) { super(...(a.length ? a : [D0.now() + off])); } static now() { return D0.now() + off; } } globalThis.Date = FD; });
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push('캠프 ' + e));
   await p.goto(B + '?role=camp&room=MX'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('citadel-exam-cut|me|2026-12-10', '1'); }); await p.reload(); await p.waitForTimeout(1500);
-  await p.click('[data-k="exam-band"]'); await p.waitForTimeout(300);
+  await p.click('[data-k="bands"]'); await p.waitForTimeout(300); await p.click('[data-k="exam-band"]'); await p.waitForTimeout(300);
   ok('① 띠 시트에 📄 무지의 마왕 모의전', !!(await p.$('[data-k="exam-go-mock"]')));
   await p.click('[data-k="exam-go-mock"]'); await p.waitForTimeout(500);
   const notice = (await p.textContent('[data-k="mx-notice"]').catch(() => '')) || '', head = (await p.textContent('[data-k="mx-bank"]').catch(() => '')) || '';
@@ -30,6 +30,7 @@ const SHOTS = process.argv[2] || '.', B = process.argv[3] || 'http://localhost:4
   const sc = (await p.textContent('[data-k="mx-score"]').catch(() => '')) || '';
   ok(`③ ${f7} / 10 · 틀린 ${10 - f7} · 허수아비로 · 연습 줄`, new RegExp(`^\\s*${f7}\\s*/\\s*10`).test(sc) && (await p.$$('[data-k="mx-wrong"]')).length === 10 - f7 && (await p.$$('[data-k="mx-review"]')).length === 10 - f7 &&/연습이에요/.test((await p.textContent('[data-k="mx-resline"]')) || ''), sc);
   await p.screenshot({ path: `${SHOTS}/mx-result7.png` });
+  ok('🐞 12/1 결과 가로 넘침 0 (긴 보기 · 정답 · 해설 = 줄바꿈 · 정답 줄 안 잘림)', await p.evaluate(() => { const m = document.querySelector('.mx'); return m.scrollWidth <= m.clientWidth && [...document.querySelectorAll('[data-k="mx-wrong"] *')].every((e) => getComputedStyle(e).overflowX === 'visible' || e.scrollWidth <= e.clientWidth + 1); }));
   await mainBtn().click(); await p.waitForTimeout(500);
   let f10 = 0;
   for (let t = 0; t < 8; t++) { f10 = await p.evaluate(() => globalThis.__mock.fill(10)); if (f10 === 10) break; await mainBtn().click(); await mainBtn().click(); await p.waitForTimeout(1500); await mainBtn().click(); await p.waitForTimeout(400); } // 답을 다 채울 수 있는 판이 나올 때까지 (과목 고유 꼴 = 시험 고리가 답을 못 만듦)
