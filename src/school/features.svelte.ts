@@ -62,7 +62,7 @@ const FEATS_ALL: Feat[] = [
   { id: 'qpaper', ic: '📜', name: '문제 칸 양피지 기본', sub: '끄면 처음 값만 끔 · 학생 🎨 테마 창 스위치는 그대로', group: '🧩 수업 기능' },
   { id: 'campfire', ic: '🔥', name: '모닥불 친구', sub: '내 캠프 그루터기에 같은 반 친구 3명 · 이모지 인사(하루 1번 · 글 없음) · 끄면 그루터기 비고 인사 단추 없음', group: '그 밖' }, // 📜 2026-11-20 선생님 「모닥불에 친구들이 놀러 왔으면」
   { id: 'survey', ic: '📝', name: '수업 설문', sub: '', group: '그 밖' },
-  { id: 'final-survey', ic: '📝', name: '마지막 설문 (내 캠프 배너)', sub: '익명 · 한 번 · 📦 팩 탭에서 문항 올림', group: '그 밖' }, // 📜 2026-11-30
+  { id: 'final-survey', ic: '📝', name: '마지막 설문 (12월 설문 26 ~ 30 에 합침)', sub: '익명 · 한 번 · 📦 팩 탭에서 문항 올림', group: '그 밖' }, // 📜 2026-11-30
   { id: 'author', ic: '✏', name: '출제 공방', sub: '학생이 문제를 냄', group: '그 밖' },
   { id: 'contest', ic: '🏁', name: '반 대항전', sub: '', group: '그 밖' },
   { id: 'theme', ic: '🎨', name: '테마', sub: '', group: '그 밖' },

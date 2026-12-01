@@ -5,6 +5,8 @@
   import { blank12, firstGap12, check12, INTRO12, NONE, Q12S, SCALE, SECS, submit12, toggleMulti } from '../../school/survey12';
   import { sfx } from '../sound.svelte';
   import SurveyAck from './SurveyAck.svelte';
+  import { doneFPath, FINAL_PATH, finalOf, isDoneF, MAXF, mergedItems, SCALE5, submitMerged, type FItem } from '../../school/finalSurvey';
+  import { feat } from '../../school/features.svelte';
   // 📜 12/1 선생님 「확실히 인지했다는 점 체크」 → 「요즘 기준으로」 = 체크 2개 (11/17 과 같은 문장을 요즘 기준으로 비교)
   const ACK12 = ['요즘 수학 시간을 떠올리며 답해 주세요 (오늘 한 시간만이 아니라)', '이름 없이 저장되고 성적과 상관없어요. 솔직하게 답할수록 다음 수업이 좋아져요'] as const;
 
@@ -17,13 +19,24 @@
   function locked(e: Event) { if (ack) return; e.preventDefault(); e.stopPropagation(); nope++; err = ackMsg; ackEl?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   let box = $state<HTMLElement | null>(null);
   const setV = (n: number, v: number) => { a.v[n] = v; if (err) err = ''; };
+  // 📜 12/1 합친 판: 26 ~ 30 = 마지막 설문 문항(서버 칸 · 글은 저장소에 없음) · 이미 마지막 설문을 낸 학생 = 안 보임 · 앞에 체크 한 줄
+  const ACKX = ['여기부터는 한 학기를 돌아보며 답해 주세요.'] as const, XN = 26;
+  let xItems = $state<FItem[] | null>(null), ackX = $state(false), nopeX = $state(0), ackXEl = $state<HTMLElement | null>(null);
+  const xv = $state<(number | string | null)[]>([]), xo = $state<Record<number, string>>({});
+  $effect(() => { if (!feat('final-survey')) return; const get = async <T,>(p: string): Promise<T | null> => { try { return S.fetch ? await S.fetch<T>(p) : S.get<T>(p); } catch { return null; } };
+    void Promise.all([get<unknown>(FINAL_PATH), get<unknown>(doneFPath(cls, num))]).then(([d, done]) => { if (done === true || isDoneF(S, cls, num)) return; const it = mergedItems(finalOf({ get: <T,>(p: string) => (p === FINAL_PATH ? (d as T) : null) })); if (it) { xv.length = 0; xv.push(...it.map(() => null)); xItems = it; } }); });
+  const ackXMsg = '「여기부터는 한 학기를 돌아보며」 체크 칸을 켜 주세요';
+  function lockedX(e: Event) { if (ackX) return; e.preventDefault(); e.stopPropagation(); nopeX++; err = ackXMsg; ackXEl?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  function xGap(): number { if (!xItems) return -1; for (let k = 0; k < xItems.length; k++) { const it = xItems[k]!, v = xv[k]; if (it.k === 's5' && !(typeof v === 'number')) return k; if (it.k === 'pick' && (typeof v !== 'number' || (v === it.other && !String(xo[k] || '').trim()))) return k; } return -1; }
   async function send() {
     if (busy) return;
     if (!ack) { nope++; err = ackMsg; ackEl?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     const e = check12(a);
     if (e) { err = e; const g = firstGap12(a); shakeQ = g; box?.querySelector(`[data-q="${g}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => (shakeQ = 0), 500); return; }
+    if (xItems) { if (!ackX) { nopeX++; err = ackXMsg; ackXEl?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; } const g = xGap(); if (g >= 0) { err = `${XN + g}번을 골라 주세요.`; shakeQ = XN + g; box?.querySelector(`[data-q="${XN + g}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(() => (shakeQ = 0), 500); return; } }
     busy = true; err = '';
     try {
+      if (xItems) await submitMerged(S as never, cls, num, xItems, [...xv], { ...xo }, S.now()); // 26 ~ 30 먼저(실패하면 다시 누름 · 낸 뒤면 건너뜀)
       const r = await submit12(S, cls, num, a, excluded, S.now());
       onpaid(r.gem, r.xp);
       sfx('correct', 0.8);
@@ -57,6 +70,25 @@
         {/if}
       </div>
     {/each}
+    {#if xItems}
+      <p class="h">F. 한 학기 돌아보기</p>
+      <SurveyAck items={ACKX} nope={nopeX} bind:done={ackX} bind:el={ackXEl} />
+      <div class="qs" class:lock={!ackX} onclickcapture={lockedX} role="group" aria-label="한 학기 돌아보기" data-k="sv12-x">
+      {#each xItems as it, k (k)}
+        <div class="q" class:shake={shakeQ === XN + k} data-q={XN + k}>
+          <p><b>{XN + k}.</b> {it.q}{#if it.k === 'text'} <small>(안 써도 돼요)</small>{/if}</p>
+          {#if it.k === 's5'}
+            <div class="scale" role="radiogroup" aria-label="{XN + k}번">{#each SCALE5 as s, v (v)}<button type="button" class:on={xv[k] === v + 1} aria-pressed={xv[k] === v + 1} title={s} data-xv="{XN + k}-{v + 1}" onclick={() => { xv[k] = v + 1; if (err) err = ''; }}>{v + 1}</button>{/each}</div>
+          {:else if it.k === 'pick'}
+            <div class="chips">{#each it.opts as t, o (o)}<button type="button" class:on={xv[k] === o} aria-pressed={xv[k] === o} data-xp="{XN + k}-{o}" onclick={() => { xv[k] = o; if (err) err = ''; }}>{xv[k] === o ? '✓ ' : ''}{t}</button>{/each}</div>
+            {#if it.other >= 0 && xv[k] === it.other}<input type="text" maxlength={MAXF} placeholder="짧게 써 주세요" bind:value={xo[k]} />{/if}
+          {:else}
+            <textarea maxlength={MAXF} rows="2" value={String(xv[k] ?? '')} oninput={(ev) => (xv[k] = (ev.currentTarget as HTMLTextAreaElement).value)} data-k="sv12-x-{XN + k}"></textarea>
+          {/if}
+        </div>
+      {/each}
+      </div>
+    {/if}
     </div>
     <p class="rw">보내면 +5 EXP · 💎 +10 (한 번)</p>
   </div>

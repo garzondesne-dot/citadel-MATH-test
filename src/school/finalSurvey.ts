@@ -78,15 +78,33 @@ export async function submitF(S: Writer, c: string, n: number, doc: FinalDoc, a:
   await put(doneFPath(c, n), true);
   try { localStorage.setItem(lsKey(c, n), '1'); } catch { /* 무시 */ }
 }
-/** 캠프 배너 = 문항이 올라와 있고 아직 안 냄 */
+/** 📜 12/1 선생님 「설문이 두 개야? → 합쳐야지」: 12월 설문 끝 26 ~ 30 = 마지막 설문 이 번호(0부터)의 문항 · 글은 서버 칸 그대로(저장소에 글 없음)
+ *  답 = surveyF 같은 칸 · 같은 번호 자리(앞서 받은 마지막 설문 응답과 한 묶음) · 이미 마지막 설문을 낸 학생 = 건너뜀 */
+export const MERGE12 = [1, 3, 4, 8, 9] as const;
+/** 합친 판에 붙일 문항 (서버 문항이 모자라면 붙이지 않음) */
+export function mergedItems(doc: FinalDoc | null): FItem[] | null { if (!doc) return null; const it = MERGE12.map((i) => doc.items[i]); return it.every(Boolean) ? (it as FItem[]) : null; }
+/** 합친 판 답 쓰기 = a 는 원래 번호 자리에만 ({1: 4, 3: 5, …}) · 한 번만 칸 · 이 기기 표시 */
+export async function submitMerged(S: Writer, c: string, n: number, items: FItem[], v: (number | string | null)[], o: Record<number, string>, at: number): Promise<void> {
+  if (isDoneF(S, c, n)) return; // 이미 냄 = 그대로 (앞 응답 유효)
+  const sub: FinalDoc = { intro: '', items, at: 0 }, e = checkF(sub, { v, o }).err; if (e) throw Object.assign(new Error(e), { user: true });
+  const cl = cleanF(sub, { v, o }, at), a: Record<string, number | string> = {}, oo: Record<string, string> = {};
+  MERGE12.forEach((src, k) => { a[String(src)] = cl.a[k]!; if (cl.o?.[String(k)]) oo[String(src)] = cl.o[String(k)]!; });
+  const put = async (path: string, val: unknown) => { if (S.trySet) { if (!(await S.trySet(path, val))) throw Object.assign(new Error('보내지 못했어요. 인터넷을 확인하고 다시 눌러 주세요.'), { user: true }); } else S.set(path, val); };
+  await put(answerPath(c, rid()), { a, ...(Object.keys(oo).length ? { o: oo } : {}), at });
+  await put(doneFPath(c, n), true);
+  try { localStorage.setItem(lsKey(c, n), '1'); } catch { /* 무시 */ }
+}
+/** 캠프 배너 = 문항이 올라와 있고 아직 안 냄 (📜 12/1 합친 뒤 = 따로 뜨지 않음 · 남겨 둠) */
 export const pendingF = (S: Pick<Store, 'get'>, c: string, n: number | string): boolean => !!finalOf(S) && !isDoneF(S, c, n);
 
 // ── 결과 (선생님 · 보고서 방) — 문항별 분포 · 반별 · 자유 응답 원문 ──
 export function summaryF(doc: FinalDoc, list: { a?: unknown; o?: Record<string, string> }[]) {
-  const L = list.filter((x) => x && Array.isArray(x.a)) as { a: (number | string)[]; o?: Record<string, string> }[];
+  // 📜 12/1 합친 판 답 = 일부 번호만 있는 칸({1: 4, …}) → 배열로 펴서 같이 셈 · 그 번호에 답이 있는 사람만 그 문항 수에 넣음
+  const L = list.filter((x) => x && x.a && typeof x.a === 'object').map((x) => ({ ...x, a: Array.isArray(x.a) ? x.a : Object.assign([], x.a) })) as { a: (number | string)[]; o?: Record<string, string> }[];
+  const has = (x: { a: unknown[] }, i: number) => x.a[i] !== undefined && x.a[i] !== null;
   return doc.items.map((it, i) => {
     if (it.k === 's5') { const d = [1, 2, 3, 4, 5].map((k) => L.filter((x) => x.a[i] === k).length), n = d.reduce((s, x) => s + x, 0); return { i: i + 1, k: it.k, q: it.q, n, dist: d, avg: n ? Math.round((d.reduce((s, x, k) => s + x * (k + 1), 0) / n) * 100) / 100 : null }; }
-    if (it.k === 'pick') return { i: i + 1, k: it.k, q: it.q, n: L.length, dist: it.opts.map((_, k) => L.filter((x) => x.a[i] === k).length), opts: it.opts, other: L.map((x) => x.o?.[String(i)]).filter(Boolean) };
-    return { i: i + 1, k: it.k, q: it.q, n: L.length, texts: L.map((x) => String(x.a[i] || '').trim()).filter(Boolean) };
+    if (it.k === 'pick') return { i: i + 1, k: it.k, q: it.q, n: L.filter((x) => has(x, i)).length, dist: it.opts.map((_, k) => L.filter((x) => x.a[i] === k).length), opts: it.opts, other: L.map((x) => x.o?.[String(i)]).filter(Boolean) };
+    return { i: i + 1, k: it.k, q: it.q, n: L.filter((x) => has(x, i)).length, texts: L.map((x) => String(x.a[i] || '').trim()).filter(Boolean) };
   });
 }

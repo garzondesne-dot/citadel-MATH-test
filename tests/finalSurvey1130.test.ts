@@ -50,3 +50,25 @@ describe('📝 마지막 설문', () => {
     S.set(doneFPath('1-6', 4), true); expect(pendingF(S, '1-6', 4)).toBe(false);
   });
 });
+describe('📜 12/1 12월 설문에 합침 (26 ~ 30 = 마지막 설문 2 · 4 · 5 · 9 · 10번)', () => {
+  const doc11 = { intro: 'x', at: 1, items: [
+    { k: 's5', q: '가' }, { k: 's5', q: '나' }, { k: 's5', q: '다' }, { k: 's5', q: '라' }, { k: 's5', q: '마' }, { k: 's5', q: '바' },
+    { k: 'pick', q: '사', opts: ['1', '2', '기타'], other: 2 }, { k: 'pick', q: '아', opts: ['1', '2'], other: -1 }, { k: 'pick', q: '자', opts: ['p', 'q', 'r'], other: -1 }, { k: 'text', q: '차' }, { k: 'text', q: '카' },
+  ] };
+  it('붙일 문항 = 원래 2 · 4 · 5 · 9 · 10번 · 답 = 그 번호 자리에만 · 한 번만 · 이미 낸 학생 = 그대로', async () => {
+    const { MERGE12, mergedItems, submitMerged } = await import('../src/school/finalSurvey');
+    expect([...MERGE12]).toEqual([1, 3, 4, 8, 9]);
+    const it = mergedItems(doc11 as never)!; expect(it.map((x) => x.q)).toEqual(['나', '라', '마', '자', '차']);
+    expect(mergedItems({ ...doc11, items: doc11.items.slice(0, 5) } as never)).toBeNull();
+    const S = memoryStore(); try { localStorage.clear(); } catch { /* 없음 */ }
+    await expect(submitMerged(S as never, '1-3', 7, it, [4, null, 3, 1, ''], {}, 5)).rejects.toThrow(/27번|2번/);
+    await submitMerged(S as never, '1-3', 7, it, [4, 5, 3, 1, '좋았다'], {}, 5);
+    const all = S.get<Record<string, { a: Record<string, unknown>; at: number }>>('surveyF/1-3')!, one = Object.values(all)[0]!;
+    expect(Object.keys(all).length).toBe(1); expect(one.a).toEqual({ 1: 4, 3: 5, 4: 3, 8: 1, 9: '좋았다' }); expect(S.get(doneFPath('1-3', 7))).toBe(true);
+    await submitMerged(S as never, '1-3', 7, it, [1, 1, 1, 0, ''], {}, 6); expect(Object.keys(S.get<Record<string, unknown>>('surveyF/1-3')!).length).toBe(1); // 두 번째 = 그대로
+    // 집계 = 앞서 받은 마지막 설문 응답(11칸)과 한 묶음
+    const full = { a: [5, 2, 3, 4, 5, 1, 0, 1, 2, '한 문장', ''], at: 1 }, part = { a: Object.assign([], one.a), at: 2 };
+    const sm = summaryF(doc11 as never, [full, { a: one.a as never, at: 3 }]);
+    expect(sm[1]).toMatchObject({ n: 2, avg: 3 }); expect(sm[0]).toMatchObject({ n: 1, avg: 5 }); expect(sm[8]).toMatchObject({ n: 2, dist: [0, 1, 1] }); expect(sm[6]!.n).toBe(1); expect(part.a.length).toBe(10);
+  });
+});

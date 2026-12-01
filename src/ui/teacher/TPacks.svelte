@@ -142,7 +142,7 @@
   <button type="button" class="lc castle" data-k="prep-go" onclick={() => (tool = 'prep')}><span class="t"><b>🔥 예습(탐사) 열기</b><em>기본 = 수업한 다음 차시 자동</em></span><span class="tags"><span class="tag">반마다 열기 · 닫기</span></span></button>
   <button type="button" class="lc castle" data-k="trash-go" onclick={openBin}><span class="t"><b>🗑 휴지통</b><em>바꾸기 · 빼기 전 판 · {TRASH_DAYS}일 · ↩ 되돌리기</em></span></button>
   <button type="button" class="lc castle" data-k="egghint-go" onclick={() => (tool = 'egg')}><span class="t"><b>🥚 이스터에그 힌트</b><em>반마다 「한 단계 더」</em></span></button>
-  {#if feat('final-survey')}<button type="button" class="lc castle" data-k="final-go" onclick={() => (tool = 'final')}><span class="t"><b>📝 마지막 설문</b><em>내 캠프 배너 · 문항 붙여 넣기</em></span></button>{/if}
+  {#if feat('final-survey')}<button type="button" class="lc castle" data-k="final-go" onclick={() => (tool = 'final')}><span class="t"><b>📝 마지막 설문</b><em>12월 설문 26 ~ 30 (2 · 4 · 5 · 9 · 10번) · 문항 붙여 넣기</em></span></button>{/if}
   <button type="button" class="fold" data-k="tools-fold" aria-expanded={tools} onclick={() => (tools = !tools)}>🧰 도구 (사진 채점 · 공격 갤러리 · 입장 QR · 백업)<span>{tools ? '▴' : '▾'}</span></button>
   {#if tools}
     <div class="list" data-k="tools">

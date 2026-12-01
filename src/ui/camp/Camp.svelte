@@ -230,11 +230,11 @@
   //   학생 폰은 prep/ · surveyFDone/ 을 늘 받지 않음(거울 밖) → 캠프에 들어올 때 한 번 받음 (🏰 성채 팩과 같은 길 · 🐞 12/1 차원문 판은 이걸 못 받아 설문이 안 떴음)
   let fvDocV = $state<FinalDoc | null>(null), fvDoneV = $state(false), fvSent = $state(false);
   $effect(() => {
-    const w = svWho; if (!w || !feat('final-survey')) return;
+    const w = svWho; if (!w || !feat('final-survey') || !fvOn) return; // 📜 12/1 따로 뜨지 않음 = 받지도 않음
     const get = async <T,>(p: string): Promise<T | null> => { try { return S.fetch ? await S.fetch<T>(p) : S.get<T>(p); } catch { return null; } };
     void Promise.all([get<unknown>(FINAL_PATH), get<unknown>(doneFPath(w.cls, w.num))]).then(([d, done]) => { fvDocV = finalOf({ get: <T,>(p: string) => (p === FINAL_PATH ? (d as T) : null) }); fvDoneV = done === true || isDoneF(S, w.cls, w.num); });
   });
-  const fvOn = $derived(!!svWho && !!fvDocV && !fvDoneV && !fvSent && !(svNo && !svSent));
+  const fvOn = $derived(false && !!svWho && !!fvDocV && !fvDoneV && !fvSent && !(svNo && !svSent)); // 📜 12/1 선생님 「설문이 두 개야? → 합쳐야지」 = 따로 뜨지 않음 · 문항은 12월 설문 26 ~ 30 (SurveySheet12)
   const fvDocNow = $derived(fvOn ? fvDocV : null);
   function fvPaid() { fvSent = true; sheet = null; giftToast = '📝 고마워요! 마지막 설문이 전달됐어요'; setTimeout(() => (giftToast = ''), 3200); }
   // 📝 설문이 열려 있으면 캠프 들어올 때 한 번 안내 띠 (📜 2026-11-16 선생님 b19 「하단에 크게 있긴 한데 못 찾았음」) · 설문(차시)마다 이 폰에서 한 번 · 6초 뒤 접힘
