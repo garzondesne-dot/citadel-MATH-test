@@ -146,7 +146,7 @@
   // 🎬 12/1 차원문 영상 다시 보기 = 그 반이 차원문 문을 연 뒤부터(교사 「🌀 문 열기」 때 school/gate/door/{반}) · 🧪 테스트 · 체험판 = 바로 · 학교판 = 숨김
   let doorV = $state(0), replay = $state(false);
   onDestroy(S.watch(`${GATE_PATH}/door`, () => doorV++));
-  const replayOn = $derived.by(() => { void doorV; if (SCHOOL_BUILD || !GATE_ART.video) return false; if (trial || me.test) return true; return !!pupil?.cls && doorDone(S, pupil.cls); });
+  const replayOn = $derived.by(() => { void doorV; if (SCHOOL_BUILD || !GATE_ART.video) return false; if (trial) return true; if (pupil?.cls && !fromMe0) return doorDone(S, pupil.cls); return !!me.test; }); // 반 학생(명단 제외 · 시험 계정 포함) = 그 반 기준 · 반 없는 🧪 테스트 = 바로
   const realStu = untrack(() => !fromMe0 && !!pupil && !!meBound() && !isExcluded(S, pupil.cls, pupil.num));
   const M = realStu ? useMe(0, 0, false, false) : trial ? useMe(TRIAL_GEM[0], 0, false, false) : useMe(typeof P.reward.gem === 'number' ? P.reward.gem : 0, typeof P.reward.scroll === 'number' ? P.reward.scroll : 0, true, fromMe0);
   const me = M.me;
