@@ -25,6 +25,8 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
   await p.screenshot({ path: `${SHOTS}/fv-camp.png` });
   await p.click('[data-k="fv-open"]'); await p.waitForSelector('[data-k="final-survey"]', { timeout: 5000 }).catch(() => {});
   ok('③ 단추 = 마지막 설문 창 · 안내 글', /시험용 안내/.test(await p.$eval('[data-k="final-survey"]', (x) => x.textContent).catch(() => '')));
+  ok('③ 체크 칸 3개 · 체크 전 문항 누름 = 안 고름', (await p.$$('[data-k^="sv-ack-"]')).length === 3 && (await (async () => { await p.click('[data-fv="0-4"]'); return !(await p.$('[data-fv="0-4"].on')); })()));
+  for (const i of [0, 1, 2]) await p.click('[data-k="sv-ack-' + i + '"] input');
   await p.click('.sheet button:has-text("보내기")'); await p.waitForTimeout(500);
   ok('③ 빈칸 보내기 = 막힘', !(await rest('surveyF/1-3')) && /1번을 골라/.test(await p.$eval('.sheet', (x) => x.textContent)));
   await p.click('[data-fv="0-4"]'); await p.click('[data-fv="1-5"]'); await p.click('[data-fp="2-2"]'); await p.fill('[data-k="final-other-2"]', '시험 기타'); await p.fill('[data-k="final-text-3"]', '시험 한마디');

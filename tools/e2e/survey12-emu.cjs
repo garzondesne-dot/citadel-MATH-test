@@ -31,7 +31,9 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
   const nq = await p.$$eval('[data-k="survey12"] [data-q]', (x) => x.length); ok('문항 24 (📜 11/27 C 에 19 · 20)', nq === 24, String(nq));
   await p.screenshot({ path: `${SHOTS}/sv12-sheet-top.png` });
   await p.click('.sheet button:has-text("보내기")'); await p.waitForTimeout(600);
-  ok('빈칸 보내기 = 막힘', !(await rest('surveyA/1-3')) && ((await p.$eval('.sheet', (x) => x.textContent)) || '').includes('1번을 골라'));
+  ok('빈칸 · 체크 전 보내기 = 막힘 (📜 12/1 「체크 칸을 모두 켜 주세요」 먼저)', !(await rest('surveyA/1-3')) && ((await p.$eval('.sheet', (x) => x.textContent)) || '').includes('체크 칸을 모두'));
+  ok('📜 12/1 체크 칸 2개 · 체크 전 문항 누름 = 안 고름', (await p.$$('[data-k^="sv-ack-"]')).length === 2 && (await (async () => { await p.click('[data-sv="1-4"]'); return !(await p.$('[data-sv="1-4"].on')); })()));
+  for (const i of [0, 1]) await p.click('[data-k="sv-ack-' + i + '"] input');
   for (let n = 1; n <= 20; n++) if (n !== 12) await p.click(`[data-sv="${n}-${n === 13 || n === 20 ? 0 : 4}"]`);
   for (const [n, k] of [[12, 0], [21, 1], [22, 0]]) await p.click(`[data-pk="${n}-${k}"]`);
   await p.fill('[data-k="sv12-say"]', '틀린 문제를 다시 풀게 됐어요');
