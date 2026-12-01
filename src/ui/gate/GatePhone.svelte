@@ -10,9 +10,6 @@
   import GateArt from './GateArt.svelte';
   import GateEnergy from './GateEnergy.svelte';
   import GateMine from './GateMine.svelte';
-  import FinalSurvey from './FinalSurvey.svelte';
-  import { finalOf, isDoneF, surveyDue } from '../../school/finalSurvey';
-  import { feat } from '../../school/features.svelte';
   import { GATE_TXT, addPractice, doorOpenAt, frameOf, gateBase, markEnter, payPass, tallyOf } from '../../school/gate';
   import { abcRecPath, abcStep, type AbcRec } from '../../school/abcSheet';
   import { PACKS } from '../../engine/packs';
@@ -35,10 +32,6 @@
   const notch = $derived(fr.target ? Math.floor(Math.min(1, fr.pass / fr.target) * 10) : 0);
   let view = $state<'main' | 'energy' | 'practice' | 'mock'>(untrack(() => (kind === 'energy' ? 'energy' : 'main'))), mine = $state(false), got = $state('');
   $effect(() => { const k = kind; untrack(() => { view = k === 'energy' ? 'energy' : 'main'; }); });
-  // 📝 11/30 마지막 설문 = 문 열기 영상이 끝나면(TV 가 적음 · 안 오면 2분) 바로 · 보내거나 「나중에」 → 🌀 들어가기 · 한 번만
-  let fsGone = $state(false);
-  const fsDoc = $derived.by(() => { void ver; return feat('final-survey') ? finalOf(S) : null; });
-  const fsShow = $derived.by(() => { void ver; return kind === 'door' && opened && !fsGone && !!fsDoc && !!cls && !!num && surveyDue(R, S.now()) && !isDoneF(RS, cls, num); });
   // 💎 통과 보상 = 처음 한 번 (log gate_pass · 내 지갑 칸을 받은 뒤)
   let paid = false;
   $effect(() => { if (!passed || paid || !cls || !num) return; paid = true; untrack(() => {
@@ -78,7 +71,6 @@
   <BottomAction text={GATE_TXT.toEnergy} mainLabel="에너지 모으러 가기" onmain={() => (view = 'energy')} />
 {/if}
 {#if mine}<GateMine {S} {RS} {base} {cls} onclose={() => (mine = false)} />{/if}
-{#if fsShow && fsDoc && view === 'main'}<FinalSurvey S={RS} {cls} {num} doc={fsDoc} ondone={() => { fsGone = true; ver++; }} onlater={() => (fsGone = true)} />{/if}
 
 <style>
   .gp { display: grid; gap: 12px; justify-items: center; padding: 12px 4px 120px; text-align: center; }

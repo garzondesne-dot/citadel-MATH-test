@@ -62,6 +62,8 @@
   import { visibleCastles } from '../../school/castles.svelte';
   import SurveySheet from './SurveySheet.svelte';
   import SurveySheet12 from './SurveySheet12.svelte';
+  import FinalSurvey from './FinalSurvey.svelte';
+  import { doneFPath, FINAL_PATH, finalOf, isDoneF, type FinalDoc } from '../../school/finalSurvey';
   import { is12, pendingAny, svLabel } from '../../school/survey12';
   import FeedbackSheet from './FeedbackSheet.svelte';
   import { adoptLog } from '../../school/feedback';
@@ -224,10 +226,21 @@
   onDestroy(svOpen.stop); onDestroy(svDone.stop);
   const svNo = $derived.by(() => { void svOpen.v.val; void svDone.v.val; return svWho && feat('survey') ? pendingAny(S, svWho.cls, svWho.num) : 0; });
   let svSent = $state(false);
+  // 📝 마지막 설문 (📜 12/1 「이전에 특별 배너로 내 캠프에서 설문하던 방식 그대로」) = 같은 띠 · 📝 단추 · 할 일 줄 · 모든 반 · 12월 설문이 남아 있으면 그것 먼저 · 한 번만 · 익명
+  //   학생 폰은 prep/ · surveyFDone/ 을 늘 받지 않음(거울 밖) → 캠프에 들어올 때 한 번 받음 (🏰 성채 팩과 같은 길 · 🐞 12/1 차원문 판은 이걸 못 받아 설문이 안 떴음)
+  let fvDocV = $state<FinalDoc | null>(null), fvDoneV = $state(false), fvSent = $state(false);
+  $effect(() => {
+    const w = svWho; if (!w || !feat('final-survey')) return;
+    const get = async <T,>(p: string): Promise<T | null> => { try { return S.fetch ? await S.fetch<T>(p) : S.get<T>(p); } catch { return null; } };
+    void Promise.all([get<unknown>(FINAL_PATH), get<unknown>(doneFPath(w.cls, w.num))]).then(([d, done]) => { fvDocV = finalOf({ get: <T,>(p: string) => (p === FINAL_PATH ? (d as T) : null) }); fvDoneV = done === true || isDoneF(S, w.cls, w.num); });
+  });
+  const fvOn = $derived(!!svWho && !!fvDocV && !fvDoneV && !fvSent && !(svNo && !svSent));
+  const fvDocNow = $derived(fvOn ? fvDocV : null);
+  function fvPaid() { fvSent = true; sheet = null; giftToast = '📝 고마워요! 마지막 설문이 전달됐어요'; setTimeout(() => (giftToast = ''), 3200); }
   // 📝 설문이 열려 있으면 캠프 들어올 때 한 번 안내 띠 (📜 2026-11-16 선생님 b19 「하단에 크게 있긴 한데 못 찾았음」) · 설문(차시)마다 이 폰에서 한 번 · 6초 뒤 접힘
   const SVK = 'citadel-v1-svband';
   let svBand = $state(false);
-  $effect(() => { const n = svNo; if (!n || svSent) return; untrack(() => { let seen = ''; try { seen = localStorage.getItem(SVK) || ''; } catch { /* 무시 */ } const k = `${svWho?.cls}|${n}`; if (seen === k) return; try { localStorage.setItem(SVK, k); } catch { /* 무시 */ } svBand = true; setTimeout(() => (svBand = false), 6000); }); });
+  $effect(() => { const n = svNo && !svSent ? svNo : fvOn ? 'final' : 0; if (!n) return; untrack(() => { let seen = ''; try { seen = localStorage.getItem(SVK) || ''; } catch { /* 무시 */ } const k = `${svWho?.cls}|${n}`; if (seen === k) return; try { localStorage.setItem(SVK, k); } catch { /* 무시 */ } svBand = true; setTimeout(() => (svBand = false), 6000); }); });
   let pwCur = $state(''), pwNew = $state(''), pwNew2 = $state(''), pwMsg = $state(''), pwBusy = $state(false);
   async function pwGo() { if (!pupil || pwBusy) return; if (pwNew !== pwNew2) { pwMsg = '새 비밀번호 두 번이 달라요'; return; } pwBusy = true; const e = await changePw(S, pupil.cls, pupil.num, pwCur, pwNew); pwBusy = false; if (e) { pwMsg = e; return; } sheet = 'set'; giftToast = '🔑 비밀번호를 바꿨어요 · 다음부터 새 4자리'; setTimeout(() => (giftToast = ''), 2500); }
   function svPaid(g: number, x: number) { svSent = true; if (g || x) { me.wallet.gem += g; me.xp += x; M.save(); } giftToast = `📝 고마워요! 설문이 전달됐어요${g || x ? ` (+${x} EXP · 💎+${g})` : ''}`; setTimeout(() => (giftToast = ''), 3200); }
@@ -564,6 +577,7 @@
       {#if feat('scarecrow')}<li><button type="button" data-todo="scare" onclick={() => tap('scare')}><span class="ck" aria-hidden="true">□</span><span class="tx"><b>복습 (허수아비)</b><small>지난 차시 문제 · 숫자를 바꿔서</small></span></button></li>{/if}
       {#if feat('citadel')}<li><button type="button" data-todo="castle" onclick={() => tap('castle')}><span class="ck" aria-hidden="true">□</span><span class="tx"><b>{visibleCastles().length ? `${visibleCastles().map((f) => `${f.floor}층`).join(' · ')} 평가` : '평가'} (성채 던전)</b><small>방 하나 = 문항 하나</small></span></button></li>{/if}
       {#if feat('author')}<li><button type="button" data-todo="tent" onclick={() => tap('tent')}><span class="ck" aria-hidden="true">□</span><span class="tx"><b>문제 만들기 (출제 공방)</b><small>내가 만든 문제를 친구가 풀어요</small></span></button></li>{/if}
+      {#if fvOn}<li><button type="button" data-todo="final-survey" onclick={() => (sheet = 'final')}><span class="ck" aria-hidden="true">□</span><span class="tx"><b>마지막 설문</b><small>3분 · 이름 없이</small></span><em>지금</em></button></li>{/if}
       {#if svNo && !svSent}<li><button type="button" data-todo="survey" onclick={() => (sheet = 'survey')}><span class="ck" aria-hidden="true">□</span><span class="tx"><b>수업 설문 ({svLabel(svNo)})</b><small>3분 · 이름 없이 · +{REWARD.xp} EXP · 💎+{REWARD.gem}</small></span><em>지금</em></button></li>{/if}
       <li><button type="button" data-todo="mail" onclick={() => tap('mail')}><span class="ck" aria-hidden="true">□</span><span class="tx"><b>선생님 소식 (우편함)</b><small>선생님이 보낸 글</small></span></button></li>
     </ul>
@@ -637,12 +651,13 @@
         {#if shine}<div class="shine" data-k="shine" data-step={shine.step}><button type="button" class="shineb" data-k="shine-band" aria-expanded={shineSay} onclick={shineTap}>{shine.text}</button>{#if shineSay}<p class="shinesay" data-k="shine-say">{shine.say}</p>{/if}</div>{/if}
       </div>{/if}
     </div>{/if}
-    {#if svBand && svNo && !svSent}<button type="button" class="svband" data-k="sv-band" onclick={() => { svBand = false; sheet = 'survey'; }}>📝 설문이 있어요 · {svLabel(svNo)} · 눌러서 답하기 ›</button>{/if}
+    {#if svBand && svNo && !svSent}<button type="button" class="svband" data-k="sv-band" onclick={() => { svBand = false; sheet = 'survey'; }}>📝 설문이 있어요 · {svLabel(svNo)} · 눌러서 답하기 ›</button>{:else if svBand && fvOn}<button type="button" class="svband" data-k="fv-band" onclick={() => { svBand = false; sheet = 'final'; }}>📝 마지막 설문이 있어요 · 눌러서 답하기 ›</button>{/if}
     {#if mailToast}<p class="gtoast mail" role="status">{mailToast}</p>{:else if giftToast}<p class="gtoast" role="status">{giftToast}</p>{/if}
   </div>
   </div>
 
   <section class="info">
+    {#if fvOn}<button type="button" class="svbtn" data-k="fv-open" onclick={() => (sheet = 'final')}><span>📝</span><b>마지막 설문 <small>· 3분 · 이름 없이</small></b><em>한 학기 고마워요</em></button>{/if}
     {#if svNo && !svSent}<button type="button" class="svbtn" data-k="sv-open" onclick={() => (sheet = 'survey')}><span>📝</span><b>수업 설문 <small>· {svLabel(svNo)} · {is12(svNo) ? '5분' : '3분'} · 이름 없이</small></b><em>+{REWARD.xp} EXP · 💎+{REWARD.gem}</em></button>{/if}
     {#if feat('hero')}<button type="button" class="card hero-card" class:awk-shine={awkFx(lk)} style:background={cardBgOf(myCos) || null} data-k="hero-card" onclick={heroTap} aria-label="내 용사 보기">
       <span class="pic"><HeroSprite id={lk} scale={HS} aura={me.enh} play />{#if me.enh}<b class="enh">+{me.enh}</b>{/if}{#if myPet}<span class="cardpet"><PetSprite pet={myPet} size={34} /></span>{/if}</span>
@@ -682,6 +697,8 @@
   {#await loadCastle() then K}<K.default {S} {me} save={M.save} all={fromMe0 || !!trial} uid={castleWho.uid} num={castleWho.num} cls={castleWho.cls} floor={castleGo} onclose={() => (castleGo = null)} />{/await}
 {:else if sheet === 'survey' && svWho && svNo && !svSent}
   {#if is12(svNo)}<SurveySheet12 {S} cls={svWho.cls} num={svWho.num} excluded={isExcluded(S, svWho.cls, svWho.num)} onpaid={svPaid} onclose={() => (sheet = null)} />{:else}<SurveySheet {S} cls={svWho.cls} num={svWho.num} no={svNo} excluded={isExcluded(S, svWho.cls, svWho.num)} onpaid={svPaid} onclose={() => (sheet = null)} />{/if}
+{:else if sheet === 'final' && svWho && fvDocNow}
+  <FinalSurvey {S} cls={svWho.cls} num={svWho.num} doc={fvDocNow} ondone={fvPaid} onlater={() => (sheet = null)} />
 {:else if sheet === 'fb' || sheet === 'fb-board'}
   {@const fbS = pupil && meBound() ? S : fbLocal()}
   <FeedbackSheet S={fbS} cls={pupil?.cls ?? 'test'} num={pupil?.num ?? 0} pid={pupil?.uid ?? 'me'} trial={!!trial} tab0={sheet === 'fb' ? 'send' : 'board'} onclose={() => (sheet = 'mail')} />

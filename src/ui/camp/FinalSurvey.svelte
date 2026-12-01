@@ -3,8 +3,8 @@
   import type { Store } from '../../model/types';
   import { blankF, checkF, MAXF, SCALE5, submitF, type FinalDoc } from '../../school/finalSurvey';
   import { sfx } from '../sound.svelte';
-  // 📝 마지막 설문 창 (📜 11/30 · 차원문 문 열기 영상 뒤 · 아래 시트 · 12월 설문 창과 같은 부품 · 같은 5점 눈금)
-  //   📝 보내기 = 빈칸이면 그 문항으로 · 「나중에」 = 닫기(캠프 🌀 차원문에서 다시) · 보상 없음 · 이름 없이
+  // 📝 마지막 설문 창 (📜 11/30 · 📜 12/1 내 캠프 특별 배너에서 · 아래 시트 · 12월 설문 창과 같은 부품 · 같은 5점 눈금)
+  //   📝 보내기 = 빈칸이면 그 문항으로 · 「나중에」 = 닫기(캠프 배너 · 📝 단추에서 다시) · 보상 없음 · 이름 없이
   const { S, cls, num, doc, ondone, onlater }: { S: Store; cls: string; num: number; doc: FinalDoc; ondone: () => void; onlater: () => void } = $props();
   const a = $state(blankF(doc));
   let err = $state(''), busy = $state(false), shakeQ = $state(-1);

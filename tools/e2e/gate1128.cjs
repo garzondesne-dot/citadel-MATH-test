@@ -179,13 +179,8 @@ fs.mkdirSync(SHOTS, { recursive: true });
   ok('⑤ TV 문 열림 · 「우리 반 100%」 · 현자 말', /우리 반 100%/.test(await txt(tv, '[data-k="tv-gate-share"]')) && /12월 10일/.test(await txt(tv, '[data-k="tv-gate-door"]')), await txt(tv, '[data-k="tv-gate-door"]'));
   await tv.waitForTimeout(400); await tv.screenshot({ path: `${SHOTS}/tv-5-door.png` });
   await s.bringToFront(); await s.waitForSelector('[data-k="gate-door"]', { timeout: 6000 }).catch(() => {});
-  // 📝 문 열기 영상이 끝나면(TV 가 gateShown 을 적음) 폰에 바로 「마지막 설문」 → 「나중에」 → 들어가기
-  await s.waitForSelector('[data-k="final-survey"]', { timeout: 10000 }).catch(() => {});
-  ok('📝 영상 끝 = 폰에 「마지막 설문」 (TV 가 끝을 적음)', !!(await s.$('[data-k="final-survey"]')) && !!(await t.evaluate((c) => window.__dbGet(`rooms/${c}/state/gateShown`), live.code)));
-  ok('📝 리모컨 문 열기 = 반별 문 열림 school/gate/door/1-1', !!(await t.evaluate(() => window.__dbGet('school/gate/door/1-1'))));
-  await s.screenshot({ path: `${SHOTS}/ph-8s-survey.png` });
-  await s.click('[data-k="final-later"]'); await s.waitForTimeout(500);
-  ok('📝 「나중에」 = 설문 닫힘 · 문 화면', !(await s.$('[data-k="final-survey"]')) && /차원문이 열렸어요/.test(await txt(s, '[data-k="gate-door"]')));
+  await s.waitForTimeout(4000); // 📜 12/1 마지막 설문 = 캠프 배너로 옮김 → 문 화면엔 설문 안 뜸 · 반별 문 열림 칸 안 씀
+  ok('📝 문 열기 뒤 폰 = 설문 안 뜸 · 반별 문 열림 칸 없음', !(await s.$('[data-k="final-survey"]')) && !(await t.evaluate(() => window.__dbGet('school/gate/door/1-1'))));
   ok('⑤ 폰 「🌀 차원문이 열렸어요」', /차원문이 열렸어요/.test(await txt(s, '[data-k="gate-door"]')));
   await s.screenshot({ path: `${SHOTS}/ph-8-door.png` });
   await s.click('.bact button, button.pmain'); await s.waitForTimeout(800);
@@ -203,18 +198,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
   await s.click('[data-zone="gate"]'); await s.waitForSelector('[data-k="gate-card"]', { timeout: 8000 }).catch(() => {});
   ok('⑥ 캠프 🌀 → ⚡ 에너지 화면', !!(await s.$('[data-k="gate-card"]')) && !!(await s.$('[data-k="gate-random"]')));
   ok('⑥ 성채 시트에 옛 📄 답안지 없음', true);
-  // 📝 「나중에」 고른 학생 = 캠프 🌀 에서 다시 → 보내기 = 익명 칸 + 번호 칸 「냄」 · 한 번만
-  ok('📝 캠프 🌀 = 「📝 마지막 설문」 단추', !!(await s.$('[data-k="final-survey-open"]')));
-  await s.click('[data-k="final-survey-open"]'); await s.waitForSelector('[data-k="final-survey"]', { timeout: 5000 }).catch(() => {});
-  await s.click('.sheet .bact button, .sheet button.pmain').catch(() => {}); await s.waitForTimeout(400);
-  ok('📝 빈칸으로 보내기 = 「1번을 골라 주세요」', /1번을 골라/.test(await txt(s, '.sheet')), (await txt(s, '.sheet')).slice(-60));
-  await s.click('[data-fv="0-4"]'); await s.click('[data-fv="1-5"]'); await s.click('[data-fp="2-2"]'); await s.fill('[data-k="final-other-2"]', '시험 기타'); await s.fill('[data-k="final-text-3"]', '시험 한마디');
-  await s.screenshot({ path: `${SHOTS}/ph-11-survey-fill.png` });
-  await s.click('.sheet .bact button, .sheet button.pmain'); await s.waitForTimeout(1200);
-  const fa = await s.evaluate(() => window.__dbGet('surveyF/1-1')), fd = await s.evaluate(() => window.__dbGet('surveyFDone/1-1/3'));
-  const one = Object.values(fa || {})[0];
-  ok('📝 보내기 = 익명 칸 하나(번호 · 이름 없음) + 번호 칸 「냄」', Object.keys(fa || {}).length === 1 && fd === true && JSON.stringify(one.a) === JSON.stringify([4, 5, 2, '시험 한마디']) && one.o?.['2'] === '시험 기타' && !/"(n|num|no|uid|name)"/.test(JSON.stringify(one)), JSON.stringify(one));
-  ok('📝 낸 뒤 = 단추 사라짐 · 창 닫힘', !(await s.$('[data-k="final-survey-open"]')) && !(await s.$('[data-k="final-survey"]')));
+  ok('📝 캠프 🌀 = 설문 단추 없음 (캠프 배너로 옮김 · finalcamp1201)', !(await s.$('[data-k="final-survey-open"]')));
   await s.screenshot({ path: `${SHOTS}/ph-10-camp-energy.png` });
   ok('가로 넘침 0 (폰)', await s.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   await b.close(); console.log(errs.length ? `❌ ${errs.length}\n${errs.join('\n')}` : '✅ 모두 통과'); process.exit(errs.length ? 1 : 0);

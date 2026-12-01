@@ -1,5 +1,5 @@
-// 📝 마지막 설문 (📜 11/30 선생님 「차원문 완성 후 영상 시청 후 설문 · 대략 이번 주」 · DECISIONS 2793779 「이대로 확정」)
-//   뜨는 때 = 🌀 문 열기 영상(또는 그림 전환)이 끝난 뒤 학생 폰 · 「나중에」 = 캠프 🌀 차원문에서 다시 · 한 번만 · 익명(반 단위)
+// 📝 마지막 설문 (📜 11/30 선생님 「차원문 완성 후 영상 시청 후 설문」 → 📜 12/1 「와 섞으니까 오히려 완성도가 떨어지네 · 이전에 특별 배너로 내 캠프에서 설문하던 방식 그대로」)
+//   뜨는 때 = 내 캠프 특별 배너(11/17 · 12월 설문과 같은 길) · 모든 반 · 문 열림과 상관없음 · 12월 설문이 남아 있으면 그것 먼저 · 한 번만 · 익명(반 단위)
 //   ⚠ 블라인드: 문항 글은 저장소에 없음 → 교사가 리모컨 📦 팩 탭에 드라이브 글을 붙여 넣어 서버 prep/survey/final 에 올림 (parseFinal)
 //   답 = surveyF/{반}/{무작위} (이름 · 번호 없음) · 한 번만 = surveyFDone/{반}/{번호} · 12월 마무리 설문(surveyA)과 따로
 import type { Store } from '../model/types';
@@ -78,14 +78,8 @@ export async function submitF(S: Writer, c: string, n: number, doc: FinalDoc, a:
   await put(doneFPath(c, n), true);
   try { localStorage.setItem(lsKey(c, n), '1'); } catch { /* 무시 */ }
 }
-/** 🌀 문 열기 영상이 끝난 때 (TV 가 적음 · 안 오면 문 열린 뒤 2분) — 이때부터 폰에 설문 */
-export const SHOW_AFTER_MS = 120_000;
-export function surveyDue(R: { state?: { gateOpen?: number | null; gateShown?: number | null } } | null | undefined, now: number): boolean {
-  const o = Number(R?.state?.gateOpen) || 0; if (!o) return false;
-  return !!Number(R?.state?.gateShown) || now - o >= SHOW_AFTER_MS;
-}
-/** 반별 문 열림 (캠프 🌀 「나중에」 다시 들어가기) */
-export const doorDonePath = (c: string) => `school/gate/door/${ck(c)}`;
+/** 캠프 배너 = 문항이 올라와 있고 아직 안 냄 */
+export const pendingF = (S: Pick<Store, 'get'>, c: string, n: number | string): boolean => !!finalOf(S) && !isDoneF(S, c, n);
 
 // ── 결과 (선생님 · 보고서 방) — 문항별 분포 · 반별 · 자유 응답 원문 ──
 export function summaryF(doc: FinalDoc, list: { a?: unknown; o?: Record<string, string> }[]) {

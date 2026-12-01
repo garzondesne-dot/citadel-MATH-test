@@ -6,9 +6,6 @@
   import Castle from '../castle/Castle.svelte';
   import GateArt from './GateArt.svelte';
   import GateMine from './GateMine.svelte';
-  import FinalSurvey from './FinalSurvey.svelte';
-  import { doorDonePath, finalOf, isDoneF } from '../../school/finalSurvey';
-  import { feat } from '../../school/features.svelte';
   import { E_BASE, GATE_TXT, addEnergy, energyGoal, frameOf, gateBase, myGate, tallyOf } from '../../school/gate';
   import { sfx } from '../sound.svelte';
   // ⚡ 에너지 · 성채 (📜 11/28) — 수업 ⚡ 단계 · 캠프 🌀 (그 반이 차원문 수업을 연 뒤 언제나)
@@ -31,10 +28,6 @@
     toast = GATE_TXT.gain(t.e + plus); sfx('star', 0.7); clearTimeout(tT); tT = setTimeout(() => (toast = ''), 3200);
   }
   const gl = $derived(energyGoal(classE));
-  // 📝 11/30 마지막 설문 「나중에」 = 우리 반 문이 열린 뒤 캠프 🌀 차원문에서 다시 (한 번 · 보내면 사라짐)
-  let fsOpen = $state(false), fsV = $state(0);
-  const fsDoc = $derived.by(() => { void fsV; return feat('final-survey') && cls && num && S.get(doorDonePath(cls)) ? finalOf(S) : null; });
-  const fsTodo = $derived.by(() => { void fsV; return !!fsDoc && !isDoneF(RS, cls, num); }); // 📜 11/30 108 넘으면 다음 기준 144 · 180 · 216 · 막대 = 그 구간에서 다시 차오름
 </script>
 
 <Castle {S} {me} {save} {uid} {num} {cls} {noBack} {onclose} gate={{ onwin }}>
@@ -47,10 +40,8 @@
         <small>나 <b data-k="gate-my-e">{k}</b> · 📊 눌러서 내 기여</small>
       </span>
     </button>
-    {#if fsTodo}<button type="button" class="fsb" data-k="final-survey-open" onclick={() => (fsOpen = true)}>📝 마지막 설문 · 3분 · 익명</button>{/if}
   {/snippet}
 </Castle>
-{#if fsOpen && fsDoc}<FinalSurvey S={RS} {cls} {num} doc={fsDoc} ondone={() => { fsOpen = false; fsV++; }} onlater={() => (fsOpen = false)} />{/if}
 {#if toast}<p class="gtoast" role="status" data-k="gate-toast">{toast}</p>{/if}
 {#if mine}<GateMine {S} {RS} {base} {cls} {plus} onclose={() => (mine = false)} />{/if}
 
@@ -60,6 +51,5 @@
   .gtx { display: grid; gap: 6px; min-width: 0; } .gtx > b { font-size: 16px; } .gtx em { font-style: normal; color: var(--accent); font-size: 20px; }
   .gtx small { font-size: 13px; color: var(--text-2); } .gtx small b { color: var(--accent); }
   .bar { height: 10px; border-radius: 99px; background: var(--surface-2); overflow: hidden; } .bar i { display: block; height: 100%; background: linear-gradient(90deg, #5a7dff, #b78cff); transition: width 0.5s; } .bar i.gold { background: linear-gradient(90deg, #5a7dff, #b78cff 60%, #ffd25a); }
-  .fsb { min-height: 48px; width: 100%; margin-top: 8px; border-radius: var(--r); border: 2px solid var(--accent); background: var(--surface-2); color: var(--text); font: 800 16px var(--font); box-shadow: 0 3px 0 var(--press-sh); }
   .gtoast { position: fixed; left: 50%; top: 64px; transform: translateX(-50%); z-index: 44; margin: 0; padding: 10px 14px; border-radius: 12px; background: #2a1d45; border: 2px solid #b78cff; color: #fff; font: 900 15px var(--font); white-space: nowrap; box-shadow: 0 0 24px rgba(183, 140, 255, 0.5); }
 </style>

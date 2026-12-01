@@ -1,7 +1,7 @@
 // 📝 마지막 설문 (📜 11/30) — 붙여 넣은 글 읽기 · 빈칸 · 익명 저장 · 한 번만 · 뜨는 때
 //   ⚠ 블라인드: 진짜 문항 글은 저장소에 넣지 않음 → 아래는 꾸민 시험용 문항
 import { describe, expect, it } from 'vitest';
-import { answerPath, blankF, checkF, cleanF, doneFPath, finalOf, FINAL_PATH, isDoneF, parseFinal, submitF, summaryF, surveyDue, SHOW_AFTER_MS } from '../src/school/finalSurvey';
+import { answerPath, blankF, checkF, cleanF, doneFPath, finalOf, FINAL_PATH, isDoneF, parseFinal, submitF, summaryF, pendingF } from '../src/school/finalSurvey';
 import { memoryStore } from '../src/store/device';
 
 const TXT = `# 시험용
@@ -44,10 +44,9 @@ describe('📝 마지막 설문', () => {
     const sm = summaryF(doc, Object.values(all) as never);
     expect(sm[0]).toMatchObject({ n: 1, avg: 3 }); expect(sm[4]).toMatchObject({ texts: ['좋았다'] });
   });
-  it('뜨는 때 = 문 열림 + (TV 가 영상 끝을 적음 · 아니면 2분 뒤)', () => {
-    expect(surveyDue({ state: {} }, 0)).toBe(false);
-    expect(surveyDue({ state: { gateOpen: 100 } }, 1000)).toBe(false);
-    expect(surveyDue({ state: { gateOpen: 100, gateShown: 900 } }, 1000)).toBe(true);
-    expect(surveyDue({ state: { gateOpen: 100 } }, 100 + SHOW_AFTER_MS)).toBe(true);
+  it('📜 12/1 캠프 배너 = 문항이 있고 아직 안 냄 (문 열림과 상관없음)', async () => {
+    const S = memoryStore(); try { localStorage.clear(); } catch { /* 없음 */ } expect(pendingF(S, '1-6', 4)).toBe(false); // 문항 없음
+    S.set(FINAL_PATH, { intro: 'x', at: 1, items: [{ k: 's5', q: '가' }] }); expect(pendingF(S, '1-6', 4)).toBe(true);
+    S.set(doneFPath('1-6', 4), true); expect(pendingF(S, '1-6', 4)).toBe(false);
   });
 });

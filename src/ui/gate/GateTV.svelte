@@ -18,8 +18,6 @@
   const opened = $derived(doorOpenAt(R));
   let tick = $state(0); { const iv = setInterval(() => { if (kind === 'door' && opened) tick = Date.now(); }, 100); onDestroy(() => clearInterval(iv)); }
   let vidEnd = $state(false);
-  // 📝 11/30 마지막 설문 = 영상(없으면 열린 그림 2.5초)이 끝난 때를 방에 적음 → 학생 폰에 설문 (한 번 · 안 오면 폰이 문 열린 뒤 2분에 띄움)
-  $effect(() => { if (kind !== 'door' || !opened || (vidSrc && !vidEnd) || (R.state as { gateShown?: number }).gateShown) return; const h = setTimeout(() => { try { S.set(`rooms/${R.meta.code}/state/gateShown`, S.now()); } catch { /* 무시 */ } }, vidSrc ? 300 : 2600); return () => clearTimeout(h); });
   // 🎬 영상 = 이 컴퓨터에서 고른 파일(교실 재생판 · 📜 11/28) → 없으면 게임판 GATE_ART.video → 없으면 그림 전환
   let localVid = $state<string | null>(null);
   $effect(() => { void kind; void opened; doorVideo().then((v) => (localVid = v?.url ?? null)).catch(() => {}); }); // 문 열기 순간 다시 봄(그 사이 ⚙ 에서 골랐을 수도)
