@@ -2,7 +2,7 @@
   import Sheet from '../battle/Sheet.svelte';
   import type { Store } from '../../model/types';
   import { MAXT } from '../../school/survey';
-  import { blank12, firstGap12, check12, INTRO12, NONE, Q12S, SCALE, SECS, submit12 } from '../../school/survey12';
+  import { blank12, firstGap12, check12, INTRO12, NONE, Q12S, SCALE, SECS, submit12, toggleMulti } from '../../school/survey12';
   import { sfx } from '../sound.svelte';
   import SurveyAck from './SurveyAck.svelte';
   // 📜 12/1 선생님 「확실히 인지했다는 점 체크」 → 「요즘 기준으로」 = 체크 2개 (11/17 과 같은 문장을 요즘 기준으로 비교)
@@ -46,6 +46,8 @@
         {#if q.kind === 'scale' || q.kind === 'scale0'}
           <div class="scale" role="radiogroup" aria-label="{q.n}번">{#each SCALE as s, v (v)}<button type="button" class:on={a.v[q.n] === v + 1} aria-pressed={a.v[q.n] === v + 1} title={s} data-sv="{q.n}-{v + 1}" onclick={() => setV(q.n, v + 1)}>{v + 1}</button>{/each}</div>
           {#if q.kind === 'scale0'}<button type="button" class="none" class:on={a.v[q.n] === 0} aria-pressed={a.v[q.n] === 0} data-sv="{q.n}-0" onclick={() => setV(q.n, 0)}>{a.v[q.n] === 0 ? '✓ ' : ''}{NONE}</button>{/if}
+        {:else if q.kind === 'multi'}
+          <div class="chips multi" role="group" aria-label="{q.n}번 (모두 고르기)">{#each q.opts ?? [] as t, k (k)}<button type="button" class:on={a.m.includes(k)} aria-pressed={a.m.includes(k)} data-mk="{q.n}-{k}" onclick={() => { a.m = toggleMulti(a.m, k); if (err) err = ''; }}>{a.m.includes(k) ? '✓ ' : ''}{t}</button>{/each}</div>
         {:else if q.kind === 'pick'}
           <div class="chips">{#each q.opts ?? [] as t, k (k)}<button type="button" class:on={a.v[q.n] === k} aria-pressed={a.v[q.n] === k} data-pk="{q.n}-{k}" onclick={() => setV(q.n, k)}>{a.v[q.n] === k ? '✓ ' : ''}{t}</button>{/each}</div>
         {:else if q.n === 23}
@@ -73,6 +75,7 @@
   .none { font-size: 15px; color: var(--text-2); }
   .chips { display: flex; flex-direction: column; gap: 6px; }
   .chips button { text-align: left; padding: 0 var(--s3); font-size: 15px; }
+  .chips.multi { flex-direction: row; flex-wrap: wrap; } .chips.multi button { flex: 0 0 auto; }
   .scale button.on, .chips button.on, .none.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); box-shadow: none; transform: translateY(2px); }
   textarea { width: 100%; box-sizing: border-box; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--surface); color: var(--text); font: 500 16px var(--font); padding: var(--s2); }
   .rw { color: var(--text-2); text-align: center; }

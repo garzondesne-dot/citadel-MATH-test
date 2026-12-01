@@ -28,7 +28,7 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
   const btn = await p.$eval('[data-k="sv-open"]', (x) => x.textContent).catch(() => ''); ok('학생 📝 단추 「12월 마무리」 (11/17 했어도)', btn.includes('12월 마무리'), btn.replace(/\s+/g, ' ').trim());
   await p.click('[data-k="sv-open"]'); await p.waitForSelector('[data-k="survey12"]');
   const intro = await p.$eval('[data-k="survey12"] .anon', (x) => x.textContent); ok('첫 안내 글', intro.includes('성적과 상관없고, 안 해도 불이익 없어요. 선생님은 누가 무엇을 답했는지 볼 수 없어요.'));
-  const nq = await p.$$eval('[data-k="survey12"] [data-q]', (x) => x.length); ok('문항 24 (📜 11/27 C 에 19 · 20)', nq === 24, String(nq));
+  const nq = await p.$$eval('[data-k="survey12"] [data-q]', (x) => x.length); ok('문항 25 (📜 12/1 25번 모두 고르기) · A 제목 「요즘」', nq === 25 && /요즘\(중간고사 이후 던전 수업\)/.test(await p.$eval('[data-k="survey12"]', (x) => x.textContent)), String(nq));
   await p.screenshot({ path: `${SHOTS}/sv12-sheet-top.png` });
   await p.click('.sheet button:has-text("보내기")'); await p.waitForTimeout(600);
   ok('빈칸 · 체크 전 보내기 = 막힘 (📜 12/1 「체크 칸을 모두 켜 주세요」 먼저)', !(await rest('surveyA/1-3')) && ((await p.$eval('.sheet', (x) => x.textContent)) || '').includes('체크 칸을 모두'));
@@ -36,11 +36,12 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
   for (const i of [0, 1]) await p.click('[data-k="sv-ack-' + i + '"] input');
   for (let n = 1; n <= 20; n++) if (n !== 12) await p.click(`[data-sv="${n}-${n === 13 || n === 20 ? 0 : 4}"]`);
   for (const [n, k] of [[12, 0], [21, 1], [22, 0]]) await p.click(`[data-pk="${n}-${k}"]`);
+  await p.click('[data-mk="25-0"]'); await p.click('[data-mk="25-6"]'); // 📜 12/1 25번 모두 고르기
   await p.fill('[data-k="sv12-say"]', '틀린 문제를 다시 풀게 됐어요');
   await p.locator('[data-q="13"]').scrollIntoViewIfNeeded(); await p.screenshot({ path: `${SHOTS}/sv12-sheet-c.png` });
   await p.click('.sheet button:has-text("보내기")'); await p.waitForTimeout(2000);
   const A = (await rest('surveyA/1-3')) || {}, ks = Object.keys(A), a = A[ks[0]] || {};
-  ok('surveyA 1건 · v3 · no 100 · r 19 · 13번 0 · 20번 0(안 해 봤다) · pick 3 · 이름 없음', ks.length === 1 && a.v === 3 && a.no === 100 && a.r?.length === 19 && a.r[11] === 0 && a.r[18] === 0 && a.pick?.length === 3 && !('n' in a) && !('name' in a), JSON.stringify({ ...a, say: a.say?.length }));
+  ok('surveyA 1건 · v4 · 25번 m [0,6] · no 100 · r 19 · 13번 0 · 20번 0(안 해 봤다) · pick 3 · 이름 없음', ks.length === 1 && a.v === 4 && JSON.stringify(a.m) === '[0,6]' && a.no === 100 && a.r?.length === 19 && a.r[11] === 0 && a.r[18] === 0 && a.pick?.length === 3 && !('n' in a) && !('name' in a), JSON.stringify({ ...a, say: a.say?.length }));
   const xl = await rest('xp/1-3/3/log/survey12'), gl = await rest('gem/1-3/3/log/survey12');
   ok('EXP log survey12 +5 · 💎 +10', xl?.xp === 5 && gl?.g === 10, JSON.stringify({ xl, gl }));
   ok('11/17 응답 표시는 그대로', (await rest('surveyDone/1-3/3')) === true);

@@ -17,9 +17,11 @@ export const svLabel = (no: number) => (is12(no) ? '12월 마무리' : `${no}차
 export const INTRO12 = '성적과 상관없고, 안 해도 불이익 없어요. 선생님은 누가 무엇을 답했는지 볼 수 없어요.';
 export const NONE = '안 써 봤다';
 
-export type Kind = 'scale' | 'scale0' | 'pick' | 'text';
+/** 📜 12/1 25번 보기 (이 순서 · 바꾸면 저장된 번호 뜻이 바뀜 → 뒤에만 더하기) */
+export const MULTI_OPTS = ['재도전(숫자 바꿔 다시)', '실마리', '해설', '오답노트', '입장 열쇠', '소레이드 단계', '서술형 📷', '친구 힐', '응원', '보스전', '🏰 성채던전', '🎯 허수아비', '📋 게시판 던전', '✏ 출제 공방', '🌀 차원문', '🏕 쉼터 놀이', '용사', '강화', '각성', '⚒ 모루'] as const;
+export type Kind = 'scale' | 'scale0' | 'pick' | 'text' | 'multi';
 export interface Q12 { n: number; sec: 'A' | 'B' | 'C' | 'D' | 'E'; kind: Kind; t: string; opts?: readonly string[] }
-export const SECS: Record<Q12['sec'], string> = { A: 'A. 이번 2학기 수학 시간의 나', B: 'B. 지금의 나와 수학', C: 'C. 수업 기능', D: 'D. 수업 전체', E: 'E. 한마디 (안 써도 돼요)' };
+export const SECS: Record<Q12['sec'], string> = { A: 'A. 요즘(중간고사 이후 던전 수업) 수학 시간의 나', B: 'B. 지금의 나와 수학', C: 'C. 수업 기능', D: 'D. 수업 전체', E: 'E. 한마디 (안 써도 돼요)' };
 export const Q12S: readonly Q12[] = [
   ...PAIR.map((t, i) => ({ n: i + 1, sec: 'A' as const, kind: 'scale' as const, t })),
   { n: 8, sec: 'B', kind: 'scale', t: '수학 문제를 보면 해 볼 만하다는 생각이 든다' },
@@ -35,33 +37,37 @@ export const Q12S: readonly Q12[] = [
   { n: 18, sec: 'C', kind: 'scale0', t: '반 전체가 같이 하니까 혼자 할 때보다 끝까지 하게 됐다' },
   { n: 19, sec: 'C', kind: 'scale0', t: '함수 단원에 와서도 이 방식이 도움이 됐다' },
   { n: 20, sec: 'C', kind: 'scale0', t: '직접 문제를 만들어 보니 그 개념을 더 잘 알게 됐다' },
+  // 📜 12/1 선생님 · 머리 🔨: 여러 개 고르기 · C 끝 자리 · 번호 25(기존 번호 · 저장 순서 그대로 · 새 칸 m) · 1개 이상
+  { n: 25, sec: 'C', kind: 'multi', t: '이번에 잘 썼던 · 좋았던 기능을 모두 고르세요', opts: MULTI_OPTS },
   { n: 21, sec: 'D', kind: 'pick', t: '수업 속도는', opts: ['너무 빨라 혼자 생각할 시간이 부족했다', '알맞았다', '느렸다'] },
   { n: 22, sec: 'D', kind: 'pick', t: '다음 단원도 이렇게 배우고 싶다', opts: ['그렇다', '잘 모르겠다', '아니다'] },
   { n: 23, sec: 'E', kind: 'text', t: '이 수업에서 나에게 가장 달라진 점 한 가지' },
   { n: 24, sec: 'E', kind: 'text', t: '바꾸었으면 하는 점 한 가지' },
 ];
+export const MULTIQ = Q12S.find((q) => q.kind === 'multi')!;
 export const SCALES = Q12S.filter((q) => q.kind === 'scale' || q.kind === 'scale0'); // 19
 export const PICKQ = Q12S.filter((q) => q.kind === 'pick'); // 12 · 21 · 22
 export { SCALE };
 
 /** 답 = 문항 번호 → 값 (5점 = 1~5 · 「안 써 봤다」 = 0 · 고르기 = 보기 번호 · 빈칸 = -1) */
-export interface Answer12 { v: Record<number, number>; say: string; want: string }
-export const blank12 = (): Answer12 => ({ v: Object.fromEntries(Q12S.filter((q) => q.kind !== 'text').map((q) => [q.n, -1])), say: '', want: '' });
+export interface Answer12 { v: Record<number, number>; say: string; want: string; /** 25번 여러 개 고르기 = 보기 번호들 */ m: number[] }
+export const blank12 = (): Answer12 => ({ v: Object.fromEntries(Q12S.filter((q) => q.kind !== 'text' && q.kind !== 'multi').map((q) => [q.n, -1])), say: '', want: '', m: [] });
+export const toggleMulti = (m: number[], k: number) => (m.includes(k) ? m.filter((x) => x !== k) : [...m, k].sort((a, b) => a - b));
 const okVal = (q: Q12, x: number | undefined) => Number.isInteger(x) && (q.kind === 'scale' ? x! >= 1 && x! <= 5 : q.kind === 'scale0' ? x! >= 0 && x! <= 5 : x! >= 0 && x! < (q.opts?.length ?? 0));
 /** 첫 빈칸 문항 번호 (0 = 없음) */
-export const firstGap12 = (a: Answer12) => Q12S.find((q) => q.kind !== 'text' && !okVal(q, a.v[q.n]))?.n ?? 0;
-export function check12(a: Answer12 | null | undefined): string { if (!a) return '모든 문항에 답해 주세요.'; const g = firstGap12(a); return g ? `${g}번을 골라 주세요.` : ''; }
+export const firstGap12 = (a: Answer12) => Q12S.find((q) => (q.kind === 'multi' ? !(a.m || []).length : q.kind !== 'text' && !okVal(q, a.v[q.n])))?.n ?? 0;
+export function check12(a: Answer12 | null | undefined): string { if (!a) return '모든 문항에 답해 주세요.'; const g = firstGap12(a); return g ? (g === MULTIQ.n ? `${g}번에서 하나 이상 골라 주세요.` : `${g}번을 골라 주세요.`) : ''; }
 
-export interface Saved12 { no: number; v: 2 | 3; r: number[]; pick: number[]; cmp: number; say: string; want: string }
+export interface Saved12 { no: number; v: 2 | 3 | 4; r: number[]; pick: number[]; cmp: number; say: string; want: string; /** v 4 = 25번 여러 개 고르기 (보기 번호) */ m?: number[] }
 export function clean12(a: Answer12): Saved12 {
   const t = (s: unknown) => cleanWords(s, MAXT).text.trim();
-  return { no: NO12, v: 3, r: SCALES.map((q) => a.v[q.n]!), pick: PICKQ.map((q) => a.v[q.n]!), cmp: a.v[22]!, say: t(a.say), want: t(a.want) };
+  return { no: NO12, v: 4, r: SCALES.map((q) => a.v[q.n]!), pick: PICKQ.map((q) => a.v[q.n]!), cmp: a.v[22]!, say: t(a.say), want: t(a.want), m: [...new Set(a.m || [])].filter((k) => Number.isInteger(k) && k >= 0 && k < MULTI_OPTS.length).sort((x, y) => x - y) };
 }
 const arr = (v: unknown): unknown[] => (Array.isArray(v) ? v : v && typeof v === 'object' ? Object.keys(v).sort((x, y) => Number(x) - Number(y)).map((k) => (v as Record<string, unknown>)[k]) : []);
 export function norm12(x: unknown): Saved12 | null {
   if (!x || typeof x !== 'object') return null; const o = x as Record<string, unknown>;
   if (!is12(Number(o.no))) return null;
-  return { no: NO12, v: Number(o.v) === 2 ? 2 : 3, r: arr(o.r).map(Number), pick: arr(o.pick).map(Number), cmp: Number(o.cmp), say: String(o.say ?? ''), want: String(o.want ?? '') };
+  return { no: NO12, v: Number(o.v) === 2 ? 2 : Number(o.v) === 4 ? 4 : 3, r: arr(o.r).map(Number), pick: arr(o.pick).map(Number), cmp: Number(o.cmp), say: String(o.say ?? ''), want: String(o.want ?? ''), ...(o.m != null ? { m: arr(o.m).map(Number) } : {}) };
 }
 
 // ── 한 번만 · 보상 ──
@@ -109,7 +115,9 @@ export function summary12(list: (Saved12 | null)[]) {
   });
   const picks = PICKQ.map((q, i) => ({ n: q.n, t: q.t, opts: (q.opts ?? []).map((o, k) => ({ o, c: L.filter((a) => a.pick[i] === k).length })) }));
   const texts = (k: 'say' | 'want') => L.map((a) => a[k]).filter((s) => s && s.trim());
-  return { n: L.length, scales, picks, say: texts('say'), want: texts('want') };
+  const mL = L.filter((a) => Array.isArray(a.m)); // 25번 = v 4 판만 (그 전 응답은 문항이 없었음)
+  const multi = { n: MULTIQ.n, t: MULTIQ.t, of: mL.length, opts: MULTI_OPTS.map((o, k) => ({ o, c: mL.filter((a) => a.m!.includes(k)).length })) };
+  return { n: L.length, scales, picks, multi, say: texts('say'), want: texts('want') };
 }
 /** 엑셀 시트 2장 (12월 요약 · 12월 응답) — 응답 한 줄 = 한 사람 · 이름 없음 */
 export function sheets12(byCls: Record<string, (Saved12 | null)[]>): SheetData[] {
@@ -124,10 +132,11 @@ export function sheets12(byCls: Record<string, (Saved12 | null)[]>): SheetData[]
     sum.push(['문항', '평균', '1', '2', '3', '4', '5', NONE]);
     s.scales.forEach((x) => sum.push([`${x.n}. ${x.t}`, x.avg, ...x.dist, x.none]));
     s.picks.forEach((x) => sum.push([`${x.n}. ${x.t}`, ...x.opts.map((o) => `${o.o} ${o.c}`)]));
+    sum.push([`${s.multi.n}. ${s.multi.t} (모두 고르기 · 답한 ${s.multi.of}명)`, ...s.multi.opts.map((o) => `${o.o} ${o.c}`)]);
     sum.push([]);
   }
-  const head: Cell[] = ['반', ...SCALES.map((q) => `${q.n}`), ...PICKQ.map((q) => `${q.n}`), '23 달라진 점', '24 바꿨으면'];
+  const head: Cell[] = ['반', ...SCALES.map((q) => `${q.n}`), ...PICKQ.map((q) => `${q.n}`), '23 달라진 점', '24 바꿨으면', '25 좋았던 기능(모두)'];
   const rows: Cell[][] = [head];
-  for (const c of Object.keys(byCls).sort()) for (const a of byCls[c] || []) if (a) rows.push([c, ...a.r.map((x) => (x === 0 ? NONE : x)), ...PICKQ.map((q, i) => q.opts?.[a.pick[i] ?? -1] ?? ''), a.say, a.want]);
+  for (const c of Object.keys(byCls).sort()) for (const a of byCls[c] || []) if (a) rows.push([c, ...a.r.map((x) => (x === 0 ? NONE : x)), ...PICKQ.map((q, i) => q.opts?.[a.pick[i] ?? -1] ?? ''), a.say, a.want, (a.m || []).map((k) => MULTI_OPTS[k] ?? '').join(' · ')]);
   return [{ name: '12월 요약', rows: sum }, { name: '12월 응답', rows }];
 }
