@@ -403,6 +403,7 @@
     const up = progressOf(S, castleWho.cls, (castleWho.cls && castleWho.num ? S.get<Record<string, unknown>>(`records/${castleWho.cls}/${castleWho.num}`) : null) || {}, fromMe0); // 👩‍🏫 교사 캠프 = 모든 방 열림 (정식 교사)
     return visibleCastles().reduce((a, P) => a + castleState(P, up, withLegacy(P.id, RS.get<Record<string, CastleRec>>(`${base}/${P.id}`) || {}), false, manualOf(S, P.id, castleWho.cls)).open.length, 0);
   };
+  let reviewFocus = $state(''); // 📄 12/2 약점 보고서 → 🎯 허수아비 그 차시 카드로
   let castleGo = $state<string | null>(null); // 🏰 성채 화면 (층 id · '' = 층 고르기)
   {
     const fresh = untrack(castleOpen), nk = `citadel-castle-rooms-${untrack(() => pupil)?.uid ?? 'me'}`;
@@ -693,7 +694,7 @@
   </BottomAction>
 </div>
 
-{#if mockGo}<MockExam {S} packs={PACKS} reach={pupil ? doneNo(S, pupil.cls) : 99} base={realStu && pupil ? bonusBase(pupil.cls, pupil.num) : null} {me} save={M.save} onclose={() => (mockGo = false)} onreview={() => { mockGo = false; sheet = 'review'; }} />{/if}<!-- 📄 모의 시험지 (📜 11/25) -->
+{#if mockGo}<MockExam {S} packs={PACKS} reach={pupil ? doneNo(S, pupil.cls) : 99} base={realStu && pupil ? bonusBase(pupil.cls, pupil.num) : null} cls={realStu && pupil ? pupil.cls : ''} num={realStu && pupil ? pupil.num : 0} {me} save={M.save} onclose={() => (mockGo = false)} onreview={(lid) => { mockGo = false; reviewFocus = lid; sheet = 'review'; }} oncastle={(pk) => { mockGo = false; castleGo = pk; }} />{/if}<!-- 📄 모의 시험지 (📜 11/25) -->
 {#if exCut && exDate}<ExamCutin date={exDate} ondone={() => { markCut(exWho, exDate); exCut = false; }} />{/if}<!-- ⚔ 출정 컷인 (📜 11/25) -->
 {#if awkPop !== null}<AwakenPop hero={awkPop} onclose={() => { markAwkSeen(awkPop!, S); awkPop = null; }} />{/if}
 {#if achQ.length}<AchievePop list={achQ} more={achMore} claim={achClaim} ondone={() => { achQ = []; achMore = 0; }} />{/if}<!-- 🏆 #73 -->
@@ -804,7 +805,7 @@
   {#await loadPrep() then K}<K.default {S} {me} uid={pupil?.uid ?? 'me'} num={pupil?.num ?? 0} cls={pupil?.cls ?? ''} all={prepAll} onclose={() => (sheet = null)} />{/await}
 {:else if sheet === 'review'}
   <!-- 🎯 허수아비 = 혼자 복습 (📜 2026-11-13 밤 쪼갬 · #66 배움터 안 「복습하기」) -->
-  {#await loadDummy() then K}<K.default {S} {me} save={M.save} uid={pupil?.uid ?? 'me'} num={pupil?.num ?? 0} cls={pupil?.cls ?? ''} onclose={() => (sheet = null)} onforge={() => (sheet = 'anvil')} />{/await}
+  {#await loadDummy() then K}<K.default {S} {me} save={M.save} uid={pupil?.uid ?? 'me'} num={pupil?.num ?? 0} cls={pupil?.cls ?? ''} focus={reviewFocus} onclose={() => { sheet = null; reviewFocus = ''; }} onforge={() => (sheet = 'anvil')} />{/await}
 {:else if sheet === 'dummy' && trial}
   <!-- 👩‍🏫 #55 체험판 게시판 던전 = 봇 3 · 서버 안 닿음 · 기록 없음 -->
   <!-- 📜 #66-8 체험판도 같은 게시판 화면(탭 · 지도 · 차시 카드) · 「⚔ n차시 혼자 도전」 = 봇 3 · 기록 없음 · 팀 모집 · 기사단 없음 -->

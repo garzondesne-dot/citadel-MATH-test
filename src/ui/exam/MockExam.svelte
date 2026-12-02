@@ -12,10 +12,13 @@
   import { GEM, kstDay } from '../../board/board';
   import { sfx } from '../sound.svelte';
   import { TEST_ADDR } from '../../channel';
+  import { reportOf, type Report } from '../../school/mockReport';
+  import { visibleCastles } from '../../school/castles.svelte';
+  import { castleState, manualOf, progressOf, type CastlePack, type CastleRoom } from '../../school/castle';
   // 📄 모의 시험지 마왕전 (📜 2026-11-25 · 머리 🔨): 시작 화면(안내 고정 문구) → 시험지(흰 종이 · 번호 · 25:00 · 문항 사이 자유 이동 · 맨 끝 제출)
   //   → 한꺼번에 채점 → 마왕 체력이 맞힌 수만큼 깎임 · 10/10 = 쓰러짐 → 틀린 문항 = 정답 · 풀이 · 「그 차시 허수아비로」 → 🔥 다시 도전(새 숫자)
   //   힌트 · 근거 줄 · 기술 · 정찰 · 몬스터 공격 없음 · 기록 = 나만(base 가 있을 때 · bonus/…/mock) · 💎 = 허수아비 복습과 같은 값
-  const { S, packs, reach, base = null, me, save, onclose, onreview }: { S: Store; packs: readonly LessonPack[]; reach: number; base?: string | null; me: Me; save: () => void; onclose: () => void; onreview: (lid: string) => void } = $props();
+  const { S, packs, reach, base = null, cls = '', num = 0, me, save, onclose, onreview, oncastle }: { S: Store; packs: readonly LessonPack[]; reach: number; base?: string | null; /** 📄 12/2 약점 보고서 = 내 기록 (반 · 번호 없으면 기록 없음) */ cls?: string; num?: number; me: Me; save: () => void; onclose: () => void; onreview: (lid: string) => void; /** 🏰 성채 그 층으로 */ oncastle?: (pack: string) => void } = $props();
   const T = EXAM_TXT.mock, bank = untrack(() => bankOf(packs, reach)), byId = untrack(() => new Map(packs.map((L) => [L.id, L])));
   let phase = $state<'intro' | 'paper' | 'result'>('intro'), qs = $state<MockQ[]>([]), given = $state<Given[]>([]), t0 = $state(0), now = $state(Date.now()), ask = $state(false);
   let res = $state<{ ok: boolean[]; n: number; gem: number } | null>(null), hp = $state(1);
@@ -31,12 +34,22 @@
     let gem = 0;
     if (base && g.n > 0) { const day = kstDay(at), log = S.get<Record<string, unknown>>(`${base.replace(/^bonus\//, 'gem/')}/log`) || {}, done = Object.keys(log).filter((k) => k.startsWith(`mock_${day}_`)).length; if (done < MOCK_GEM.dayMax) { gem = earnDaily(me.wallet, MOCK_GEM.per, day, GEM.dayCap); if (gem) { S.set(`${base.replace(/^bonus\//, 'gem/')}/log/mock_${day}_${done}`, { g: gem, at, why: '📄 모의 시험지' }); save(); } } }
     if (base) { const r = mergeMock(rec, g.n, g.wrongBy, at); S.set(mockPath(base), r); rec = r; } else rec = mergeMock(rec, g.n, g.wrongBy, at);
-    res = { ok: g.ok, n: g.n, gem }; phase = 'result'; scrollTo?.({ top: 0 });
+    res = { ok: g.ok, n: g.n, gem }; rep = weak(g.ok); phase = 'result'; scrollTo?.({ top: 0 });
     hp = 1; setTimeout(() => { hp = 1 - g.n / qs.length; sfx(g.n === qs.length ? 'finish' : 'smash', 0.6); }, 500);
   }
   if (TEST_ADDR) (globalThis as { __mock?: unknown }).__mock = { fill: (n = MOCK_N) => { given = qs.map((m, i) => (i < n ? answerOf(m.q) : null)); return given.filter((g) => g != null).length; } }; // 🧪 시험 주소만: 앞 n 문항 정답 채우기 → 채운 수(과목 고유 꼴 = 답을 못 만들어 빔)
   const jump = (i: number) => document.querySelector(`[data-k="mx-q"][data-i="${i}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   const lessonName = (lid: string) => { const L = byId.get(lid); return L ? `${L.no}차시 ${L.title}` : lid; };
+  // 📄 12/2 나의 약점 보고서 (DECISIONS 3762c4d): 틀린 문항마다 내 기록 한 줄씩 · 맨 위 꼭 볼 3가지 · 숫자는 본인 것만 · 저장 없음
+  let rep = $state<Report | null>(null);
+  // 학생 폰 = 기록 칸은 처음 닿을 때 받기 시작 → 시험지 여는 동안 미리 받아 둠 (채점 때 비어 있지 않게)
+  untrack(() => { if (cls && num) { const un = [S.watch(`records/${cls}/${num}`, () => {}), ...(base ? [S.watch(base, () => {})] : [])]; onDestroy(() => un.forEach((u) => u())); } });
+  function weak(ok: boolean[]): Report {
+    const recs = (cls && num ? S.get<Record<string, never>>(`records/${cls}/${num}`) : null) || {}, bon = (base ? S.get<Record<string, unknown>>(base) : null) || {}, cs: CastlePack[] = visibleCastles();
+    const upto = cls && num ? progressOf(S, cls, recs, false) : 0;
+    const st = new Map(cs.map((P) => [P.id, castleState(P, upto, (bon[P.id] as Record<string, never>) || {}, false, manualOf(S, P.id, cls))]));
+    return reportOf(packs, cs, qs, ok, { recs, bon, castleOpen: (pk: string, r: CastleRoom) => !!cls && !!num && !!st.get(pk)?.isOpen(r) });
+  }
   const frame = $derived(phase === 'result' && res && res.n === qs.length ? 3 : phase === 'result' && hp < 1 ? 2 : 0);
 </script>
 
@@ -82,6 +95,20 @@
           <button type="button" class="go" data-k="mx-review" onclick={() => onreview(m.slot.lid)}>🎯 그 차시 허수아비로</button>
         </div>
       {/if}{/each}
+      {#if rep && rep.cards.length}
+        <div class="rep" data-k="mx-report">
+          <p class="rh">📄 나의 약점 보고서 <small>내 기록만 · 다른 친구와 비교 없음</small></p>
+          {#if rep.top.length}<div class="top3" data-k="mx-top"><b>기말 전 꼭 볼 {rep.top.length}가지</b><ol>{#each rep.top as t, k (k)}<li>{t.concept} <small>· {t.no}차시 · {t.why}</small></li>{/each}</ol></div>{/if}
+          {#each rep.cards as c (c.i)}
+            <div class="rc" class:trip={c.tripped} class:none={c.none} data-k="mx-rcard" data-trip={c.tripped ? '1' : '0'} data-none={c.none ? '1' : '0'}>
+              <p class="rt"><b>{c.i + 1}.</b> {c.link.concept} <small>· {c.link.no}차시</small></p>
+              {#if c.lines.length}<ul>{#each c.lines as l, k (k)}<li class={l.mark}>{l.mark === 'trip' ? '↺' : l.mark === 'ok' ? '✔' : '·'} {l.text}</li>{/each}</ul>{/if}
+              <p class="say">{c.say}</p>
+              <div class="gos"><button type="button" class="go" data-k="mx-go-dummy" onclick={() => onreview(c.link.lid)}>🎯 {c.link.no}차시 허수아비 · 📒 오답노트</button>{#if c.go.castle && oncastle}<button type="button" class="go" data-k="mx-go-castle" onclick={() => oncastle?.(c.go.castle!.pack)}>🏰 성채 「{c.go.castle.title}」</button>{/if}</div>
+            </div>
+          {/each}
+        </div>
+      {/if}
     </section>
     <BottomAction dock={false} mainLabel="🔥 다시 도전 · 새 숫자" text="🔥 다시 도전 · 새 숫자" onmain={start} />
   {/if}
@@ -118,5 +145,13 @@
   .wrong :global(.ans) { white-space: normal; height: auto; overflow: visible; overflow-wrap: anywhere; padding-block: 10px; } /* 정답 줄 = 결과에선 잘리지 않고 줄바꿈 (시험지 답 줄은 높이 고정 그대로) */
   .wt { margin: 0; overflow-wrap: anywhere; font: 700 14px var(--font); }
   .sol { margin: 0; overflow-wrap: anywhere; font: 500 14px/1.5 var(--font); color: #3a3a3a; }
+  .rep { width: 100%; min-width: 0; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 14px 12px; border-radius: 12px; background: #fbfaf6; color: #1b1b1b; overflow-wrap: anywhere; word-break: keep-all; }
+  .rh { margin: 0; font: 800 17px var(--font); } .rh small { display: block; font: 500 13px var(--font); color: #5a5a5a; }
+  .top3 { padding: 10px 12px; border-radius: 10px; background: #fff3d6; border: 1px solid #e2b54a; } .top3 b { font: 800 15px var(--font); } .top3 ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 4px; font: 600 15px var(--font); } .top3 small { font-weight: 500; color: #5a5a5a; }
+  .rc { min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid #d9d4c6; background: #fff; display: grid; gap: 6px; } .rc.trip { border-left: 4px solid #d98a00; } .rc.none { border-left: 4px solid #8a8a8a; }
+  .rt { margin: 0; font: 800 15px var(--font); } .rt small { font-weight: 500; color: #5a5a5a; }
+  .rc ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 3px; font: 500 14px/1.45 var(--font); } .rc li.trip { color: #8a5200; } .rc li.ok { color: #1f6b3a; } .rc li.none { color: #5a5a5a; }
+  .say { margin: 0; font: 700 14px/1.45 var(--font); color: #2b2b2b; }
+  .gos { display: grid; gap: 6px; } .gos .go { width: 100%; }
   .go { min-height: 44px; border-radius: 12px; border: 2px solid #1b1b1b; background: #fff; color: #1b1b1b; font: 800 14px var(--font); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3); }
 </style>

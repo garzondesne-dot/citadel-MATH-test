@@ -41,7 +41,8 @@
   //   맨 위: 「n 남은 복습 문제 ▶ 바로 풀기」 · 보상 줄(💎 +3 오늘 n번 남음 · 👑 +14 · 🏆 +12 · 📕 +7 · 🎁 +4) · 기록이 없으면 「선생님이 수업을 열면…」
   //   한 판 = 문제 하나(정식 1:1) · 기회 4번(레이드와 같음) · 수업 문제 = 처음부터 숫자 바꿈 · 👑 첫 도전 = 학습지 숫자 · 레이드 학생 화면(Student) 그대로
   //   보상 · 기록 = school/dummy.ts (정식 키 · 서버 bonus · gem log) · ✏ 친구가 낸 문제 = v1.0 출제 공방이 아직 없어 칸 없음(정식도 문제가 없으면 안 보임)
-  const { S, me, save, uid, num, cls, onclose, onforge }: { S: Store; me: Me; save: () => void; uid: string; num: number; cls: string; onclose: () => void; /** ⚒ 이 차시 카드 → 모루 */ onforge?: () => void } = $props();
+  const { S, me, save, uid, num, cls, onclose, onforge, focus = '' }: { S: Store; me: Me; save: () => void; uid: string; num: number; cls: string; onclose: () => void; /** ⚒ 이 차시 카드 → 모루 */ onforge?: () => void; /** 📄 12/2 모의전 약점 보고서에서 온 차시 = 그 카드로 내려 줌 · 잠깐 빛남 */ focus?: string } = $props();
+  $effect(() => { if (!focus) return; const t = setTimeout(() => { const el = document.querySelector(`[data-k="dummy-list"] [data-lesson="${CSS.escape(focus)}"]`); el?.scrollIntoView({ block: 'center', behavior: 'smooth' }); el?.classList.add('focus'); }, 400); return () => clearTimeout(t); });
   // 🐞 11/20 「12차시 수업 종료하면 곧바로 허수아비에 12차시가 안 생김」: 기록 · 지난 수업을 열 때 한 번만 읽어서(서버 거울이 아직 안 받은 칸 = 빈 값) 그대로 굳었음 → 받으면 다시 그림
   const recsL = untrack(() => liveValue<Record<string, Rec>>(S, cls && num ? `records/${cls}/${num}` : 'records/_none/0'));
   const lastL = untrack(() => liveValue<{ no?: number }>(S, cls ? `school/last/${cls}` : 'school/last/_none'));
@@ -302,4 +303,5 @@
   .muted { margin: 0; color: var(--text-3); font-size: 14px; text-align: center; }
   .shelf { display: flex; flex-direction: column; gap: var(--s2); }
   .cp { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 48px; padding: 4px var(--s2); border-radius: 10px; background: var(--surface-2); } .cp b { font-size: 14px; } .cpb { display: flex; gap: 6px; flex: none; }
+  .card:global(.focus) { outline: 3px solid var(--accent); outline-offset: 2px; }
 </style>
