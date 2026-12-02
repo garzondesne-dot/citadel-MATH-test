@@ -4,7 +4,9 @@
   import BottomAction from '../battle/BottomAction.svelte';
   import { EXAM_ART } from '../manifest';
   import { sfx } from '../sound.svelte';
-  import { ABC_HELP_AT, ABC_TXT, abcKeys, abcOpen, abcRecPath, abcStep, keyFor, submitAbc, type AbcRec, type AbcStep } from '../../school/abcSheet';
+  import { ABC_HELP_AT, ABC_TXT, abcKeys, abcOpen, abcRecPath, abcStep, keyFor, submitAbc, type AbcRec, type AbcSet, type AbcStep } from '../../school/abcSheet';
+  import { abcFeedback } from '../../school/abcFeedback';
+  import { PACKS } from '../../engine/packs';
   // 🚪 던전 문 1차 · 📄 기말 대비 답안지 (📜 11/25 · 머리 🔨): 종이로 푼 답을 7줄 × ① ~ ④ 로 고름 → 「정말 낼까요?」 → 채점
   //   7 / 7 = 통과(던전 문 돌) · 아니면 틀린 번호만(정답 안 보임) + 다음 세트 · C 뒤 = 틀린 번호만 다시 입력
   //   열림 = 선생님이 그 반을 열어 둔 동안(open) · base 없음(🧪 테스트 · 교사) = 이 화면 안에서만 기록
@@ -17,7 +19,11 @@
   let local = $state<AbcRec | null>(untrack(() => (practice ? { A: { nums: [], g: '', wrong: [], at: 0 } } : null))), saved = $state(0); // 📄 연습 = A 를 건너뛴 채 B 부터 (이 화면 안에만)
   const rec = $derived.by<AbcRec | null>(() => { void ver; void saved; return base && !practice ? (S.get<AbcRec>(abcRecPath(base)) ?? null) : local; });
   const ready = $derived.by(() => { void ver; return practice || !base || !S.loaded || S.loaded(abcRecPath(base)) || S.loaded(base); }); // 🐞 내 기록이 오기 전엔 못 냄(낸 세트를 다시 내는 일 막기)
-  let given = $state<number[]>([]), ask = $state(false), res = $state<{ ok: number; total: number; wrong: number[]; title: string } | null>(null);
+  let given = $state<number[]>([]), ask = $state(false), res = $state<{ ok: number; total: number; wrong: number[]; title: string; set: AbcSet | 'R' } | null>(null);
+  // 🌀 12/2 오답 피드백 (q1202-08): 틀린 번호마다 개념 · 차시 · 힌트 · 내 기록 (모의전 약점 보고서와 같은 기록 찾기) · 바로 가기 없음
+  const recPath = untrack(() => (base ? base.replace(/^bonus\//, 'records/') : null));
+  untrack(() => { if (recPath && base) { const un = [S.watch(recPath, () => {}), S.watch(base, () => {})]; onDestroy(() => un.forEach((u) => u())); } });
+  const fbOf = (set: AbcSet | 'R', wrong: readonly number[]) => { void ver; return abcFeedback(PACKS, set, wrong, (recPath ? S.get<Record<string, never>>(recPath) : null) || {}, (base ? S.get<Record<string, unknown>>(base) : null) || {}); };
   const st = $derived<AbcStep>(abcStep(rec));
   const key = $derived.by(() => { void ver; return keyFor(st, abcKeys(S)); });
   const nums = $derived(st.kind === 'done' || st.kind === 'wait' ? [] : st.nums);
@@ -27,15 +33,27 @@
   function submit() {
     if (!key || !open || !ready) return;
     if (!ask) { ask = true; return; }
-    const at = Date.now(), r = submitAbc(rec, key, given.slice(), at, !!base && !practice), t = title; // ✋ 진짜 기록 = 선생님 확인을 기다림 (📜 11/29) · 연습 · 🧪 이 화면 = 안 기다림
+    const at = Date.now(), r = submitAbc(rec, key, given.slice(), at, !!base && !practice), t = title, set0: AbcSet | 'R' = st.kind === 'set' ? st.set : 'R'; // ✋ 진짜 기록 = 선생님 확인을 기다림 (📜 11/29) · 연습 · 🧪 이 화면 = 안 기다림
     if (base && !practice) { S.set(abcRecPath(base), r.rec); saved++; } else local = r.rec;
-    res = { ok: r.ok, total: r.total, wrong: r.wrong, title: t }; ask = false; given = [];
+    res = { ok: r.ok, total: r.total, wrong: r.wrong, title: t, set: set0 }; ask = false; given = [];
     sfx(r.wrong.length ? 'smash' : 'finish', 0.6); scrollTo?.({ top: 0 });
     onsubmit?.({ pass: !r.wrong.length, practice });
   }
   const why = $derived(!open ? T.closed : !key ? T.noKey : !ready ? '내 기록 불러오는 중…' : '');
   const mainText = $derived(ask ? (blanks ? `빈칸 ${blanks}개 · 정말 낼까요?` : '정말 낼까요? · 세트마다 한 번') : '📝 제출');
 </script>
+
+{#snippet fb(set: AbcSet | 'R', wrong: readonly number[])}
+  <div class="fbs" data-k="abc-wrong">
+    {#each fbOf(set, wrong) as f (f.n)}
+      <article class="fb" data-k="abc-fb" data-n={f.n} data-mine={f.mine}>
+        <p class="fh"><b class="fn">{f.n}번</b>{#if f.concept}<span>이 문제 = {f.concept}{f.where ? ` · ${f.where}` : ''}</span>{/if}</p>
+        {#if f.hint}<p class="fhint" data-k="abc-hint">💡 {f.hint}</p>{/if}
+        {#if f.mineText}<p class="fmine" data-k="abc-mine">📒 {f.mineText}</p>{/if}
+      </article>
+    {/each}
+  </div>
+{/snippet}
 
 <div class="ab" class:inline data-k="abc-sheet" data-step={st.kind} data-set={st.kind === 'set' ? st.set : st.kind} data-practice={practice ? '1' : '0'} style:--bg="url({EXAM_ART.bg})">
   <header class="top">
@@ -53,7 +71,7 @@
       {:else}
         <p class="big" data-k="abc-score">{T.fail(res.ok, res.total)}</p>
         <p class="sub">{T.wrongLine}</p>
-        <div class="wnums" data-k="abc-wrong">{#each res.wrong as n (n)}<b>{n}번</b>{/each}</div>
+        {@render fb(res.set, res.wrong)}
         {#if st.kind === 'redo' && st.round > ABC_HELP_AT}<p class="help" data-k="abc-help">{T.help}</p>{/if}
       {/if}
     </section>
@@ -68,6 +86,7 @@
   {:else if st.kind === 'wait'}
     <section class="res" data-k="abc-wait-card" data-pass={st.pass}>
       <p class="rt">{title} · {st.ok} / {st.n}</p>
+      {#if st.prev.wrong.length}{@render fb(st.by, st.prev.wrong)}{/if}
       <p class="waitb" data-k="abc-wait">{T.wait}<small>{T.waitSub}</small></p>
     </section>
     <BottomAction dock={false} mainLabel={T.wait} text="⏳ 선생님 확인 기다리는 중" disabled onmain={() => {}} />
@@ -118,8 +137,14 @@
   .rt { margin: 0; font: 900 22px var(--font); color: #fff; }
   .big { margin: 0; font: 800 22px/1.4 var(--font); color: #fff; } .big.ok { color: #ffd25a; }
   .sub { margin: 0; color: #e8e2f2; font: 600 15px var(--font); }
-  .wnums { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-  .wnums b { min-width: 64px; padding: 10px 12px; border-radius: 12px; background: #fbfaf6; color: #a3261f; font: 900 20px var(--font); }
+  .fbs { display: grid; gap: 8px; width: 100%; text-align: left; }
+  .fb { display: grid; gap: 6px; padding: 12px 14px; border-radius: 12px; background: #fbfaf6; color: #1b1b1b; word-break: keep-all; overflow-wrap: anywhere; }
+  .fb p { margin: 0; }
+  .fh { display: flex; align-items: baseline; gap: 8px; font: 800 15px/1.4 var(--font); }
+  .fn { flex: none; color: #a3261f; font: 900 20px var(--font); }
+  .fhint { font: 600 15px/1.5 var(--font); color: #2a1d06; }
+  .fmine { font: 600 14px/1.45 var(--font); color: #5a4a6a; }
+  .fb[data-mine='fixed'] .fmine, .fb[data-mine='trip'] .fmine { color: #7a3a10; }
   .help { margin: 0; padding: 10px 14px; border-radius: 12px; background: #fffbe8; color: #2a1d06; font: 800 15px var(--font); }
   .stones { display: flex; gap: 4px; font-size: 30px; }
   .stones i { font-style: normal; animation: st 0.5s ease-out both; animation-delay: calc(var(--i) * 0.12s); }

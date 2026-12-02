@@ -19,6 +19,12 @@ export interface Report { top: { lid: string; concept: string; no: number; why: 
 const strip = (t: string) => t.replace(/^(개념\s*\d+|➕\s*개념 플러스)\s*·\s*/, '').trim();
 const kst = (t: number) => { const d = new Date(t + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
 
+/** 수업 기록 한 칸 → 맞힘 · 고쳐 맞힘 · 넘어짐 · 없음 (모의전 약점 보고서 · 🌀 세트 오답 피드백 같이 씀) */
+export type ClassMark = 'ok' | 'fixed' | 'trip' | 'none';
+export const classMark = (st: unknown): ClassMark => (st === 'o' ? 'ok' : st === 'f' ? 'fixed' : st === 'x' ? 'trip' : 'none');
+/** 내 수업 기록 찾기 (나눈 차시 = 원래 차시 기록도) */
+export const recOfLesson = (packs: readonly LessonPack[], recs: Record<string, Rec | undefined>, lid: string): Rec | undefined => { const L = packs.find((x) => x.id === lid); return recs[lid] ?? (L?.partOf ? recs[L.partOf] : undefined); };
+
 /** 칸 → 차시 · 개념 · 성채 방 (연결표 · 모든 문항에 개념 1개 이상) */
 export function linkOf(packs: readonly LessonPack[], castles: readonly CastlePack[], s: Slot): Link {
   const byId = new Map(packs.map((L) => [L.id, L])), L = byId.get(s.lid)!, base = (L?.partOf && byId.get(L.partOf)) || L;
@@ -37,7 +43,7 @@ export interface Mine { recs: Record<string, Rec | undefined>; bon: Record<strin
 /** 틀린 문항 하나의 카드 */
 export function cardOf(packs: readonly LessonPack[], castles: readonly CastlePack[], m: MockQ, i: number, me: Mine): Card {
   const link = linkOf(packs, castles, m.slot), byId = new Map(packs.map((L) => [L.id, L])), L = byId.get(m.slot.lid)!;
-  const rec = me.recs[L.id] ?? (L.partOf ? me.recs[L.partOf] : undefined), lines: Line[] = [];
+  const rec = recOfLesson(packs, me.recs, L.id), lines: Line[] = [];
   // 수업
   if (rec?.at) {
     const d = kst(rec.at);
@@ -47,10 +53,10 @@ export function cardOf(packs: readonly LessonPack[], castles: readonly CastlePac
       else if (c === 'x') lines.push({ k: 'class', text: `수업(${d}) 형성평가 이 문항에서 넘어졌어요`, mark: 'trip' });
       else lines.push({ k: 'class', text: `수업(${d}) 형성평가 이 문항은 못 풀었어요`, mark: 'none' });
     } else {
-      const st = (rec.mons || {})[m.slot.mid];
-      if (st === 'o') lines.push({ k: 'class', text: `수업(${d})에서 한 번에 맞혔어요`, mark: 'ok' });
-      else if (st === 'f') lines.push({ k: 'class', text: `수업(${d})에서 처음엔 틀렸지만 다시 고쳐 맞혔어요`, mark: 'trip' });
-      else if (st === 'x') lines.push({ k: 'class', text: `수업(${d})에서 넘어졌고 아직 다 못 고쳤어요`, mark: 'trip' });
+      const st = classMark((rec.mons || {})[m.slot.mid]);
+      if (st === 'ok') lines.push({ k: 'class', text: `수업(${d})에서 한 번에 맞혔어요`, mark: 'ok' });
+      else if (st === 'fixed') lines.push({ k: 'class', text: `수업(${d})에서 처음엔 틀렸지만 다시 고쳐 맞혔어요`, mark: 'trip' });
+      else if (st === 'trip') lines.push({ k: 'class', text: `수업(${d})에서 넘어졌고 아직 다 못 고쳤어요`, mark: 'trip' });
       else lines.push({ k: 'class', text: `수업(${d})에서는 이 문제를 못 풀었어요`, mark: 'none' });
     }
   }

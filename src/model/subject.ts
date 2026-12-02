@@ -77,6 +77,8 @@ export interface Subject {
   monsterHit?: Record<string, string>;
   /** 👩‍🏫 체험판 (📜 2026-11-17 #33): 차시 카드 · 단계 · 쉼터 자리 · 방 설정 · 같이 싣는 팩 글(차시 팩 json) — 없으면 체험판 없음 */
   trial?: TrialCfg;
+  /** 🌀 12/2 세트 A·B·C 오답 피드백 문항표 (1 ~ 7번 꼴 · 개념 · 게임 차시 · 힌트 · school/abcFeedback 이 읽음) */
+  abcItems?: AbcItem[];
   /** 📝 12월 마무리 설문 15번에 들어갈 「도전 공간」 이름 (📜 11/23 · 과목 팩이 정함 · 없으면 「도전 공간」) */
   surveyCastle?: string;
   /** 테스트 판 가짜 자료 글 (소식 · 설문 · 서술형 · 기호 표) */
@@ -97,3 +99,5 @@ export interface TrialCfg {
   /** 방 설정: fresh1 = 첫 판 숫자 = 한 번 더 판 1 · sent = 🎯 복습으로 넘긴 것으로 둘 몬스터 · bossItems = 형성평가 문항 수 */
   room: Record<string, { fresh1?: boolean; sent?: string[]; bossItems?: number }>;
 }
+/** 🌀 세트 문항 한 줄 · lid/cid = 내 기록을 찾을 게임 차시 · 개념 단계 · unit = 게임 차시가 없는 범위 이름 */
+export interface AbcItem { concept: string; lid?: string; cid?: string; unit?: string; hint: { A: string; B: string; C: string } }
