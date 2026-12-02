@@ -1,6 +1,6 @@
 // 🎯 캠프 「오늘의 한 걸음」 카드 (📜 2026-12-02 선생님 「캠프 들어가면 해야 할 일이 쏟아져」 · 머리 🔨 · 기말 전 1차)
 //   위에서부터 맞는 것 하나 = 카드 · 나머지 = 「다른 할 일 n개 ▾」 · 숫자는 본인 것만 · 말투 혼내지 않음
-//   ① 수업 열림 ② 설문 ③ 모의전 안 풂 ④ 모의전 「꼭 볼 3가지」 중 안 본 것 ⑤ 오답노트 남은 칸 ⑥ 안 깬 열린 성채 방 ⑦ 그 밖 = 허수아비
+//   ① 수업 열림 = 카드 없음(아래 입장 단추 하나 · 📜 12/2) ② 설문 ③ 모의전 안 풂 ④ 모의전 「꼭 볼 3가지」 중 안 본 것 ⑤ 오답노트 남은 칸 ⑥ 안 깬 열린 성채 방 ⑦ 그 밖 = 허수아비
 //   학교판 = ②③④⑥ 없음(설문 · 모의전 · 성채 숨김 그대로) · 체험판 = 카드 없음(부르는 쪽에서)
 import type { MockRec } from './mockExam';
 
@@ -41,7 +41,7 @@ export function focusOf(m: MockTop | null, bon: Record<string, unknown>): { lid:
 /** 해당하는 할 일 전부(순서 = 우선순위) · 첫째 = 카드 · ⑦ 은 다른 것이 없을 때만 */
 export function stepsOf(i: StepIn): Step[] {
   const out: Step[] = [];
-  if (i.open) out.push({ k: 'raid', title: '⚔ 지금 수업 중이에요', btn: '수업 들어가기' });
+  if (i.open) return []; // 📜 12/2 선생님 고르기 = 수업 열림 땐 카드 없음 · 아래 「n차시 던전 입장」 단추 하나만 (카드는 ②부터)
   if (!i.school && i.survey) out.push({ k: 'survey', title: i.survey.twelve ? '📝 한 학기를 돌아봐 줘요 · 5분' : '📝 수업 설문 · 3분', btn: '설문하기' });
   if (!i.school && i.band && !(Number(i.mock?.tries) > 0)) out.push({ k: 'mock', title: `${i.band} · 모의전 한 번`, btn: '모의전 도전' });
   const f = !i.school && i.band ? focusOf(i.mock, i.bon) : null;

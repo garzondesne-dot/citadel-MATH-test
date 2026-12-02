@@ -9,19 +9,20 @@ const ks = (i: Partial<StepIn>) => stepsOf({ ...base, ...i }).map((s) => s.k);
 describe('🎯 오늘의 한 걸음', () => {
   it('맞는 것 하나 = 위에서부터 · 나머지 = 다른 할 일', () => {
     const top = { tries: 1, at: 100, top: [{ lid: 'L7', c: '명제' }] };
-    expect(ks({ open: true, survey: { twelve: true }, band: '📄 무지의 마왕까지 D-8', note: 3, castle: { pack: 'eval-1', floor: 1 } })).toEqual(['raid', 'survey', 'mock', 'note', 'castle']);
+    expect(ks({ open: true, survey: { twelve: true }, band: '📄 무지의 마왕까지 D-8', note: 3, castle: { pack: 'eval-1', floor: 1 } })).toEqual([]); // 수업 열림 = 카드 없음 (아래 입장 단추 하나)
+    expect(ks({ survey: { twelve: true }, band: '📄 무지의 마왕까지 D-8', note: 3, castle: { pack: 'eval-1', floor: 1 } })).toEqual(['survey', 'mock', 'note', 'castle']);
     expect(ks({ band: 'b', mock: top, note: 2 })).toEqual(['focus', 'note']);
     expect(ks({})).toEqual(['dummy']);
     expect(ks({ note: 1 })).toEqual(['note']); // ⑦ = 다른 것이 없을 때만
   });
-  it('학교판 = ①⑤⑦ 만', () => {
-    expect(ks({ school: true, open: true, survey: { twelve: true }, band: 'b', note: 2, castle: { pack: 'p', floor: 2 } })).toEqual(['raid', 'note']);
+  it('학교판 = ⑤⑦ 만 (① 수업 = 카드 없음)', () => {
+    expect(ks({ school: true, survey: { twelve: true }, band: 'b', note: 2, castle: { pack: 'p', floor: 2 } })).toEqual(['note']);
     expect(ks({ school: true })).toEqual(['dummy']);
   });
   it('문구 = 머리 요청 그대로', () => {
-    const s = stepsOf({ ...base, open: true, survey: { twelve: true }, band: '📄 무지의 마왕 · 내일이다', note: 4, castle: { pack: 'p', floor: 2 } });
+    const s = stepsOf({ ...base, survey: { twelve: true }, band: '📄 무지의 마왕 · 내일이다', note: 4, castle: { pack: 'p', floor: 2 } });
     expect(s.map((x) => `${x.title} [${x.btn}]`)).toEqual([
-      '⚔ 지금 수업 중이에요 [수업 들어가기]', '📝 한 학기를 돌아봐 줘요 · 5분 [설문하기]', '📄 무지의 마왕 · 내일이다 · 모의전 한 번 [모의전 도전]', '📒 넘어졌던 문제 4개가 기다려요 [하나 풀기]', '🏰 2층 방이 열려 있어요 [도전]',
+      '📝 한 학기를 돌아봐 줘요 · 5분 [설문하기]', '📄 무지의 마왕 · 내일이다 · 모의전 한 번 [모의전 도전]', '📒 넘어졌던 문제 4개가 기다려요 [하나 풀기]', '🏰 2층 방이 열려 있어요 [도전]',
     ]);
     expect(stepsOf(base)[0]).toMatchObject({ title: '🎯 오늘도 한 판, 허수아비', btn: '한 판' });
   });

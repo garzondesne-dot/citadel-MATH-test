@@ -31,23 +31,22 @@ const monsAll = (v) => Object.fromEntries(['m1', 'm2', 'm3', 'm4', 'm5', 'm6', '
   const fit = async () => p.evaluate(() => [...document.querySelectorAll('[data-k="step"], [data-k="step"] *')].every((e) => { const r = e.getBoundingClientRect(); return r.right <= innerWidth + 0.5 && r.left >= -0.5; }) && document.documentElement.scrollWidth <= innerWidth);
   const both = async (name) => { for (const w of [360, 390]) { await p.setViewportSize({ width: w, height: w === 360 ? 740 : 844 }); await p.waitForTimeout(400); await p.locator('[data-k="step"]').scrollIntoViewIfNeeded().catch(() => {}); ok(`   ${name} ${w} 넘침 0`, await fit()); await p.screenshot({ path: `${SHOTS}/${name}-${w}.png` }); } };
 
-  // ① 수업 열림
-  ok('① 수업 열림 = 「⚔ 지금 수업 중이에요」', await wait('raid'), (await card()).t);
+  // ① 수업 열림 = 카드 없음 · 아래 입장 단추 하나 (📜 12/2 선생님 고르기)
+  await p.waitForTimeout(2500);
+  ok('① 수업 열림 = 카드 없음', !(await p.$('[data-k="step"]')));
   ok('   설문 띠 · D-day 띠 따로 안 뜸', !(await p.$('[data-k="sv-band"]')) && !(await p.$('[data-k="exam-band"]')) && !(await p.$('[data-k="sv-open"]')));
-  const more = ((await p.textContent('[data-k="step-more"]').catch(() => '')) || '').trim();
-  ok('   「다른 할 일 n개 ▾」', /^다른 할 일 \d+개 ▾$/.test(more), more);
   await both('C1-raid');
-  await p.click('[data-k="step-more"]'); await p.waitForTimeout(300);
-  const list = await p.$$eval('[data-k="step-list"] button', (x) => x.map((e) => e.getAttribute('data-step')));
-  ok('   펼침 = 설문 · 모의전 · 오답노트 · 성채 순서', list.join() === 'survey,mock,note,castle', list.join());
-  await both('C1-more');
-  await p.click('[data-k="step-more"]');
 
   // ② 설문
   await rest('school/live', 'DELETE'); await p.reload(); await p.waitForSelector('.camp'); await p.waitForTimeout(2500);
   for (const s of ['[data-k="exam-cutin"] button', '.stunews button']) { const x = await p.$(s); if (x) { await x.click().catch(() => {}); await p.waitForTimeout(500); } }
   ok('② 설문 = 「📝 한 학기를 돌아봐 줘요 · 5분」', await wait('survey'), (await card()).t);
   await both('C2-survey');
+  await p.click('[data-k="step-more"]'); await p.waitForTimeout(300);
+  const list = await p.$$eval('[data-k="step-list"] button', (x) => x.map((e) => e.getAttribute('data-step')));
+  ok('   펼침 = 모의전 · 오답노트 · 성채 순서', list.join() === 'mock,note,castle', list.join());
+  await both('C2-more');
+  await p.click('[data-k="step-more"]');
 
   // ③ 모의전 안 풂 (설문 닫힘)
   await rest('survey/1-3', 'PATCH', { open: false }); await p.waitForTimeout(500);
