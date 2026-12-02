@@ -137,7 +137,17 @@ export function withLegacy(packId: string, recs: Record<string, CastleRec>): Rec
 export const baseVer = (rec: CastleRec | undefined) => { const n = Number(rec?.runs) || 0; return n ? 1 + ((n - 1) % 3) : 0; };
 
 /** 방 하나 → 몬스터 하나짜리 차시 팩 (학생 레이드 화면 · MonsterForm · ChainView 를 그대로 씀 🪞) */
-export function roomPack(P: CastlePack, r: CastleRoom, sprite = r.sprite): LessonPack {
+/** 🏰 📜 12/3 선생님 D 「10개 모두」: 보기가 모두 숫자인 고르기 = 보기 없이 직접 입력 (정수 = 숫자 키패드 · 분수 「2/3」 = 글자 입력 · 판정 = 지금 규칙) · 학습지 · 팩 원본 그대로 · 게임에서만 */
+const NUMOPT = /^\s*[-−]?\d+(\s*\/\s*\d+)?\s*$/;
+export function numInput(q: Question): Question {
+  if (q.type !== 'choice' || q.choices.length < 2 || !q.choices.every((c) => NUMOPT.test(String(c)))) return q;
+  const a = String(q.choices[q.answerIndex] ?? '').replace(/−/g, '-').replace(/\s+/g, ''), { choices: _c, answerIndex: _i, ...rest } = q; void _c; void _i;
+  if (/^-?\d+$/.test(a)) return { ...rest, type: 'number', answer: Number(a) } as Question;
+  return { ...rest, type: 'text', answers: [a] } as Question;
+}
+const numVer = (v: Question[]) => { const o = v.map(numInput); return o.every((q, i) => q === v[i]) ? v : o; }; // 바뀐 것이 없으면 같은 배열 (문항 기억 · 시험 그대로)
+export function roomPack(P: CastlePack, r0: CastleRoom, sprite = r0.sprite): LessonPack {
+  const vs = r0.vers.map(numVer), r = vs.every((v, i) => v === r0.vers[i]) ? r0 : { ...r0, vers: vs };
   const id = `${P.id}~${r.id}`;
   return {
     v: 1, id, no: r.no, title: r.title, unit: P.unit, theme: r.boss ? 'citadel-boss' : 'citadel-room', defaultPct: 100,
