@@ -694,7 +694,7 @@
   </BottomAction>
 </div>
 
-{#if mockGo}<MockExam {S} packs={PACKS} reach={pupil ? doneNo(S, pupil.cls) : 99} base={realStu && pupil ? bonusBase(pupil.cls, pupil.num) : null} cls={realStu && pupil ? pupil.cls : ''} num={realStu && pupil ? pupil.num : 0} {me} save={M.save} onclose={() => (mockGo = false)} onreview={(lid) => { mockGo = false; reviewFocus = lid; sheet = 'review'; }} oncastle={(pk) => { mockGo = false; castleGo = pk; }} />{/if}<!-- 📄 모의 시험지 (📜 11/25) -->
+{#if mockGo}<MockExam {S} packs={PACKS} reach={pupil ? doneNo(S, pupil.cls) : 99} base={realStu && pupil ? bonusBase(pupil.cls, pupil.num) : null} cls={pupil && !fromMe0 ? pupil.cls : ''} num={pupil && !fromMe0 ? pupil.num : 0} {me} save={M.save} onclose={() => (mockGo = false)} onreview={(lid) => { mockGo = false; reviewFocus = lid; sheet = 'review'; }} oncastle={(pk) => { mockGo = false; castleGo = pk; }} />{/if}<!-- 📄 모의 시험지 (📜 11/25) -->
 {#if exCut && exDate}<ExamCutin date={exDate} ondone={() => { markCut(exWho, exDate); exCut = false; }} />{/if}<!-- ⚔ 출정 컷인 (📜 11/25) -->
 {#if awkPop !== null}<AwakenPop hero={awkPop} onclose={() => { markAwkSeen(awkPop!, S); awkPop = null; }} />{/if}
 {#if achQ.length}<AchievePop list={achQ} more={achMore} claim={achClaim} ondone={() => { achQ = []; achMore = 0; }} />{/if}<!-- 🏆 #73 -->
