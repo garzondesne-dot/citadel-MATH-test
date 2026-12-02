@@ -49,6 +49,7 @@
   import { GATE_PATH, GATE_TXT, doorDone, gateOpened } from '../../school/gate';
   import GateReplay from './GateReplay.svelte';
   import { SCHOOL_BUILD } from '../../channel';
+  import { maskName } from '../../school/school';
   import { mockLocalGet, stepsOf, type MockTop, type Step } from '../../school/campStep';
   import { mockPath } from '../../school/mockExam';
   import { EXAM_TXT, bandText, cutSeen, examDateOf, inPeriod, markCut, skyColor, skyLevel } from '../../school/examEvent';
@@ -529,7 +530,7 @@
   function poke0(k: string, e: Event) { e.stopPropagation(); poke(k, e); arm(); }
   // E 친구 흔적
   const friends = $derived.by(() => { const me0 = pupil?.uid ?? 'me'; return feat('board') ? portal.waiting.filter((m) => m.uid !== me0).slice(0, 3) : []; });
-  const friendText = $derived.by(() => { const f = friends[0]; if (!f) return ''; const off = !!S.get(`accounts/${f.cls}/${f.num}/feedOff`); const who = off ? '친구가' : `${f.nick}님이`; return friends.length > 1 ? `${off ? '친구' : `${f.nick}님`} 외 ${friends.length - 1}명이 기다려요` : `${who} 기다려요`; });
+  const friendText = $derived.by(() => { const f = friends[0]; if (!f) return ''; const off = !!S.get(`accounts/${f.cls}/${f.num}/feedOff`); const nm = maskName(f.nick); const who = off ? '친구가' : `${nm}님이`; return friends.length > 1 ? `${off ? '친구' : `${nm}님`} 외 ${friends.length - 1}명이 기다려요` : `${who} 기다려요`; });
   // 📋 게시판 옆 「같이 하자」 용사 (📜 2026-11-17 #9 「게시판던전 옆에 용사 한 명 배치해서 같이 하자고 유도」): 늘 서 있음(숨쉬기) + 말풍선 · 누르면 게시판(모집 중 방이면 바로 참여)
   //   진짜 친구가 모집 중 = 그 친구 용사 · 「○○님이 같이 하재요!」(feedOff = 「친구가」) / 아무도 없음 = 오늘의 용사(날마다 · 내 용사 빼고) · 말풍선 차례로 3줄 · ⚙ 게시판 꺼짐 · 수업 열림 = 안 보임
   const BUDDY_LINES = ['같이 도전할래? ⚔', '둘이 하면 💎 더!', '한 판만 하자!'];
@@ -537,7 +538,7 @@
   const buddy = $derived.by(() => {
     if (!feat('board') || open || trial) return null;
     const f = friends[0];
-    if (f) { const off = !!S.get(`accounts/${f.cls}/${f.num}/feedOff`); return { hero: f.hero, line: `${off ? '친구가' : `${f.nick}님이`} 같이 하재요!`, real: true }; }
+    if (f) { const off = !!S.get(`accounts/${f.cls}/${f.num}/feedOff`); return { hero: f.hero, line: `${off ? '친구가' : `${maskName(f.nick)}님이`} 같이 하재요!`, real: true }; }
     const ids = Object.keys(HERO_NAMES).map(Number).filter((h) => h !== me.hero), day = Math.floor((Date.now() + 9 * 3600e3) / 86400e3);
     return ids.length ? { hero: ids[day % ids.length]!, line: BUDDY_LINES[buddyI]!, real: false } : null;
   });
