@@ -293,7 +293,7 @@
   const castleFirst = (): { pack: string; floor: number } | null => {
     const b = meBound(), RS = b?.S ?? S, base = b ? bonusBase(b.cls, b.num) : bonusBase(castleWho.cls, castleWho.num || castleWho.uid);
     const up = progressOf(S, castleWho.cls, (castleWho.cls && castleWho.num ? S.get<Record<string, unknown>>(`records/${castleWho.cls}/${castleWho.num}`) : null) || {}, fromMe0);
-    for (const P of visibleCastles()) { const recs = withLegacy(P.id, RS.get<Record<string, CastleRec>>(`${base}/${P.id}`) || {}); if (castleState(P, up, recs, false, manualOf(S, P.id, castleWho.cls)).open.some((r) => !recs[r.id]?.clear)) return { pack: P.id, floor: P.floor }; }
+    for (const P of visibleCastles()) { const recs = withLegacy(P.id, RS.get<Record<string, CastleRec>>(`${base}/${P.id}`) || {}); if (castleState(P, up, recs, !!trial, manualOf(S, P.id, castleWho.cls)).open.some((r) => !recs[r.id]?.clear)) return { pack: P.id, floor: P.floor }; }
     return null;
   };
   const reviewNow = () => {
@@ -357,15 +357,15 @@
     if (chalN > 0) t.tentdeco = { n: String(chalN) }; // ⛺ #73 받을 도전과제
     return t;
   });
-  // 🎯 오늘의 한 걸음 (📜 12/2 선생님 「캠프 들어가면 해야 할 일이 쏟아져」 · 머리 🔨 · school/campStep.ts): 맞는 것 하나 = 카드 · 나머지 = 「다른 할 일 n개 ▾」 · 체험판 = 없음
+  // 🎯 오늘의 한 걸음 (📜 12/2 선생님 「캠프 들어가면 해야 할 일이 쏟아져」 · 머리 🔨 · school/campStep.ts): 맞는 것 하나 = 카드 · 나머지 = 「다른 할 일 n개 ▾」
+  //   👩‍🏫 체험판 (📜 12/2 선생님 「체험판에 내 캠프 기능 넣어 줘」) = 같은 카드 · ⑤ 오답노트 · ⑥ 성채 1층(모두 열림 = 체험판 성채와 같음) · ⑦ 허수아비만 · ① 수업 = 체험판 「⚔ 다른 차시로」와 겹쳐 뺌 · 설문 · 모의전 · 꼭 볼 개념 = 체험판에 없는 기능
   //   설문 · 모의전 · D-day 띠 = 이 카드 안으로 (따로 안 띄움) · 끝내고 캠프로 오면 다음 카드 (sheet · 모의전 · 성채가 닫히면 다시 셈)
   const mockWho = untrack(() => (pupil && !fromMe0 ? `${pupil.cls}-${pupil.num}` : 'me'));
   const steps = $derived.by<Step[]>(() => {
     void todoVer; void sheet; void castleGo; void mockGo; void svSent;
-    if (trial) return [];
     const b = meBound(), bon = (b ? b.S.get<Record<string, unknown>>(bonusBase(b.cls, b.num)) : null) || {};
     const mk = realStu && pupil ? (S.get<MockTop>(mockPath(bonusBase(pupil.cls, pupil.num))) ?? null) : mockLocalGet(mockWho);
-    return stepsOf({ school: SCHOOL_BUILD, open: open && !trial, survey: svNo && !svSent ? { twelve: is12(svNo) } : null, band: mockOn ? exBand : '', mock: mk, bon, note: feat('scarecrow') ? reviewNow().left : 0, castle: feat('citadel') ? castleFirst() : null });
+    return stepsOf({ school: SCHOOL_BUILD, open: open && !trial, survey: !trial && svNo && !svSent ? { twelve: is12(svNo) } : null, band: mockOn && !trial ? exBand : '', mock: mk, bon, note: feat('scarecrow') ? reviewNow().left : 0, castle: feat('citadel') ? castleFirst() : null });
   });
   let stepMore = $state(false);
   function stepGo(st: Step) {
