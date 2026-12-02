@@ -36,3 +36,11 @@ describe('🏰 B 3번째 시도부터 보상 없음', () => {
   });
   it('문구 = 머리 요청 그대로', () => { expect(CASTLE_LATE_TXT).toEqual({ tip: '다음은 보상 없이 처치예요 · 천천히 풀어 봐요', done: '이번엔 보상 없이 처치' }); });
 });
+import { guessStats } from '../src/school/castle';
+describe('🏰 풀이 기록 반 합계', () => {
+  it('제출 수 · 5초 미만 · 3번째 이후 처치 방', () => {
+    const bon = { 1: { 'eval-1': { q01: { lg: [{ s: 2, g: 'A', o: 0 }, { s: 3, g: 'B', o: 0 }, { s: 20, g: 'C', o: 1 }] }, q02: { lg: [{ s: 30, g: '5', o: 1 }] } }, 'set-05': { m1: { tries: 2 } } }, 2: null };
+    expect(guessStats(bon)).toEqual({ n: 4, fast: 2, late: 1, rooms: 2 });
+    expect(guessStats(null)).toEqual({ n: 0, fast: 0, late: 0, rooms: 0 });
+  });
+});

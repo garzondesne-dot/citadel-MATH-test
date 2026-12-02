@@ -93,6 +93,8 @@ const norm = (t) => String(t).replace(/\s+/g, '').replace(/^\d+[⑴⑵⑶⑷⑸�
   const rec = await s.evaluate(() => window.__dbGet('bonus/1-1/3/eval-1/q03'));
   ok('B 3번째 맞힘 = 처치 · 「이번엔 보상 없이 처치」 · 💎 · EXP 없음', res.c === '1' && /이번엔 보상 없이 처치/.test(res.t) && !got.length, `${res.t.slice(0, 80)} · got ${got.join(',')}`);
   ok('B 기록 = clear · tries 3 (벌 · 잠금 없음)', rec && rec.clear === true && rec.tries === 3, JSON.stringify(rec));
+  const lg = rec && (Array.isArray(rec.lg) ? rec.lg : Object.values(rec.lg || {}));
+  ok('풀이 기록 = 제출 3번 · 걸린 초 · 고른 답 · 마지막만 맞음', !!lg && lg.length === 3 && lg.every((x) => typeof x.s === 'number' && typeof x.g === 'string' && x.g.length > 0) && lg.map((x) => x.o).join('') === '001', JSON.stringify(lg));
   ok('B ⚡ 차원문 에너지 = 그대로', (await s.evaluate(() => window.__dbGet('bonus/1-1/3/gate/e') || 0)) === g0, `${g0}`);
   await s.screenshot({ path: `${SHOTS}/cg-4-res.png` });
   console.log(out.join('\n')); console.log(errs.length ? `❌ ${errs.length}\n${errs.join('\n')}` : '✅ 모두 통과'); await b.close(); process.exit(errs.length ? 1 : 0);

@@ -1,5 +1,6 @@
 <script lang="ts">
   import { SCHOOL_BUILD } from '../../channel';
+  import { guessStats } from '../../school/castle';
   import { writeClassShine } from '../../school/shine';
   import { XCLS } from '../../channel';
   import { PACKS } from '../../engine/packs';
@@ -60,6 +61,7 @@
   const V = $derived.by(() => { void svVer; void pv; void lr.v.val; return view(S, cls, vid, false, vopt); });
   // 📝 모드 바꾼 기록 (2026-11-14 제출 모드 v2 덧붙임 D · 이 기기 저장 · 서버는 출시 때 같은 꼴): 반별 한 줄 + 펼치면 학생별
   const ms = $derived(modeSummary(modeLogs(), cls === ALL ? null : cls, S.now()));
+  const gs = $derived.by(() => { void pv; const cs = cls === ALL ? CLASSES : [cls]; return cs.map((c) => guessStats(S.get<Record<string, unknown>>(`bonus/${c}`))).reduce((a, x) => ({ n: a.n + x.n, fast: a.fast + x.fast, late: a.late + x.late, rooms: a.rooms + x.rooms }), { n: 0, fast: 0, late: 0, rooms: 0 }); }); // 🏰 📜 12/2 풀이 기록 반 합계
   // 🚀 진짜 기록이 서버에서 오면 다시 계산 (기록 · EXP · 💎)
   const lr = untrack(() => liveValue(S, 'records')), lx = untrack(() => liveValue(S, 'xp')), lg = untrack(() => liveValue(S, 'gem')); onDestroy(() => { lr.stop(); lx.stop(); lg.stop(); });
   // 📊 통계 칸 (넣기 · 빼기 · 연 칸)이 바뀌면 다시 계산
@@ -103,6 +105,7 @@
     <details class="msum" data-k="modesum"><summary>📷 사진 모드 {ms.submitN}명 · 오늘 바꾼 횟수 {ms.todayN}</summary>
       {#if ms.rows.length}<ul>{#each ms.rows as r (r.who)}<li><b>{r.num != null ? `${r.num}번` : r.who}</b><span>바꾼 횟수 {r.n} · 오늘 {r.today}</span><em class:sub={r.last === 'submit'}>{r.last === 'submit' ? '📷 사진 모드' : '게임'}</em></li>{/each}</ul>{:else}<p>아직 바꾼 학생이 없어요</p>{/if}
     </details>
+    {#if gs.n}<p class="excl gs" data-k="castle-guess">🏰 성채 풀이 기록(반 합 · 학생 화면 · 보상 · 순위에 안 씀): 제출 {gs.n}번 · 5초 안에 낸 답 {Math.round((100 * gs.fast) / gs.n)}% · 3번째 이후 처치한 방 {gs.late} / {gs.rooms}</p>{/if}<!-- 🏰 📜 12/2 풀이 기록 -->
     {#if sc.xN || sc.betas.length}<p class="excl">🧪 시험 계정 {sc.xN}{sc.betas.length ? ` · ${XCLS} ${sc.betas.join(' · ')}` : ''} 은 {cls === ALL ? '빠졌어요' : isBeta(S, cls) ? '이 반 = 통계에서 빠짐' : '전체 통계에서 빠져요'}</p>{/if}
     <div class="vh"><b>{V.title}</b><span class="ib" title={V.info}>ⓘ</span><small>{V.info}</small></div>
     {#if ['grid', 'cmp', 'weak', 'std'].includes(vid)}<div class="row"><button type="button" class="b2" data-k="stats-pick-go" onclick={() => (pickOpen = true)}>📊 통계에 넣는 칸</button><small>수업에서 연 칸만 · 안 연 칸 = 「— 수업 안 함」</small></div>{/if}

@@ -12,7 +12,7 @@ import { CLASSES, lastClass } from './school';
 
 export interface CastleRoom { id: string; no: number; title: string; sprite: string; boss?: boolean; photo?: boolean; chain?: boolean; note?: string; video?: string; /** 방 카드 글 (#53 · 예 「⚔ 소레이드 · 5단계 · 📷 서술형」) */ card?: string; vers: Question[][] }
 export interface CastlePack { kind: 'castle'; id: string; floor: number; title: string; unit: string; theme?: string; goal?: string; bossPct: number; rooms: CastleRoom[]; /** 👀 학생에게 숨김 */ hide?: boolean; /** 올린 때 */ at?: number; /** 올린 글 그대로 (⬇ 내려받기 · 다시 올리기) */ raw: Record<string, unknown> }
-export interface CastleRec { clear?: boolean; tries?: number; runs?: number; at?: number; /** 📷 답은 맞힘 · 사진 단계 (그 숫자 그대로) */ ans?: { items: { question?: string; answer?: unknown; solution?: string; check?: Record<string, unknown> }[] }; /** 📷 통과한 결과 id */ legacy?: boolean; ph?: string; /** ⏳ 선생님 확인 기다리는 결과 id */ pend?: string; /** 📷 지난 최고 점수 (점수가 오르면 📜) */ phs?: number; /** 📜 #57 ✍ 실력 쓰기(숫자 바꾼 판) 통과 · 기다림 */ ph2?: string; pend2?: string; /** 🏰 📜 12/2 B = 3번째 시도부터 맞힘 → 처치 보상 없음 (사진 방 = 사진 통과 때 봄) */ lt?: number }
+export interface CastleRec { clear?: boolean; tries?: number; runs?: number; at?: number; /** 📷 답은 맞힘 · 사진 단계 (그 숫자 그대로) */ ans?: { items: { question?: string; answer?: unknown; solution?: string; check?: Record<string, unknown> }[] }; /** 📷 통과한 결과 id */ legacy?: boolean; ph?: string; /** ⏳ 선생님 확인 기다리는 결과 id */ pend?: string; /** 📷 지난 최고 점수 (점수가 오르면 📜) */ phs?: number; /** 📜 #57 ✍ 실력 쓰기(숫자 바꾼 판) 통과 · 기다림 */ ph2?: string; pend2?: string; /** 🏰 📜 12/2 B = 3번째 시도부터 맞힘 → 처치 보상 없음 (사진 방 = 사진 통과 때 봄) */ lt?: number; /** 🏰 📜 12/2 풀이 기록 (본인 칸 · 작게 · 최근 30번): s = 앞 제출 뒤 걸린 초 · g = 고른 답 · o = 맞음 1 */ lg?: { s: number; g: string; o: number }[] }
 export interface CastleChecked { pack: CastlePack | null; issues: Issue[]; stats: { rooms: number; items: number; versions: number; rechecked: number; ask: number } }
 
 /** 저장 자리 (교사 쓰기 · 로그인한 사람 읽기 = 규칙 prep/$lesson 그대로 · 규칙 바꿀 일 없음) */
@@ -185,6 +185,24 @@ export async function castleZip(P: CastlePack): Promise<{ name: string; bytes: U
 export const CASTLE_PAY_TRIES = 2;
 export const castleLate = (prevTries: number, nowTries: number) => prevTries + nowTries > CASTLE_PAY_TRIES;
 export const CASTLE_LATE_TXT = { tip: '다음은 보상 없이 처치예요 · 천천히 풀어 봐요', done: '이번엔 보상 없이 처치' } as const;
+/** 🏰 📜 12/2 풀이 기록 반 합계 (교사 · 화면 · 보상 · 순위에 안 씀): 제출 수 · 5초 미만 비율 · 「연달아 틀린 뒤 맞힘」(같은 방 3번째+ 맞힘) 비율 */
+export function guessStats(bonCls: Record<string, unknown> | null | undefined): { n: number; fast: number; late: number; rooms: number } {
+  let n = 0, fast = 0, late = 0, rooms = 0;
+  const kids = bonCls && typeof bonCls === 'object' ? Object.values(bonCls) : [];
+  for (const kid of kids) {
+    if (!kid || typeof kid !== 'object') continue;
+    for (const [pk, packRec] of Object.entries(kid as Record<string, unknown>)) {
+      if (!/^eval-/.test(pk) || !packRec || typeof packRec !== 'object') continue;
+      for (const rec of Object.values(packRec as Record<string, CastleRec>)) {
+        const lg = Array.isArray(rec?.lg) ? rec.lg : rec?.lg && typeof rec.lg === 'object' ? (Object.values(rec.lg) as NonNullable<CastleRec['lg']>) : [];
+        if (!lg.length) continue;
+        rooms++; n += lg.length; fast += lg.filter((x) => Number(x?.s) < 5).length;
+        const k = lg.findIndex((x) => Number(x?.o) === 1); if (k >= 2) late++;
+      }
+    }
+  }
+  return { n, fast, late, rooms };
+}
 export const CASTLE_GEM = { room: 8, roomBoss: 24, roomFirst: 6, first: 4, seal: 12 } as const;
 export const CASTLE_XP = { clear: 5, seal: 10, photo: 6 } as const;
 /** 📷 서술형 통과 (정식 G.photo 6 · 하루 한도 안 · 처음만) · 📜 = 처음 통과 1 + 만점 1 + 점수가 오르면 1 (정식 scrollWin) */

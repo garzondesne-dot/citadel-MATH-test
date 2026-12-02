@@ -6,11 +6,11 @@
   import { PROFILES } from '../../model/profiles';
   import { memoryStore } from '../../store/device';
   import { nextStep, openRoom, roomPath } from '../../raid/actions';
-  import { chainRecord, isChain, itemsFor, plainRecord } from '../../raid/raid';
+  import { attemptsOf, chainRecord, chainSubs, isChain, itemsFor, plainRecord } from '../../raid/raid';
   import PhotoSheet, { type PhotoOut } from '../q/PhotoSheet.svelte';
   import { chainItems as phItems, type PhItem, codeRubrics, pendState, ready as phReady, rewriteCastle, rubric as phRubric } from '../../school/photo';
   import RewriteSheet from '../q/RewriteSheet.svelte';
-  import type { Question } from '../../model/types';
+  import type { Given, Question } from '../../model/types';
   import { stepDone } from '../../board/board';
   import { meBound } from '../../store/meSync';
   import { castleLate, CASTLE_LATE_TXT, withLegacy, CASTLE_GEM, CASTLE_PHOTO_GEM, CASTLE_XP, photoScrolls, manualOf, baseVer, bonusBase, castleReward, castleState, progressOf, roomPack, spanOf, type CastlePack, type CastleRec, type CastleRoom } from '../../school/castle';
@@ -165,7 +165,7 @@
     const x = run; if (!x) return;
     untrack(() => busy.n++); // 진행 중 = 새 판 저절로 새로 고침 안 함
     doneAt = 0;
-    untrack(() => { drive = setInterval(() => { const RR = x.S.get<Room>(roomPath(x.code)); if (!RR) return; if (!preview && !recs[x.r.id]?.clear) { const ch = isChain(x.L, RR, x.r.id), n = ch ? 0 : plainRecord(x.L, RR, x.r.id, uid).tries.length; lateTip = lateNow(x, RR, n + 1); } if (!doneAt && stepDone(x.L, RR, uid)) doneAt = Date.now(); if (doneAt && Date.now() - doneAt > 2200) finish(x, RR); }, 250); }); // 채점표 · 처치 연출을 본 뒤 결과
+    untrack(() => { subT = [Date.now()]; drive = setInterval(() => { const RR = x.S.get<Room>(roomPath(x.code)); if (!RR) return; { const k = attemptsOf(RR, x.r.id, uid).length + chainSubs(RR, x.r.id, uid).length; while (subT.length - 1 < k) subT.push(Date.now()); } if (!preview && !recs[x.r.id]?.clear) { const ch = isChain(x.L, RR, x.r.id), n = ch ? 0 : plainRecord(x.L, RR, x.r.id, uid).tries.length; lateTip = lateNow(x, RR, n + 1); } if (!doneAt && stepDone(x.L, RR, uid)) doneAt = Date.now(); if (doneAt && Date.now() - doneAt > 2200) finish(x, RR); }, 250); }); // 채점표 · 처치 연출을 본 뒤 결과
     return () => { untrack(() => busy.n--); if (drive) clearInterval(drive); drive = null; };
   });
   onDestroy(() => { if (drive) clearInterval(drive); });
@@ -175,12 +175,21 @@
     if (isChain(x.L, RR, mid)) { const c = chainRecord(x.L, RR, mid, uid); return { clear: c.done, n: c.nextK, flawless: !!c.done && !!(c as { perfect?: boolean }).perfect }; }
     const p = plainRecord(x.L, RR, mid, uid); return { clear: p.perfect, n: p.tries.length, flawless: p.perfect && p.tries.length === 1 };
   }
+  /** 🏰 📜 12/2 풀이 기록: 이번 판 제출마다 = 걸린 초 · 고른 답(짧게) · 맞음 (본인 칸 · 화면 · 보상 · 순위에 안 씀) */
+  let subT: number[] = [];
+  function logOf(x: NonNullable<typeof run>): { s: number; g: string; o: number }[] {
+    const RR = x.S.get<Room>(roomPath(x.code)); if (!RR) return [];
+    const show = (q: Question, g: Given): string => { try { if (g == null) return '-'; if (q.type === 'choice') return String(q.choices[g as number] ?? g); if (q.type === 'multi') return (g as number[]).map((i) => q.options[i] ?? i).join(','); return typeof g === 'object' ? JSON.stringify(g) : String(g); } catch { return '?'; } };
+    const tries = isChain(x.L, RR, x.r.id) ? chainSubs(RR, x.r.id, uid).map((t, i) => ({ i, g: String(typeof t.g === 'object' ? JSON.stringify(t.g) : t.g ?? '-').slice(0, 40), o: t.w ? 0 : 1 })) : plainRecord(x.L, RR, x.r.id, uid).tries.map((t, i) => { const qs = itemsFor(x.L, RR, x.r.id, uid, t.attempt); return { i, g: (t.given || []).map((g, k) => (qs[k] ? show(qs[k]!, g as Given) : '-')).join(' | ').slice(0, 60), o: t.total > 0 && t.correct === t.total ? 1 : 0 }; });
+    return tries.map((t) => ({ s: Math.max(0, Math.round(((subT[t.i + 1] ?? Date.now()) - (subT[t.i] ?? subT[0] ?? Date.now())) / 1000)), g: t.g, o: t.o }));
+  }
   function save(x: NonNullable<typeof run>, clear: boolean, n: number, ans?: CastleRec['ans'], lt = false) {
     if (preview || !n) return { first: false, bossNew: false, firstCastle: false };
     if (meBound()) usageBump(S, cls, num, 'c'); // 📈 활용 추이 🏰 성채 풀이 (판마다 · 정식 bonus.js bump c)
     const path = `${base}/${x.P.id}/${x.r.id}`, old0 = RS.get<CastleRec>(path) || {}, old = ans ? { ...old0, ans, ...(lt ? { lt: 1 } : {}) } : old0;
     const before = castleState(x.P, upto, recsOf(x.P), false, manOf(x.P)).bossOpen, anyBefore = floors.some((f) => Object.values(recsOf(f)).some((v) => v?.clear));
-    RS.set(path, { ...old, tries: (Number(old.tries) || 0) + n, runs: (Number(old.runs) || 0) + 1, at: S.now(), ...(clear || old.clear ? { clear: true } : {}) });
+    const lg0 = Array.isArray(old.lg) ? old.lg : old.lg && typeof old.lg === 'object' ? Object.values(old.lg) : [], lg = [...lg0, ...logOf(x)].slice(-30);
+    RS.set(path, { ...old, tries: (Number(old.tries) || 0) + n, runs: (Number(old.runs) || 0) + 1, at: S.now(), ...(clear || old.clear ? { clear: true } : {}), ...(lg.length ? { lg } : {}) });
     ver++;
     return { first: clear && !old.clear, bossNew: !before && castleState(x.P, upto, recsOf(x.P), false, manOf(x.P)).bossOpen, firstCastle: clear && !old.clear && !anyBefore };
   }
