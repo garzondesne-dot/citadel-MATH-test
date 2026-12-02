@@ -157,7 +157,10 @@ describe('🏰 📜 11/30 처음 처치할 때까지 같은 숫자 (방마다)',
   const wrongOf = (q: Question): Given => (q.type === 'choice' ? (q.answerIndex + 1) % q.choices.length : q.type === 'number' ? q.answer + 1 : q.type === 'ox' ? !q.answer : q.type === 'multi' ? [] : null);
   it('처치 전 = 다 틀려도 2 · 3 · 4번째 기회 모두 학습지 숫자(판 0) · 처치 뒤 = 지금처럼 틀린 소문제만 새 숫자', () => {
     const g = room.vers[0]!.map((q) => wrongOf(q));
-    for (let a = 1; a <= 3; a++) { expect(castleVers(L, mk(Array(a).fill(g), true), room.id, 'u', a)).toEqual([0, 0, 0, 0]); expect(itemsFor(L, mk(Array(a).fill(g), true), room.id, 'u', a)).toEqual(room.vers[0]); }
+    // 📜 12/2 A: 틀린 뒤 = 보기 「자리」만 섞음 → 문제 · 숫자 · 정답 보기 글은 학습지(판 0) 그대로
+    const sig = (q: Question) => ({ q: q.question, a: q.type === 'choice' ? q.choices[q.answerIndex] : q.type === 'multi' ? q.answer.map((i) => q.options[i]).sort() : (q as { answer?: unknown }).answer, set: q.type === 'choice' ? q.choices.slice().sort() : q.type === 'multi' ? q.options.slice().sort() : null });
+    for (let a = 1; a <= 3; a++) { expect(castleVers(L, mk(Array(a).fill(g), true), room.id, 'u', a)).toEqual([0, 0, 0, 0]); expect(itemsFor(L, mk(Array(a).fill(g), true), room.id, 'u', a).map(sig)).toEqual(room.vers[0]!.map(sig)); }
+    expect(itemsFor(L, mk([], true), room.id, 'u', 0)).toEqual(room.vers[0]); // 첫 시도 = 학습지 순서 그대로
     expect(castleVers(L, mk([g], false), room.id, 'u', 1)).toEqual([1, 1, 1, 1]);
   });
   it('소레이드 방도 처치 전 = 첫 판', () => {

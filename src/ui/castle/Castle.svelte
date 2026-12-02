@@ -13,7 +13,7 @@
   import type { Question } from '../../model/types';
   import { stepDone } from '../../board/board';
   import { meBound } from '../../store/meSync';
-  import { withLegacy, CASTLE_GEM, CASTLE_PHOTO_GEM, CASTLE_XP, photoScrolls, manualOf, baseVer, bonusBase, castleReward, castleState, progressOf, roomPack, spanOf, type CastlePack, type CastleRec, type CastleRoom } from '../../school/castle';
+  import { castleLate, CASTLE_LATE_TXT, withLegacy, CASTLE_GEM, CASTLE_PHOTO_GEM, CASTLE_XP, photoScrolls, manualOf, baseVer, bonusBase, castleReward, castleState, progressOf, roomPack, spanOf, type CastlePack, type CastleRec, type CastleRoom } from '../../school/castle';
   import { castles, visibleCastles } from '../../school/castles.svelte';
   import { dungeonOf, spriteOf } from '../manifest';
   import Sprite from '../Sprite.svelte';
@@ -79,11 +79,11 @@
     const path = `${base}/${Px.id}/${r.id}`, old = RS.get<CastleRec>(path) || {}, got: string[] = [];
     if (preview) return ['👁 미리 보기 · 기록 없음'];
     const firstClear = !old.clear, before = castleState(Px, upto, recsOf(Px), false, manOf(Px)).bossOpen, anyBefore = floors.some((f) => Object.values(recsOf(f)).some((v) => v?.clear));
-    const { pend: _p, ans: _a, ...keep } = old; void _p; void _a;
+    const { pend: _p, ans: _a, lt: _l, ...keep } = old; void _p; void _a; void _l;
     RS.set(path, { ...keep, clear: true, ph: String(out?.id || 'ok'), tries: Number(old.tries) || 1, at: S.now() }); ver++;
     if (me && !old.ph) {
       const day = kstDay(S.now());
-      if (firstClear) { const rw = castleReward({ first: true, boss: !!r.boss, firstCastle: !anyBefore, flawless: false, sealed: !!r.boss }); for (const [i, g] of rw.gems.entries()) { const n = g.free ? (me.wallet.gem += g.n, g.n) : earnDaily(me.wallet, g.n, day, GEM.dayCap); if (n) { got.push(`💎 +${n} ${g.why}`); glog(`${g.free ? 'seal_c' : 'croom'}_${Px.id}_${r.id}_${i}`, n, g.why); } } me.xp += rw.xp; if (rw.xp) got.unshift(`+${rw.xp} EXP`); }
+      if (firstClear && !old.lt) { const rw = castleReward({ first: true, boss: !!r.boss, firstCastle: !anyBefore, flawless: false, sealed: !!r.boss }); for (const [i, g] of rw.gems.entries()) { const n = g.free ? (me.wallet.gem += g.n, g.n) : earnDaily(me.wallet, g.n, day, GEM.dayCap); if (n) { got.push(`💎 +${n} ${g.why}`); glog(`${g.free ? 'seal_c' : 'croom'}_${Px.id}_${r.id}_${i}`, n, g.why); } } me.xp += rw.xp; if (rw.xp) got.unshift(`+${rw.xp} EXP`); }
       const g = earnDaily(me.wallet, CASTLE_PHOTO_GEM, day, GEM.dayCap); if (g) { got.push(`💎 +${g} ${why}`); glog(`cph_${Px.id}_${r.id}`, g, why); }
       const sc = 1; void photoScrolls; me.wallet.scroll += sc; got.push(`📜 +${sc} 서술 조각`); // 📜 #41 통과 = 📜 1 (문제당 한 번 · 수업 · 허수아비와 같게)
       { const b = meBound(); if (b) { const lp = `gem/${b.cls}/${b.num}/log`, had = Object.keys(b.S.get<Record<string, unknown>>(lp) || {}).some((k) => k.startsWith('s_ph_')); b.S.set(`${lp}/s_ph_${Px.id}_${r.id}`, { s: 1, at: S.now(), why: '📷 성채 서술형' }); if (!had) { got.push('🧑‍🎓 수식 책사 남 · 여가 열렸어요!'); setTimeout(() => { toast = '🧑‍🎓 수식 책사 남 · 여가 열렸어요! (내 용사 → 용사 바꾸기)'; setTimeout(() => (toast = ''), 4000); }, 600); } } } // 🧑‍🎓 정식 photoPassed · s_ph_ (성채 서술형 첫 사진 통과)
@@ -144,7 +144,7 @@
 
   // ── 방 하나 = 메모리 방 하나 (허수아비 · 게시판과 같은 길) ──
   let run = $state<{ L: ReturnType<typeof roomPack>; S: Store; code: string; r: CastleRoom; P: CastlePack } | null>(null);
-  let res = $state<{ clear: boolean; r: CastleRoom; first: boolean; bossNew: boolean; firstCastle?: boolean; got?: string[]; /** 📷 사진 단계: ask = 답 맞힘 → 사진 올리기 · bonus = 소레이드 처치 뒤 보너스 · pend = 선생님 확인 · pass = 통과 · rw = 📜 #57 다시 쓰기 고르기 */ photo?: 'ask' | 'bonus' | 'pend' | 'pass' | 'rw' } | null>(null);
+  let res = $state<{ clear: boolean; late?: boolean; r: CastleRoom; first: boolean; bossNew: boolean; firstCastle?: boolean; got?: string[]; /** 📷 사진 단계: ask = 답 맞힘 → 사진 올리기 · bonus = 소레이드 처치 뒤 보너스 · pend = 선생님 확인 · pass = 통과 · rw = 📜 #57 다시 쓰기 고르기 */ photo?: 'ask' | 'bonus' | 'pend' | 'pass' | 'rw' } | null>(null);
   let toast = $state('');
   function start(fight = false) {
     const p = P, r = room; if (!p || !r || !st?.isOpen(r)) return;
@@ -154,18 +154,18 @@
     const L = roomPack(p, r, safe(r.sprite)), S2: Store = { ...memoryStore(), kind: 'memory' as const }, code = `C${Date.now() % 1e6}`;
     openRoom(S2, L, code, PROFILES.board);
     const M = `${roomPath(code)}/meta`;
-    const cl = !!recs[r.id]?.clear; S2.set(`${M}/castle`, true); S2.set(`${M}/fresh`, { [r.id]: preview || !cl ? 0 : baseVer(recs[r.id]) }); if (!cl) S2.set(`${M}/lock0`, true); // 📜 11/30 처치 전 = 늘 학습지 숫자 · 처치 뒤 = 새 숫자로 연습
+    const cl = !!recs[r.id]?.clear; S2.set(`${M}/castle`, true); S2.set(`${M}/fresh`, { [r.id]: preview || !cl ? 0 : baseVer(recs[r.id]) }); if (!cl) { S2.set(`${M}/lock0`, true); S2.set(`${M}/try0`, Number(recs[r.id]?.tries) || 0); } // 📜 11/30 처치 전 = 늘 학습지 숫자 · 처치 뒤 = 새 숫자로 연습
     S2.set(`${M}/retries`, 3); S2.set(`${M}/healMax`, 0); S2.set(`${M}/solve`, 0); S2.set(`${M}/pct`, 100);
     nextStep(S2, L, code);
     sfx(r.boss ? 'mon-appear-boss' : 'mon-appear', 0.8);
-    run = { L, S: S2, code, r, P: p }; res = null;
+    run = { L, S: S2, code, r, P: p }; res = null; lateTip = false;
   }
   let drive: ReturnType<typeof setInterval> | null = null, doneAt = 0;
   $effect(() => {
     const x = run; if (!x) return;
     untrack(() => busy.n++); // 진행 중 = 새 판 저절로 새로 고침 안 함
     doneAt = 0;
-    untrack(() => { drive = setInterval(() => { const RR = x.S.get<Room>(roomPath(x.code)); if (!RR) return; if (!doneAt && stepDone(x.L, RR, uid)) doneAt = Date.now(); if (doneAt && Date.now() - doneAt > 2200) finish(x, RR); }, 250); }); // 채점표 · 처치 연출을 본 뒤 결과
+    untrack(() => { drive = setInterval(() => { const RR = x.S.get<Room>(roomPath(x.code)); if (!RR) return; if (!preview && !recs[x.r.id]?.clear) { const ch = isChain(x.L, RR, x.r.id), n = ch ? 0 : plainRecord(x.L, RR, x.r.id, uid).tries.length; lateTip = lateNow(x, RR, n + 1); } if (!doneAt && stepDone(x.L, RR, uid)) doneAt = Date.now(); if (doneAt && Date.now() - doneAt > 2200) finish(x, RR); }, 250); }); // 채점표 · 처치 연출을 본 뒤 결과
     return () => { untrack(() => busy.n--); if (drive) clearInterval(drive); drive = null; };
   });
   onDestroy(() => { if (drive) clearInterval(drive); });
@@ -175,28 +175,35 @@
     if (isChain(x.L, RR, mid)) { const c = chainRecord(x.L, RR, mid, uid); return { clear: c.done, n: c.nextK, flawless: !!c.done && !!(c as { perfect?: boolean }).perfect }; }
     const p = plainRecord(x.L, RR, mid, uid); return { clear: p.perfect, n: p.tries.length, flawless: p.perfect && p.tries.length === 1 };
   }
-  function save(x: NonNullable<typeof run>, clear: boolean, n: number, ans?: CastleRec['ans']) {
+  function save(x: NonNullable<typeof run>, clear: boolean, n: number, ans?: CastleRec['ans'], lt = false) {
     if (preview || !n) return { first: false, bossNew: false, firstCastle: false };
     if (meBound()) usageBump(S, cls, num, 'c'); // 📈 활용 추이 🏰 성채 풀이 (판마다 · 정식 bonus.js bump c)
-    const path = `${base}/${x.P.id}/${x.r.id}`, old0 = RS.get<CastleRec>(path) || {}, old = ans ? { ...old0, ans } : old0;
+    const path = `${base}/${x.P.id}/${x.r.id}`, old0 = RS.get<CastleRec>(path) || {}, old = ans ? { ...old0, ans, ...(lt ? { lt: 1 } : {}) } : old0;
     const before = castleState(x.P, upto, recsOf(x.P), false, manOf(x.P)).bossOpen, anyBefore = floors.some((f) => Object.values(recsOf(f)).some((v) => v?.clear));
     RS.set(path, { ...old, tries: (Number(old.tries) || 0) + n, runs: (Number(old.runs) || 0) + 1, at: S.now(), ...(clear || old.clear ? { clear: true } : {}) });
     ver++;
     return { first: clear && !old.clear, bossNew: !before && castleState(x.P, upto, recsOf(x.P), false, manOf(x.P)).bossOpen, firstCastle: clear && !old.clear && !anyBefore };
   }
+  /** 🏰 📜 12/2 B: 이 방 앞서 한 시도 + 이번 판 시도 (소레이드 = 판 수) > 2 */
+  function lateNow(x: NonNullable<typeof run>, RR: Room, nNow: number): boolean {
+    const r0 = recs[x.r.id], ch = isChain(x.L, RR, x.r.id);
+    return ch ? castleLate(Number(r0?.runs) || (Number(r0?.tries) ? 1 : 0), 1) : castleLate(Number(r0?.tries) || 0, nNow);
+  }
+  let lateTip = $state(false);
   function finish(x: NonNullable<typeof run>, RR: Room) {
     if (drive) clearInterval(drive); drive = null;
     const runs0 = Number(recs[x.r.id]?.runs) || (Number(recs[x.r.id]?.tries) ? 1 : 0), o0 = outcome(x, RR);
-    if (gate && !preview && o0.clear) gate.onwin(); // 🌀 ⚡ 에너지 화면에서 연 방 + 맞힘 = +1 (다시 맞혀도)
-    else if (!gate && gateOn && !preview && o0.clear) addEnergy(RS, base, S.now()); // ⚡ 📜 12/1 캠프 🏰 성채 입구도 같이
+    const late = !preview && o0.clear && !recs[x.r.id]?.clear && lateNow(x, RR, o0.n); // 🏰 📜 12/2 B
+    if (gate && !preview && o0.clear && !late) gate.onwin(); // 🌀 ⚡ 에너지 화면에서 연 방 + 맞힘 = +1 (다시 맞혀도)
+    else if (!gate && gateOn && !preview && o0.clear && !late) addEnergy(RS, base, S.now()); // ⚡ 📜 12/1 캠프 🏰 성채 입구도 같이
     const phAsk = o0.clear && !!x.r.photo && !x.r.chain && phOn(x.P, x.r) && !recs[x.r.id]?.clear; // 📷 답을 맞힘 → 처치는 사진 통과 뒤
     let ans: CastleRec['ans'];
     if (phAsk) { const pr = plainRecord(x.L, RR, x.r.id, uid), at = pr.tries.find((t) => t.total > 0 && t.correct === t.total)?.attempt ?? 0; ans = { items: phItemsOf(itemsFor(x.L, RR, x.r.id, uid, at)) }; }
-    const o = phAsk ? { ...o0, clear: false } : o0, s = save(x, o.clear, o.n, ans);
+    const o = phAsk ? { ...o0, clear: false } : o0, s = save(x, o.clear, o.n, ans, late);
     if (phAsk) { sfx('game-ok', 0.8); res = { clear: false, r: x.r, first: false, bossNew: false, got: [], photo: 'ask' }; run = null; if (preview) shot = { P: x.P, r: x.r, items: ans!.items, chain: false }; return; } // 정식 기록(tries 만) = 이미 해 본 방 → 첫 판 무결 보너스 아님
     sfx(o.clear ? 'game-ok' : 'game-no', 0.8);
     // 💎 · EXP = 정식 그대로 (처음 처치만 · 하루 한도 100 안 · 🏆 업적은 밖 · 미리 보기 = 없음)
-    const rw = castleReward({ first: s.first, boss: !!x.r.boss, firstCastle: s.firstCastle, flawless: o.flawless && runs0 === 0, sealed: s.first && !!x.r.boss }), got: string[] = [];
+    const rw = late ? { gems: [], xp: 0 } : castleReward({ first: s.first, boss: !!x.r.boss, firstCastle: s.firstCastle, flawless: o.flawless && runs0 === 0, sealed: s.first && !!x.r.boss }), got: string[] = [];
     if (me && !preview && (rw.gems.length || rw.xp)) {
       const day = kstDay(S.now());
       let capped = false;
@@ -205,7 +212,7 @@
       if (rw.xp) { me.xp += rw.xp; got.unshift(`+${rw.xp} EXP`); }
       persist();
     }
-    res = { clear: o.clear, r: x.r, ...s, got, ...(o.clear && x.r.photo && phOn(x.P, x.r) && !recs[x.r.id]?.ph ? { photo: 'bonus' as const } : {}) }; run = null;
+    res = { clear: o.clear, r: x.r, ...s, got, late, ...(o.clear && x.r.photo && phOn(x.P, x.r) && !recs[x.r.id]?.ph ? { photo: 'bonus' as const } : {}) }; run = null;
     if (s.bossNew) { toast = '👑 보스 방이 열렸어요!'; sfx('castle-open', 0.8); setTimeout(() => (toast = ''), 3000); }
   }
   /** ‹ 그만하기 = 낸 답이 있으면 💧 한 번으로 셈 (정식: 판마다 기록) */
@@ -231,6 +238,7 @@
   <div class="drun" data-castle-run data-room={run.r.id}>
     <button type="button" class="quit" aria-label="그만하기" onclick={quit}>‹</button>
     {#if preview}<p class="pv" role="status">👁 미리 보기 · 기록 없음</p>{/if}
+    {#if lateTip}<p class="latetip" role="status" data-k="castle-late-tip">{CASTLE_LATE_TXT.tip}</p>{/if}<!-- 🏰 📜 12/2 B -->
     <Student S={run.S} L={run.L} code={run.code} {uid} {num} nick={me?.nick ?? ''} {cls} board extWr={run.r.chain && canShot(run.P, run.r) ? { label: '✍ 서술형', sub: `📷 · 📜 1${photoHero ? '' : ' · 🎁'}`, on: shotNow } : null} />
     {#if !run.r.chain && canShot(run.P, run.r)}<button type="button" class="wrc" data-k="castle-wr" onclick={shotNow}>✍ 서술형 · 📷 <small>{run.r.chain ? '통과 = 남은 단계 처치' : '통과 = 처치'} · 📜 1{photoHero ? '' : ' · 🎁 🧑‍🎓'}</small></button>{/if}
   </div>
@@ -250,6 +258,7 @@
         <b>{res.r.title}</b>
         <p>{res.photo === 'rw' ? '✔ 처치 · 📷 서술형 통과 — 숫자 바꾼 판으로 혼자 한 번 더 쓰면 📜 +1' : res.photo === 'ask' ? '✔ 답을 맞혔어요! 이제 풀이를 손으로 써서 📷 찍으면 처치돼요' : res.photo === 'pend' ? '⏳ 선생님이 풀이를 확인하면 처치로 바뀌어요' : res.clear ? (preview ? '미리 보기 · 기록하지 않았어요' : res.photo === 'pass' ? '📷 서술형 통과!' : res.first ? '처음 처치했어요!' : '다시 처치했어요') : '벌은 없어요 · 다음엔 새 숫자로 다시 도전해요'}</p>
         {#if res.photo === 'bonus'}<p class="sub">✍ 서술형도 📷 찍으면 보너스 (💎 · 📜 · EXP)</p>{/if}
+        {#if res.late}<p class="sub late" data-k="castle-late">{CASTLE_LATE_TXT.done}</p>{/if}<!-- 🏰 📜 12/2 B -->
         {#if res.got?.length}<ul class="got" data-k="castle-got">{#each res.got as g (g)}<li>{g}</li>{/each}</ul>{:else if res.clear && !preview && !res.first && res.photo !== 'rw'}<p class="sub">다시 처치 · 보상은 처음 처치 때만</p>{/if}
         {#if P && st && !preview}<p class="sub">처치 {st.cleared} / 열린 방 {st.plain.length}{st.boss ? ` · 👑 ${st.bossOpen ? '보스 방 열림' : `${st.need}방 처치하면 보스`}` : ''}</p>{/if}
       </div>
@@ -366,4 +375,6 @@
   .got { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; align-items: center; } .got li { font: 700 15px var(--font); color: var(--gem); } .got li:first-child { color: var(--accent); }
   .wrc { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(96px + env(safe-area-inset-bottom, 0px)); z-index: 30; display: grid; justify-items: center; min-height: 48px; padding: 6px 16px; border-radius: 12px; border: 2px solid var(--scroll); background: var(--surface); color: var(--text); font: 800 16px var(--font); box-shadow: 0 3px 0 var(--press-sh); } .wrc small { font: 600 12px var(--font); color: var(--text-2); }
   .wic { font-style: normal; font-size: 15px; line-height: 1; font-family: var(--font); } /* 💎 · 📜 = 우리 아이콘 글꼴 (📜 2026-11-20) */
+  .latetip { position: fixed; left: 50%; top: 236px; transform: translateX(-50%); z-index: 40; margin: 0; padding: 6px 14px; border-radius: 999px; background: rgba(10, 8, 20, 0.86); border: 1px solid var(--accent); color: #ffe9a8; font: 700 13px var(--font); white-space: nowrap; max-width: calc(100% - 96px); overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+  .sub.late { color: var(--text-2); }
 </style>

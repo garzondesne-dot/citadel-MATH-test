@@ -4,6 +4,7 @@ import { grade } from '../engine/grade';
 import { SUBJ } from '../engine/subject';
 import { bindFor } from './combo';
 import { bossItem as packBossItem, chainItems as packChainItems, items } from '../engine/lessons';
+import { makeRng } from '../engine/rng';
 
 // 레이드 규칙 — 정식 js/raid/model.js (DS.Raid) 를 같은 동작으로 옮김 (b2 범위)
 //   모드(수업 · 테스트)로 가르지 않는다: 값은 모두 방 meta(= 다른 점 표에서 옮겨 적은 값)에서 읽는다
@@ -65,8 +66,33 @@ export function variantOf(L: LessonPack, R: Room, mid: string, uid: string, atte
   }
   return v;
 }
+/** 🏰 📜 12/2 선생님 「A」(찍기 막기): 처음 깨기 전 방 = 틀린 뒤 시도부터 고르기 · 모두 고르기 보기 「자리」만 섞음 (문제 · 숫자 · 보기 글 그대로 · 틀린 보기 빼지 않음)
+ *  시도 번호 = 이 방에서 앞서 한 시도(meta.try0) + 이번 판 시도 · 첫 시도 = 학습지 순서 · 「ㄱ. · ① ·」 처럼 자리 이름이 붙은 보기 · 두 칸 고르기 = 섞지 않음 */
+const LABELED = /^\s*[①-⑳ㄱ-ㅎ㉠-㉭](\s|[.)])/;
+export const castleTry0 = (R: Room) => Number((R.meta as { try0?: number }).try0) || 0;
+export function mixChoices(q: Question, key: string): Question {
+  if (q.type === 'choice') {
+    if (q.choices.length < 2 || q.choices.some((c) => LABELED.test(String(c)))) return q;
+    const p = makeRng(key).shuffle(q.choices.map((_, i) => i));
+    return { ...q, choices: p.map((i) => q.choices[i]!), answerIndex: p.indexOf(q.answerIndex) };
+  }
+  if (q.type === 'multi') {
+    if (q.options.length < 2 || q.groups?.length || q.empty?.length || q.options.some((c) => LABELED.test(String(c)))) return q;
+    const p = makeRng(key).shuffle(q.options.map((_, i) => i));
+    return { ...q, options: p.map((i) => q.options[i]!), answer: q.answer.map((a) => p.indexOf(a)).sort((a, b) => a - b) };
+  }
+  return q;
+}
 export const itemsFor = (L: LessonPack, R: Room, mid: string, uid: string, attempt: number): Question[] => {
-  if (isCastle(R)) { const seed = seedOf(R, uid); return castleVers(L, R, mid, uid, attempt).map((v, i) => items(L, mid, seed, v)[i] as Question); }
+  if (isCastle(R)) {
+    const seed = seedOf(R, uid), qs = castleVers(L, R, mid, uid, attempt).map((v, i) => items(L, mid, seed, v)[i] as Question);
+    if (!castleLock0(R)) return qs;
+    // 소문항마다 「틀린 횟수」로 섞음 → 맞힌 소문항(다음 시도에 고른 번호가 그대로 넘어감)은 자리도 그대로
+    const t0 = castleTry0(R), wrong = qs.map(() => 0), mix = () => qs.map((q, i) => (t0 + wrong[i]! > 0 ? mixChoices(q, `${seed}|${mid}|${i}|mix${t0}.${wrong[i]}`) : q));
+    let cur = mix();
+    for (const t of attemptsOf(R, mid, uid)) { if (t.attempt >= attempt) break; cur.forEach((q, i) => { if (!(t.given && t.given[i] != null && grade(q, t.given[i] as Given))) wrong[i]!++; }); cur = mix(); }
+    return cur;
+  }
   return items(L, mid, seedOf(R, uid), variantOf(L, R, mid, uid, attempt) + shiftOf(R, mid));
 };
 /** 🏰 소문제마다 판 번호: 처음 = 들어온 판(shift) · 그 소문제를 틀릴 때마다 +1 (맞히면 그 판에 머묾) */
@@ -221,7 +247,7 @@ export function plainRecord(L: LessonPack, R: Room, mid: string, uid: string): R
 export const CHAIN_SLOTS = 4;
 export const PRAC_MAX = 3;
 export const isChain = (L: LessonPack, R: Room, mid: string) => NEWR(R) && !!L.monsters[mid]?.chain;
-export const chainItems = (L: LessonPack, R: Room, mid: string, uid: string, pass: number) => packChainItems(L, mid, seedOf(R, uid), castleLock0(R) ? 0 : (pass || 0) + shiftOf(R, mid)); // 📜 11/30 🏰 첫 처치 전 = 소레이드도 첫 판
+export const chainItems = (L: LessonPack, R: Room, mid: string, uid: string, pass: number) => { const qs = packChainItems(L, mid, seedOf(R, uid), castleLock0(R) ? 0 : (pass || 0) + shiftOf(R, mid)); const t0 = castleLock0(R) ? castleTry0(R) : 0; return t0 > 0 ? qs.map((q, i) => mixChoices(q, `${seedOf(R, uid)}|${mid}|c${i}|mix${t0}`)) : qs; }; // 🏰 📜 12/2 A: 소레이드 방 = 다시 들어온 판부터 보기 자리만 섞음 // 📜 11/30 🏰 첫 처치 전 = 소레이드도 첫 판
 export const chainSubs = (R: Room, mid: string, uid: string) => { const a = R.chain?.[mid]?.[uid] || {}; return keys(a).map(Number).sort((x, y) => x - y).map((k) => ({ k, ...(a[k] as ChainSub) })); };
 export const whyStages = (its: Question[]) => (its || []).map((q, i) => (q && q.why ? i : -1)).filter((i) => i >= 0);
 export const pracUsed = (R: Room, mid: string, uid: string, rec?: { pass?: number }) => Math.max(Number(R.players?.[uid]?.pr?.[mid]) || 0, (rec && rec.pass) || 0);

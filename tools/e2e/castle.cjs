@@ -64,6 +64,7 @@ const norm = (t) => String(t).replace(/\s+/g, '').replace(/^\d+[⑴⑵⑶⑷⑸�
   const findQ = (txt) => { for (const [k, v] of room.vers.entries()) for (const q of v) if (norm(txt).endsWith(norm(q.q).slice(-24))) return { q, k }; return null; };
   const curQ = async () => findQ(await s.$eval('.drun .q2', (e) => e.textContent));
   const pick = async (k) => { await s.click(`.drun .opts .opt >> nth=${k}`); await s.waitForTimeout(150); };
+  const pickText = async (tx) => { const os = await s.$$eval('.drun .opts .opt', (x) => x.map((e) => e.textContent.replace(/\s+/g, ''))); const k = os.findIndex((o) => o.includes(String(tx).replace(/\s+/g, ''))); await pick(k < 0 ? 0 : k); };
   const main = async () => { await s.waitForFunction(() => { const x = document.querySelector('.drun button.pmain'); return x && !x.disabled; }, null, { timeout: 15000 }); await s.click('.drun button.pmain'); await s.waitForTimeout(250); };
   await s.click('[data-room="q03"]'); // 🏰 방 칸 누르면 바로 도전 (11/17 #16)
   await s.waitForSelector('.drun .q2', { timeout: 10000 });
@@ -74,7 +75,8 @@ const norm = (t) => String(t).replace(/\s+/g, '').replace(/^\d+[⑴⑵⑶⑷⑸�
   await main(); // 다음 틀린 문제 (생각 시간 뒤)
   const b1 = await curQ();
   ok('③ 📜 11/30 처음 처치 전 = 틀린 소문제 다시 = 같은 숫자(판 0 · 학습지 숫자)', b1 && b1.k === 0 && b1.q.q === a1.q.q, b1 && b1.q.q);
-  await pick(Number(b1.q.a)); await s.screenshot({ path: `${SHOTS}/castle-8-retry.png` }); await main();
+
+  await pickText(String(b1.q.ch[Number(b1.q.a)])); await s.screenshot({ path: `${SHOTS}/castle-8-retry.png` }); await main(); // 📜 12/2 A: 틀린 뒤 = 보기 자리 섞임 → 글자로 고름
   await s.waitForSelector('[data-k="castle-res"]', { timeout: 15000 });
   const res = await s.$eval('[data-k="castle-res"]', (e) => ({ c: e.getAttribute('data-clear'), t: e.textContent.replace(/\s+/g, ' ') }));
   const rec = await s.evaluate(() => window.__dbGet('bonus/1-1/3/eval-1/q03'));
