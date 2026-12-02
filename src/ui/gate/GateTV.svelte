@@ -58,6 +58,7 @@
 </script>
 
 <div class="gtv" data-k="tv-gate" data-kind={kind ?? 'intro'} data-pass={t.pass} data-n={t.n} data-e={t.e}>
+  <i class="door" data-k="gate-door" aria-hidden="true" style:left="{(GATE_ART.box.x / GATE_ART.W) * 100}%" style:top="{(GATE_ART.box.y / GATE_ART.H) * 100}%" style:width="{(GATE_ART.box.w / GATE_ART.W) * 100}%" style:height="{(GATE_ART.box.h / GATE_ART.H) * 100}%"></i><!-- 🌀 12/2 쌓기 연출 = 용사 공격 과녁 · 빛 벽돌 자리 (문 칸 · 그림과 같은 비율) -->
   <div class="art"><GateArt v={{ n: fr.total, placed: fr.placed, full: fr.full, e: t.e, open }} {light} label="{GATE_TXT.name} · 뼈대 {fr.pass} / {fr.target} · 에너지 {t.e}" /></div>
   {#if kind === 'door' && opened && vidSrc && !vidEnd}<!-- 🐞 11/30 선생님 「영상이 프레임에 갇혀」 = 재생하는 동안 TV 창 전체를 덮음(위 · 아래 막대 · 입장 수 · 용사 안 보임) · 장면 칸 밖(body)으로 옮겨 붙임 -->
     <div class="vfull" data-k="tv-gate-vfull" use:toBody>
@@ -82,6 +83,7 @@
 <style>
   .gtv { position: absolute; inset: 0; overflow: hidden; background: #07060c; color: #fff; }
   .art { position: absolute; inset: 0; }
+  .door { position: absolute; z-index: 2; pointer-events: none; }
   .art :global(canvas) { width: 100%; height: 100%; object-fit: cover; }
   .vfull { position: fixed; inset: 0; z-index: 9000; background: #000; display: grid; place-items: center; }
   .vid { width: 100vw; height: 100vh; object-fit: contain; background: #000; display: block; } /* 16:9 가운데 · 남는 곳 검정 */

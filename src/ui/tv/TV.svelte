@@ -4,6 +4,7 @@
   import { petFromTag } from '../../model/pets';
   import { bandText, examDateOf } from '../../school/examEvent';
   import GateTV from '../gate/GateTV.svelte';
+  import GateShots from '../gate/GateShots.svelte';
   import { doorPending, gateForce, gateLock, isGatePack, openDoor } from '../../school/gate';
   import { clearDoorVideo, doorVideo, pickDoorVideo } from '../gate/localVideo';
   import NameTag from '../cos/NameTag.svelte';
@@ -106,6 +107,7 @@
   // 🧙 선생님 용사 (이 기기 · 학생 폰 「내 용사」와 같은 창)
   const pupils = $derived.by(() => { const nm = (R?.meta as { names?: Record<string, string> } | undefined)?.names || {}; const film = (R?.meta as { film?: boolean } | undefined)?.film === true; if (!live) return []; const bots = Object.entries(R?.players || {}).filter(([u]) => isBotU(u, R)).map(([u, p]) => ({ cls: live.cls, num: Number((p as { num?: number }).num) || 101, name: `🤖${(p as { nick?: string }).nick ?? ''}`, uid: u })); return [...roster(live.cls, S).map((p) => { const n = nm[p.uid] ?? p.name; return { ...p, name: film ? maskName(n) : n }; }), ...bots]; }); // 🤖 가상 학생도 셈 (🐞 11/26 체험판 「참여 20 / 0」 · 리모컨과 같게) // 🎥 #150 촬영 모드 = 가린 이름 // 📜 2026-11-16 전체 이름 = 방 meta/names (교사가 열 때 적음)
   const ids = $derived(R ? activeIds(R, now) : []);
+  let gpaneEl = $state<HTMLElement | null>(null);
   const inSet = $derived(new Set(ids));
   const absent = $derived(R?.absent || {});
   const expected = $derived(pupils.filter((p) => !absent[p.uid]));
@@ -410,7 +412,8 @@
       <div class="tchr"><HeroSprite id={meLookId(M.me)} scale={tchK} aura={M.me.enh} pose="idle" /><div class="tside"><em class="bub">{R?.state.bubble || `${L.no}차시 던전에 온 걸 환영하네!`}</em><span>🧙 선생님</span></div></div>
     </div>
   {:else if view === 'gate' && step && R && live}
-    <div class="gpane"><GateTV {S} {R} {step} {now} admin={tvAdm(now)} cls={live.cls} /></div><!-- 🌀 마왕성 차원문 (📜 11/28) -->
+    <div class="gpane" bind:this={gpaneEl}><GateTV {S} {R} {step} {now} admin={tvAdm(now)} cls={live.cls} /></div>
+    {#if tvAdm(now)}<GateShots {S} {R} cls={live.cls} {now} pupils={expected.map((p) => ({ uid: p.uid, num: p.num, name: maskName(p.name) }))} host={gpaneEl?.parentElement ?? null} />{/if}<!-- 🌀 12/2 ⚡ 쌓기 연출 (정답 +1 = 용사가 문으로 공격 · 10마다 합동 빔) --><!-- 🌀 마왕성 차원문 (📜 11/28) -->
     <!-- 🐞 11/29 머리 #2 · #5 「용사들 접속하면 차원문 앞에 서 있게」 = 들어온 용사가 한 명씩 걸어와 문 앞에 줄 맞춰 섬 · 이름 없음(📜 11/28 ③ TV 에 이름 안 띄움) · 많으면 겹쳐 섬 -->
     <p class="gin" data-k="tv-gate-in">📱 입장 <b>{ids.length}</b> / {expected.length}</p>
     <div class="grow" class:dense={ids.length > 14} data-k="tv-gate-heroes">{#each ids as u, k (u)}<div class="h gw" style:--d="{Math.min(k, 6) * 0.15}s" data-uid={u}><HeroSprite id={R?.players?.[u]?.hero ?? 0} scale={1.5} /></div>{/each}</div>
