@@ -91,14 +91,17 @@
   const KIT = `${import.meta.env.BASE_URL}kit/모두의던전_차시팩_만들기_꾸러미.zip`;
   let kitOk = $state<boolean | null>(null);
   $effect(() => { if (side !== 'make' || kitOk != null || !KIT_PUBLIC) return; fetch(KIT, { method: 'HEAD', cache: 'no-store' }).then((r) => (kitOk = r.ok && !/text\/html/.test(r.headers.get('content-type') || ''))).catch(() => (kitOk = false)); });
-  const STEPS: { t: string; d: string }[] = [
+  const STEPS: { t: string; d: string; more?: string[] }[] = [
     { t: '자료 한 번에 받기', d: '학습지 틀 · 학습지 도우미 · 팩 도우미 지침 · 설치 안내 · 예시 · 도감 ID (zip 1개)' },
     { t: '📝 우리 양식 학습지 만들기', d: '🤖 AI 로 · ✍ 직접 — 둘 중 하나 · 끝 = 학습지 PDF' },
-    { t: '학습지 PDF 로 팩 받기', d: 'AI 에 팩 도우미를 만들고(설치 안내) 학습지 PDF 를 줌 · 한 차시 = 몬스터 3 · 형성평가 3~4 · 45분 이하' },
-    { t: 'zip 만들기', d: '팩 1 + 학습지 PDF 1 (+ 영상) · 파일 이름은 영어 · 숫자만' },
+    { t: '학습지 PDF 로 팩 받기', d: '학습지 PDF 를 AI 팩 도우미에 주면 팩이 나와요', more: ['GPT · Gemini · Claude 에 「팩 도우미 지침」을 붙여 팩 도우미를 만들어요 (꾸러미 설치 안내 그대로)', '학습지 PDF 를 주면 팩 파일(.json)이 나와요', '한 차시 = 몬스터 3 · 형성평가 3~4 · 45분 이하'] },
+    { t: 'zip 만들기', d: '팩 1 + 학습지 PDF 1 (+ 영상)을 한 zip 으로', more: ['팩 1 + 학습지 PDF 1 (+ 영상)을 한 zip 으로 묶어요', '파일 이름은 영어 · 숫자만 (예: lesson16.json · lesson16.pdf)'] },
     { t: '📦 올리기', d: '「고칠 칸」이 나오면 「📋 AI 에 붙일 문구 복사」 → AI → 다시 올리기' },
     { t: '🧪 테스트로 처음부터 끝까지', d: '이상하면 팩을 고쳐 다시 올림 (손으로 고치지 않음)' },
   ];
+  // 🎯 12/2 「화면마다 할 일 하나」(DECISIONS 6e7dc36): 단계마다 큰 단추 하나 · 안내 = 그 단추로 펼침 · 설명 두 줄 넘으면 접기
+  let guide = $state(false), dOpen = $state(false);
+  $effect(() => { void mstep; guide = false; dOpen = false; });
   // ── ④ ❓ 문의 · 📤 나눔 ──
   let askOpen = $state(false), share = $state<LessonPack | null>(null);
   const lastErr = () => { try { return localStorage.getItem('citadel-pack-lasterr') || ''; } catch { return ''; } };
@@ -159,16 +162,18 @@
       {#if FORMS.ask}<button type="button" class="mp ask" data-k="ask-go" onclick={() => (askOpen = true)}><b>❓</b><span>막히면 문의</span></button>{/if}
     </div>
     <div class="now" data-k="step-now" data-now={mstep + 1}>
-      <p class="nt">{mstep + 1}. {STEPS[mstep]?.t}</p><small>{STEPS[mstep]?.d}</small>
-      {#if mstep === 0}{#if !KIT_PUBLIC}<em class="soon" data-k="kit-soon">📥 공개 준비 중 · 곧 받을 수 있어요</em>{:else if kitOk === false}<em class="soon" data-k="kit-soon">📥 준비 중 · 곧 받을 수 있어요</em>{:else}<a class="dl" href={KIT} download data-k="kit-dl" onclick={() => { try { if (KIT_COUNT) navigator.sendBeacon?.(KIT_COUNT); } catch { /* 세기만 실패 */ } }}>📥 꾸러미 받기 (zip)</a>{/if}{/if}
-      {#if mstep === 1}
+      <p class="nt">{mstep + 1}. {STEPS[mstep]?.t}</p><button type="button" class="dsc" class:open={dOpen} data-k="step-desc" aria-expanded={dOpen} onclick={() => (dOpen = !dOpen)}>{STEPS[mstep]?.d}</button>
+      {#if mstep === 0}{#if !KIT_PUBLIC || kitOk === false}<button type="button" class="dl big" disabled data-k="kit-soon">📥 꾸러미 받기</button><em class="soon">공개 준비 중 · 곧 받을 수 있어요</em>{:else}<a class="dl big" href={KIT} download data-k="kit-dl" onclick={() => { try { if (KIT_COUNT) navigator.sendBeacon?.(KIT_COUNT); } catch { /* 세기만 실패 */ } }}>📥 꾸러미 받기</a>{/if}{/if}
+      {#if mstep === 1 || mstep === 2 || mstep === 3}<button type="button" class="dl big" data-k="step-guide" aria-expanded={guide} onclick={() => (guide = !guide)}>{mstep === 1 ? '📝 학습지 만들기 안내' : mstep === 2 ? '📄 팩 받기 안내' : '🗜 zip 만들기 안내'} {guide ? '접기 ▴' : '펼치기 ▾'}</button>{/if}
+      {#if mstep === 1 && guide}
         <div class="seg" role="tablist"><button type="button" role="tab" class:on={wsTab === 'ai'} aria-selected={wsTab === 'ai'} data-k="ws-ai" onclick={() => (wsTab = 'ai')}>🤖 AI 로</button><button type="button" role="tab" class:on={wsTab === 'hand'} aria-selected={wsTab === 'hand'} data-k="ws-hand" onclick={() => (wsTab = 'hand')}>✍ 직접</button></div>
         {#if wsTab === 'ai'}<ol class="sub"><li><b>학습지 도우미 만들기</b> GPT · Gemini · Claude 에 「학습지 도우미 지침」 붙여 넣기 (설치 안내 그대로)</li><li><b>재료 주기</b> 교과서 쪽 · 지금 쓰는 학습지(있으면) · 차시 목표 → 우리 양식 학습지 글이 나옴</li><li><b>PDF 로 저장</b> 도우미가 준 파일을 열어 인쇄 → PDF</li></ol>
         {:else}<p class="hand">「레이드용 학습지 틀.docx」를 한글 · 워드 · 구글 문서로 열어 칸을 채우고 PDF 로 저장 · 「예시 10차시」를 옆에 띄워 보며</p>{/if}
         <div class="rule" data-k="ws-rule"><b>✔ 우리 양식 지킬 것 (AI · 직접 같음)</b><small>① 칸 제목 글자 그대로: 「전시 확인 · 생각 열기 · STEP n · 몬스터 n · 문제 n · 형성평가」(올릴 때 이 글자로 칸 그림을 자름) ② 몬스터 3 · 형성평가 3~4 ③ 문제마다 학습지에 쓸 빈칸 ④ A4 · 글자 너무 작지 않게</small></div>
       {/if}
-      {#if mstep === 4}<button type="button" class="dl" data-k="step-up" onclick={() => (upOpen = true)}>📦 올리기 창 열기</button>{/if}
-      {#if mstep === 5 && list.length}<button type="button" class="dl" data-k="step-test" onclick={() => ontest(list[0]!.id)}>🧪 {list[0]!.no}차시 테스트로 열기</button>{/if}
+      {#if (mstep === 2 || mstep === 3) && guide}<ol class="sub" data-k="step-more">{#each STEPS[mstep]?.more ?? [] as m (m)}<li>{m}</li>{/each}</ol>{/if}
+      {#if mstep === 4}<button type="button" class="dl big" data-k="step-up" onclick={() => (upOpen = true)}>📦 올리기 창 열기</button>{/if}
+      {#if mstep === 5}{#if list.length}<button type="button" class="dl big" data-k="step-test" onclick={() => ontest(list[0]!.id)}>🧪 {list[0]!.no}차시 테스트로 해 보기</button>{:else}<button type="button" class="dl big" disabled data-k="step-test">🧪 테스트로 해 보기</button><em class="soon">5단계에서 팩을 올리면 눌러져요</em>{/if}{/if}
       {#if done[mstep]}<button type="button" class="mark on" data-k="step-undo" onclick={() => setDone(mstep, false)}>✔ 했어요 · 되돌리기</button>{/if}
     </div>
     <p class="note">✔ 는 이 기기에 기억 · 막히면 {FORMS.ask ? '❓ 문의' : '만든 선생님께 문의(곧 열림)'}</p>
@@ -275,7 +280,7 @@
   .empty { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: var(--r); background: var(--surface); } .empty small { color: var(--text-2); }
   .lc { display: grid; gap: 4px; min-height: 56px; padding: 8px 12px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface); color: var(--text); text-align: left; font-family: var(--font); box-shadow: 0 3px 0 var(--press-sh); }
   .lc.more { display: flex; align-items: center; min-height: 44px; color: var(--text-2); font-weight: 700; font-size: 14px; } /* 접힌 「n개 더」 = 한 줄 높이 (#26 ⑤) */
-  .lc .t { display: flex; gap: 6px; align-items: center; } .lc .t b { font-size: 15px; flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-clamp: 2; word-break: keep-all; overflow-wrap: anywhere; } /* 🐞 #62-2 두 줄까지 */ .lc .t em { font-style: normal; font-size: 12.5px; color: var(--text-3); }
+  .lc .t { display: flex; gap: 6px; align-items: center; } .lc .t b { font-size: 15px; flex: 1; min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; line-clamp: 2; word-break: keep-all; overflow-wrap: anywhere; } /* 🐞 #62-2 두 줄까지 */ .lc .t em { font-style: normal; font-size: 12.5px; color: var(--text-3); }
   .tags { display: flex; gap: 4px; flex-wrap: wrap; } .tag { font-size: 12px; font-weight: 800; border-radius: 99px; padding: 1px 8px; background: var(--surface-2); color: var(--text-2); } .tag.full { background: #2a2340; color: #e9d5ff; } .tag.basic { background: #13321f; color: #9ff0c6; } .tag.warn { background: #3a1d1f; color: #ffb4b6; }
   .ask, .fold { display: flex; gap: 8px; align-items: center; min-height: 48px; padding: 0 12px; border-radius: var(--r); border: 1px dashed var(--line); background: none; color: var(--text); font: 700 14px var(--font); text-align: left; } .ask span, .fold span { margin-left: auto; color: var(--text-3); } .fold { border-style: solid; color: var(--text-2); }
   a.item { text-decoration: none; }
@@ -311,7 +316,7 @@
   .mp span { display: none; } .mp.ok { background: #13321f; color: #9ff0c6; border-color: #13321f; } .mp.now { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
   .mp.ask { display: none; }
   .now { display: grid; gap: 8px; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
-  .now .nt { margin: 0; font-size: 16px; font-weight: 900; } .now > small { color: var(--text-2); font-size: 13px; }
+  .now .nt { margin: 0; font-size: 16px; font-weight: 900; }
   .mkfoot { display: grid; grid-template-columns: auto 1fr; gap: 8px; } .mkfoot .btn2 { white-space: nowrap; padding: 0 14px; }
   /* 🖥 PC (≥ 900) = 왼쪽 단계 목록 + ❓ 문의 · 오른쪽 지금 단계 */
   @media (min-width: 900px) {
@@ -321,4 +326,7 @@
     .mk .note { grid-column: 1 / -1; }
   }
   .bin { display: flex; flex-direction: column; gap: 8px; } .brow { display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: var(--r-sm); background: var(--surface-2); } .brow > span { flex: 1; min-width: 0; display: flex; flex-direction: column; } .brow small { color: var(--text-3); font-size: 13px; } .brow .yes { min-height: 44px; padding: 0 12px; border-radius: var(--r-sm); border: 0; background: var(--accent); color: var(--on-accent); font: 700 14px var(--font); }
+  .dl.big { justify-self: stretch; justify-content: center; min-height: 52px; font-size: 16px; box-shadow: 0 3px 0 var(--accent-sh, rgba(0,0,0,.35)); }
+  .dl.big:disabled { opacity: 0.45; box-shadow: none; }
+  .dsc { all: unset; cursor: pointer; color: var(--text-2); font-size: 13px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; } .dsc.open { display: block; }
 </style>

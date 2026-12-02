@@ -25,6 +25,10 @@ const SHOTS = process.argv[2] || '.', B = process.argv[3] || 'http://localhost:4
   ok('③ 갈래 바꿔도 위 제목 · 아래 탭 막대 자리 그대로', JSON.stringify(await box('.tbar')) === JSON.stringify(title0) && JSON.stringify(await box('.tabs')) === JSON.stringify(tabs0));
   await p.click('[data-k="step-done-1"]'); await p.waitForTimeout(150);
   ok('③ ✔ 했어요 = 다음 단계로 · 지도 1 ✔', /^2\./.test(await txt('[data-k="step-now"] .nt')) && (await p.$('.map [data-step="1"].ok')) && /1\/6/.test(await txt('[data-k="build-n"]')));
+  { const big = []; for (let i = 1; i <= 6; i++) { await p.click(`.map [data-step="${i}"]`); await p.waitForTimeout(120); big.push(await p.$$eval('[data-k="step-now"] .dl.big', (x) => x.length)); }
+    ok('🎯 단계마다 큰 단추 하나 (12/2)', big.every((n) => n === 1), big.join());
+    await p.click('.map [data-step="3"]'); const g0 = !!(await p.$('[data-k="step-more"]')); await p.click('[data-k="step-guide"]'); ok('🎯 3단계 안내 = 단추로 펼침', !g0 && !!(await p.$('[data-k="step-more"]')));
+    await p.click('.map [data-step="2"]'); }
   await p.click('[data-k="step-prev"]'); ok('③ ◀ = 앞 단계', /^1\./.test(await txt('[data-k="step-now"] .nt')));
   await p.click('.map [data-step="5"]'); await p.click('[data-k="step-up"]'); await p.waitForTimeout(300);
   ok('③ 5단계 = 갈래 안에서 올리기 창', !!(await p.$('[data-k="packtext"], [data-k="packfile"]')) && !!(await p.$('[data-k="side-make"].on')));
