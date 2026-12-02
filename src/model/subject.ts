@@ -99,5 +99,5 @@ export interface TrialCfg {
   /** 방 설정: fresh1 = 첫 판 숫자 = 한 번 더 판 1 · sent = 🎯 복습으로 넘긴 것으로 둘 몬스터 · bossItems = 형성평가 문항 수 */
   room: Record<string, { fresh1?: boolean; sent?: string[]; bossItems?: number }>;
 }
-/** 🌀 세트 문항 한 줄 · lid/cid = 내 기록을 찾을 게임 차시 · 개념 단계 · unit = 게임 차시가 없는 범위 이름 */
-export interface AbcItem { concept: string; lid?: string; cid?: string; unit?: string; hint: { A: string; B: string; C: string } }
+/** 🌀 세트 문항 한 줄 · no = 차시 번호 · lid = 내 기록을 찾을 차시(앱 · 서버 팩) · cid = 개념 단계(없으면 그 차시 몬스터 전부) · unit = 게임 차시가 없는 범위 이름 */
+export interface AbcItem { concept: string; no?: number; lid?: string; cid?: string; unit?: string; hint: { A: string; B: string; C: string } }

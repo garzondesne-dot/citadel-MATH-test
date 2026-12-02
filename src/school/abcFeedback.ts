@@ -21,17 +21,17 @@ export const ABC_FB = {
 export type AbcMine = 'fixed' | 'trip' | 'none' | 'ok';
 export interface AbcFb { n: number; concept: string; where: string; hint: string; mine: AbcMine; mineText: string }
 
-/** 개념 단계 뒤 ~ 다음 개념 앞 몬스터 칸 */
-export function midsOf(L: LessonPack, cid: string): string[] {
-  const out: string[] = []; let on = false;
-  for (const s of L.steps) { if (s.kind === 'concept') on = s.id === cid; else if (on && s.kind === 'monster') out.push(s.id); }
+/** 개념 단계 뒤 ~ 다음 개념 앞 몬스터 칸 (서버 팩 차시 = 올라와 있을 때만 · 없으면 기록 없음) */
+export function midsOf(L: LessonPack, cid?: string): string[] {
+  const out: string[] = []; let on = !cid; // cid 없음 = 그 차시 몬스터 전부
+  for (const s of L.steps) { if (s.kind === 'concept') { if (cid) on = s.id === cid; } else if (on && s.kind === 'monster') out.push(s.id); }
   return out;
 }
 
 /** 내 기록 한 줄: 넘어졌다 고침(수업 「f」 또는 넘어진 칸을 오답노트에서 복습) > 넘어짐 > 맞힘 > 없음 */
 export function mineOf(packs: readonly LessonPack[], it: AbcItem, recs: Record<string, Rec | undefined>, bon: Record<string, unknown>): AbcMine {
   const L = it.lid ? packs.find((x) => x.id === it.lid) : undefined;
-  if (!L || !it.cid) return 'none';
+  if (!L) return 'none';
   const rec = recOfLesson(packs, recs, L.id), rv = ((bon.review as Record<string, Record<string, unknown>> | undefined) || {})[L.id] || {};
   const ms = midsOf(L, it.cid).map((mid) => { const m = classMark((rec?.mons || {})[mid]); return m === 'trip' && rv[mid] ? 'fixed' : m; });
   return ms.includes('fixed') ? 'fixed' : ms.includes('trip') ? 'trip' : ms.includes('ok') ? 'ok' : 'none';
@@ -43,7 +43,7 @@ export function abcFeedback(packs: readonly LessonPack[], set: AbcSet | 'R', wro
   return wrong.map((n): AbcFb | null => {
     const it = ABC_ITEMS[n - 1];
     if (!it) return { n, concept: '', where: '', hint: '', mine: 'none', mineText: '' }; // 문항표 없는 과목 팩 = 번호만 (예전 그대로)
-    const L = it.lid ? packs.find((x) => x.id === it.lid) : undefined, mine = mineOf(packs, it, recs, bon);
-    return { n, concept: it.concept, where: L ? `${L.no}차시` : (it.unit ?? ''), hint: it.hint[s], mine, mineText: ABC_FB[mine] };
+    const mine = mineOf(packs, it, recs, bon);
+    return { n, concept: it.concept, where: it.no ? `${it.no}차시` : (it.unit ?? ''), hint: it.hint[s], mine, mineText: ABC_FB[mine] };
   }).filter((x): x is AbcFb => !!x);
 }
