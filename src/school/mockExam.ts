@@ -52,11 +52,11 @@ export function gradeMock(qs: readonly MockQ[], given: readonly Given[]): { ok: 
   qs.forEach((m, i) => { if (!ok[i]) wrongBy[m.slot.lid] = (wrongBy[m.slot.lid] || 0) + 1; });
   return { ok, n: ok.filter(Boolean).length, wrongBy };
 }
-export type MockRec = { best?: number; tries?: number; at?: number; wrong?: Record<string, number> };
+export type MockRec = { best?: number; tries?: number; at?: number; wrong?: Record<string, number>; /** 🎯 12/2 마지막 판 「꼭 볼 3가지」 (캠프 오늘의 한 걸음 ④) */ top?: { lid: string; c: string }[] };
 /** 기록 합치기 (나만 보기) · 차시별 틀린 수 = 쌓임 (교사 약점 보기) */
-export function mergeMock(prev: MockRec | null | undefined, n: number, wrongBy: Record<string, number>, at: number): MockRec {
+export function mergeMock(prev: MockRec | null | undefined, n: number, wrongBy: Record<string, number>, at: number, top?: { lid: string; c: string }[]): MockRec {
   const w: Record<string, number> = { ...(prev?.wrong || {}) };
   for (const [k, v] of Object.entries(wrongBy)) w[k.replace(/[.#$/[\]]/g, '_')] = (w[k.replace(/[.#$/[\]]/g, '_')] || 0) + v;
-  return { best: Math.max(Number(prev?.best) || 0, n), tries: (Number(prev?.tries) || 0) + 1, at, wrong: w };
+  return { best: Math.max(Number(prev?.best) || 0, n), tries: (Number(prev?.tries) || 0) + 1, at, wrong: w, ...(top ? { top } : prev?.top ? { top: prev.top } : {}) };
 }
 export const mockPath = (base: string) => `${base}/mock`;

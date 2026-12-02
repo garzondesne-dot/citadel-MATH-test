@@ -25,8 +25,8 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
     await p.fill('[data-k="sv-say"]', '틀린 문제를 다시 풀게 됐어요');
   };
   const s = await student('1-3', 3);
-  log('① 학생 캠프:', (await s.$('.title')) ? '✗ 로그인 안 됨' : '○', '| 📝 단추(열기 전):', !!(await s.$('[data-k="sv-open"]')));
-  if (await s.$('[data-k="sv-open"]')) errs.push('열기 전에 단추');
+  log('① 학생 캠프:', (await s.$('.title')) ? '✗ 로그인 안 됨' : '○', '| 📝 단추(열기 전):', !!(await s.$('[data-go="survey"]')));
+  if (await s.$('[data-go="survey"]')) errs.push('열기 전에 단추');
   const g0 = Number(await rest('gem/1-3/3/total')) || 0, x0 = Number(await rest('xp/1-3/3/total')) || 0;
   // 교사 = 소식 → 보내기 → 차시 7 · 1-3 열기
   const t = await (await b.newContext({ viewport: { width: 390, height: 844 } })).newPage(); t.on('pageerror', (e) => errs.push(String(e))); t.on('dialog', (d) => d.accept());
@@ -38,9 +38,9 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
   await t.click('[data-sv-cls="1-6"] button'); await t.waitForTimeout(500);
   await t.screenshot({ path: `${SHOTS}/survey-teacher.png` });
   // 학생 = 📝 단추 → 창
-  await s.waitForSelector('[data-k="sv-open"]', { timeout: 8000 }).catch(() => {});
-  const btn = await s.$eval('[data-k="sv-open"]', (x) => x.textContent).catch(() => ''); log('③ 학생 📝 단추:', btn.replace(/\s+/g, ' ').trim() || '✗ 없음'); if (!btn.includes('7차시')) errs.push('단추');
-  await s.click('[data-k="sv-open"]'); await s.waitForSelector('[data-k="survey"]');
+  await s.waitForSelector('[data-go="survey"]', { timeout: 8000 }).catch(() => {});
+  const btn = await s.$eval('[data-go="survey"]', (x) => x.textContent).catch(() => ''); log('③ 학생 📝 단추:', btn.replace(/\s+/g, ' ').trim() || '✗ 없음'); if (!btn.includes('설문하기')) errs.push('단추');
+  await s.click('[data-go="survey"]'); await s.waitForSelector('[data-k="survey"]');
   await s.click('[data-sv="0-0-3"]').catch(() => {}); await s.waitForTimeout(200);
   const lockedOn = await s.$eval('[data-sv="0-0-3"]', (x) => x.classList.contains('on')); log('④ ☑ 전 A 누름 → 고름', lockedOn ? '✗ 됨' : '막힘 ○'); if (lockedOn) errs.push('잠김');
   await s.screenshot({ path: `${SHOTS}/survey-sheet-lock.png` });
@@ -55,11 +55,11 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
   if (ks.length !== 1 || Object.keys(a).some((k) => /^(n|num|name|at|uid|cls)$/.test(k)) || a.no !== 7) errs.push('surveyA 꼴');
   const done = await rest('surveyDone/1-3/3'), g1 = Number(await rest('gem/1-3/3/total')) || 0, x1 = Number(await rest('xp/1-3/3/total')) || 0, gl = await rest('gem/1-3/3/log/survey'), xl = await rest('xp/1-3/3/log/survey');
   log('⑦ 응답 표시', done, '| 💎', g0, '→', g1, gl && gl.g, '| EXP', x0, '→', x1, xl && xl.xp); if (done !== true || g1 - g0 !== 10 || x1 - x0 !== 5 || !gl || !xl) errs.push('보상');
-  const gone = !(await s.$('[data-k="sv-open"]')); await s.reload(); await s.waitForTimeout(3500); const gone2 = !(await s.$('[data-k="sv-open"]'));
+  const gone = !(await s.$('[data-go="survey"]')); await s.reload(); await s.waitForTimeout(3500); const gone2 = !(await s.$('[data-go="survey"]'));
   log('⑧ 단추 사라짐', gone, '· 새로 고침 뒤', gone2); if (!gone || !gone2) errs.push('단추 남음');
   // 🧪 베타 반 1-6 학생
-  const bs = await student('1-6', 2); await bs.waitForSelector('[data-k="sv-open"]', { timeout: 8000 }).catch(() => {});
-  if (await bs.$('[data-k="sv-open"]')) { await bs.click('[data-k="sv-open"]'); await bs.check('[data-k="sv-ack"] input'); await fill(bs); await bs.click('.sheet button:has-text("보내기")'); await bs.waitForTimeout(2000); }
+  const bs = await student('1-6', 2); await bs.waitForSelector('[data-go="survey"]', { timeout: 8000 }).catch(() => {});
+  if (await bs.$('[data-go="survey"]')) { await bs.click('[data-go="survey"]'); await bs.check('[data-k="sv-ack"] input'); await fill(bs); await bs.click('.sheet button:has-text("보내기")'); await bs.waitForTimeout(2000); }
   const bA = Object.keys((await rest('surveyA/1-6')) || {}).length, bD = await rest('surveyDone/1-6/2'), bG = await rest('gem/1-6/2/log/survey');
   log('⑨ 🧪 베타 반 → surveyA', bA, '건 · 응답 표시', bD, '· 💎', bG && bG.g); if (bA !== 0 || bD !== true || !bG) errs.push('베타 반');
   // 교사 대시보드 「설문」 · 소식 응답 수

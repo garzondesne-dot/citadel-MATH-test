@@ -24,8 +24,7 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
     await p.waitForTimeout(200); await p.click('.title .act .pmain'); await p.waitForTimeout(3500);
     const hero = await p.$('.fh .pmain, [data-k="first-hero"] .pmain'); if (hero) { await hero.click().catch(() => {}); await p.waitForTimeout(800); }
     await p.waitForSelector('.camp'); await p.waitForTimeout(1500);
-    await p.click('[data-k="bands"]'); await p.waitForTimeout(300); await p.click('[data-k="exam-band"]'); await p.waitForTimeout(300);
-    await p.click('[data-k="exam-go-mock"]'); await p.waitForTimeout(500);
+    if (!(await p.$('[data-go="mock"]'))) { await p.click('[data-k="step-more"]'); await p.waitForTimeout(300); } await p.click('[data-go="mock"]'); await p.waitForTimeout(500); // 📜 12/2 🎯 오늘의 한 걸음 카드 = 모의전 바로
     const main = () => p.locator('[data-k="mock-exam"] button').last();
     for (let t = 0; t < 12; t++) { // 기록 있는 차시(5 · 8)가 섞인 판이 나올 때까지
       await main().click(); await p.waitForTimeout(400); await main().click(); await p.waitForTimeout(300); await main().click(); await p.waitForTimeout(1500);

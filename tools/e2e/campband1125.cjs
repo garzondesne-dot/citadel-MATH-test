@@ -20,10 +20,8 @@ const hit = (a, b) => !!(a && b && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && 
       ok(`${w} ${who} · 띠 한 줄(높이 ≤ 32)`, !!B0.one && !B0.ex && !B0.sh && B0.one[3] - B0.one[1] <= 32, JSON.stringify(B0.one));
       await p.screenshot({ path: `${SHOTS}/band-${TAG}-${w}-${who}.png` });
       await p.click('[data-k="bands"]').catch(() => {}); await p.waitForTimeout(400);
-      ok(`${w} ${who} · 누르면 펼침(기말 · 빛나는 순위 두 줄)`, !!(await p.$('[data-k="bands-open"] [data-k="exam-band"]')) && !!(await p.$('[data-k="bands-open"] [data-k="shine-band"]')));
+      ok(`${w} ${who} · 누르면 펼침(빛나는 순위 · 📜 12/2 기말 D-day = 🎯 오늘의 한 걸음 카드로 옮김)`, !(await p.$('[data-k="exam-band"]')) && !!(await p.$('[data-k="bands-open"] [data-k="shine-band"]')));
       await p.screenshot({ path: `${SHOTS}/band-${TAG}-${w}-${who}-open.png` });
-      await p.click('[data-k="bands-open"] [data-k="exam-band"]').catch(() => {}); await p.waitForTimeout(500);
-      ok(`${w} ${who} · 펼친 기말 줄 → 기말 창`, !!(await p.$('.sheet')));
     } else await p.screenshot({ path: `${SHOTS}/band-${TAG}-${w}-${who}.png` });
     ok(`${w} ${who} · 가로 넘침 0`, await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     await p.context().close();

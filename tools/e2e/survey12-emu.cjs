@@ -24,9 +24,9 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
   const st = await rest('survey/1-3'); ok('열기 → survey/1-3 no 100', st && st.open === true && st.no === 100, JSON.stringify(st));
   const row = await t.$eval('[data-sv-cls="1-3"]', (x) => x.textContent).catch(() => ''); ok('소식 줄 「열림 · 12월 마무리」 · 0/2명 (11/17 응답 수 아님)', row.includes('12월 마무리') && row.includes('0/2'), row.replace(/\s+/g, ' ').trim());
   await t.screenshot({ path: `${SHOTS}/sv12-teacher.png` });
-  await p.waitForSelector('[data-k="sv-open"]', { timeout: 8000 }).catch(() => {});
-  const btn = await p.$eval('[data-k="sv-open"]', (x) => x.textContent).catch(() => ''); ok('학생 📝 단추 「12월 마무리」 (11/17 했어도)', btn.includes('12월 마무리'), btn.replace(/\s+/g, ' ').trim());
-  await p.click('[data-k="sv-open"]'); await p.waitForSelector('[data-k="survey12"]');
+  await p.waitForSelector('[data-go="survey"]', { timeout: 8000 }).catch(() => {});
+  const btn = await p.$eval('[data-k="step"]', (x) => x.textContent).catch(() => ''); ok('학생 📝 단추 「12월 마무리」 (11/17 했어도)', btn.includes('한 학기를 돌아봐'), btn.replace(/\s+/g, ' ').trim());
+  await p.click('[data-go="survey"]'); await p.waitForSelector('[data-k="survey12"]');
   const intro = await p.$eval('[data-k="survey12"] .anon', (x) => x.textContent); ok('첫 안내 글', intro.includes('성적과 상관없고, 안 해도 불이익 없어요. 선생님은 누가 무엇을 답했는지 볼 수 없어요.'));
   const nq = await p.$$eval('[data-k="survey12"] [data-q]', (x) => x.length); ok('문항 25 (📜 12/1 25번 모두 고르기) · A 제목 「요즘」', nq === 25 && /요즘\(중간고사 이후 던전 수업\)/.test(await p.$eval('[data-k="survey12"]', (x) => x.textContent)), String(nq));
   await p.screenshot({ path: `${SHOTS}/sv12-sheet-top.png` });
@@ -45,7 +45,7 @@ const SHOTS = process.argv[2] || '.', B = 'http://localhost:4173/', E = 'emu=127
   const xl = await rest('xp/1-3/3/log/survey12'), gl = await rest('gem/1-3/3/log/survey12');
   ok('EXP log survey12 +5 · 💎 +10', xl?.xp === 5 && gl?.g === 10, JSON.stringify({ xl, gl }));
   ok('11/17 응답 표시는 그대로', (await rest('surveyDone/1-3/3')) === true);
-  const gone = !(await p.$('[data-k="sv-open"]')); await p.reload(); await p.waitForTimeout(3500); const gone2 = !(await p.$('[data-k="sv-open"]'));
+  const gone = !(await p.$('[data-go="survey"]')); await p.reload(); await p.waitForTimeout(3500); const gone2 = !(await p.$('[data-go="survey"]'));
   ok('단추 사라짐 · 새로 고침 뒤에도', gone && gone2);
   await t.click('.tabs button:has-text("학생")').catch(() => {}); await t.waitForTimeout(300); await t.click('.tabs button:has-text("소식")'); await t.waitForTimeout(400); await t.click('.seg button:has-text("보내기")').catch(() => {}); await t.waitForTimeout(800); const row2 = await t.$eval('[data-sv-cls="1-3"]', (x) => x.textContent).catch(() => ''); ok('보낸 뒤 소식 줄 1/2명', row2.includes('1/2'), row2.replace(/\s+/g, ' ').trim());
   console.log(errs.length ? `❌ ${errs.length}\n${errs.join('\n')}` : '✅ 모두 통과'); await b.close(); process.exit(errs.length ? 1 : 0);

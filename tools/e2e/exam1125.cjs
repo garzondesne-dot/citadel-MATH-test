@@ -18,11 +18,10 @@ const SHOTS = process.argv[2] || '.', B = process.argv[3] || 'http://localhost:4
   await p.screenshot({ path: `${SHOTS}/ex-cut2.png` });
   await p.click('[data-k="exam-cutin"]'); await p.waitForTimeout(400);
   ok('톡 = 건너뛰기', !(await p.$('[data-k="exam-cutin"]')));
-  const band = (await p.textContent('[data-k="exam-band"]').catch(() => '')) || '';
+  const band = (await p.textContent('[data-k="step"]').catch(() => '')) + ((await p.$('[data-k="step-more"]')) ? (await p.click('[data-k="step-more"]'), await p.textContent('[data-k="step-list"]').catch(() => '')) : ''); // 📜 12/2 D-day = 🎯 오늘의 한 걸음 카드 글
   ok('② 캠프 띠 = D-15 · 붉은 하늘', /D-15/.test(band) && !!(await p.$('[data-k="exam-sky"]')), band);
   await p.screenshot({ path: `${SHOTS}/ex-camp.png` });
-  await p.click('[data-k="exam-band"]'); await p.waitForTimeout(500);
-  ok('띠 누름 = 성채 · 허수아비 · 컷인 다시 보기', !!(await p.$('[data-k="exam-go-castle"]')) && !!(await p.$('[data-k="exam-go-scare"]')) && !!(await p.$('[data-k="exam-recut"]')));
+  ok('기말 띠 따로 안 뜸 (카드 안으로)', !(await p.$('[data-k="exam-band"]')));
   await p.screenshot({ path: `${SHOTS}/ex-sheet.png` });
   await p.reload(); await p.waitForTimeout(1200);
   ok('다시 들어오면 컷인 안 뜸', !(await p.$('[data-k="exam-cutin"]')));

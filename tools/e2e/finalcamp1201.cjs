@@ -21,7 +21,7 @@ const DOC = { intro: '시험용 안내', at: 1, items: [
     await p.click('.pw >> nth=0'); for (const k of '12341234') await p.click(`.pad button:text-is("${k}")`);
     await p.waitForTimeout(200); await p.click('.title .act .pmain'); await p.waitForTimeout(3500);
     const hero = await p.$('[data-k="first-hero"], .fh'); if (hero) { const go = await p.$('.fh .pmain, [data-k="first-hero"] .pmain'); if (go) await go.click().catch(() => {}); await p.waitForTimeout(800); }
-    await p.waitForSelector('[data-k="sv-open"]', { timeout: 10000 }).catch(() => {});
+    await p.waitForSelector('[data-go="survey"]', { timeout: 10000 }).catch(() => {});
     return p;
   }
   async function fill12(p) {
@@ -32,8 +32,8 @@ const DOC = { intro: '시험용 안내', at: 1, items: [
   }
   // ② 안 낸 학생 (3번)
   const p = await login(3);
-  ok('① 캠프 = 12월 설문 단추 하나만 (마지막 설문 단추 없음)', !!(await p.$('[data-k="sv-open"]')) && !(await p.$('[data-k="fv-open"]')) && !(await p.$('[data-k="fv-band"]')));
-  await p.click('[data-k="sv-open"]'); await p.waitForSelector('[data-k="survey12"]'); await p.waitForSelector('[data-k="sv12-x"]', { timeout: 8000 }).catch(() => {});
+  ok('① 캠프 = 12월 설문 단추 하나만 (마지막 설문 단추 없음)', !!(await p.$('[data-go="survey"]')) && !(await p.$('[data-k="fv-open"]')) && !(await p.$('[data-k="fv-band"]')));
+  await p.click('[data-go="survey"]'); await p.waitForSelector('[data-k="survey12"]'); await p.waitForSelector('[data-k="sv12-x"]', { timeout: 8000 }).catch(() => {});
   const xq = await p.$$eval('[data-k="sv12-x"] [data-q]', (x) => x.map((e) => `${e.getAttribute('data-q')}:${e.querySelector('p')?.textContent?.replace(/\s+/g, ' ').trim()}`));
   ok('② 26 ~ 30 = 서버 마지막 설문 2 · 4 · 5 · 9 · 10번 글 · 「F. 한 학기 돌아보기」', xq.length === 5 && /^26:26\. 시험 2/.test(xq[0]) && /^29:29\. 시험 9/.test(xq[3]) && /^30:30\. 시험 10/.test(xq[4]) && /F\. 한 학기 돌아보기/.test(await p.textContent('[data-k="survey12"]')), xq.join(' | '));
   await fill12(p);
@@ -46,11 +46,11 @@ const DOC = { intro: '시험용 안내', at: 1, items: [
   await p.click('.sheet button:has-text("보내기")'); await p.waitForTimeout(2500);
   const A = (await rest('surveyA/1-3')) || {}, F = (await rest('surveyF/1-3')) || {}, f1 = Object.values(F)[0] || {};
   ok('② surveyA 1건(12월 v4) + surveyF 1건 = 원래 번호 자리만 {1:5,3:4,4:3,8:0,9:글} + surveyFDone', Object.keys(A).length === 1 && Object.values(A)[0].v === 4 && Object.keys(F).length === 1 && JSON.stringify([1, 3, 4, 8, 9].map((i) => (f1.a || {})[i])) === JSON.stringify([5, 4, 3, 0, '시험 한 문장']) && [0, 2, 5, 6, 7, 10].every((i) => (f1.a || {})[i] == null) && (await rest('surveyFDone/1-3/3')) === true, JSON.stringify(f1));
-  ok('② 보낸 뒤 단추 사라짐', !(await p.$('[data-k="sv-open"]')));
+  ok('② 보낸 뒤 단추 사라짐', !(await p.$('[data-go="survey"]')));
   // ③ 이미 마지막 설문을 낸 학생 (4번) = 26 ~ 30 건너뜀
   await rest('surveyFDone/1-3/4', 'PUT', true);
   const q = await login(4);
-  await q.click('[data-k="sv-open"]'); await q.waitForSelector('[data-k="survey12"]'); await q.waitForTimeout(2500);
+  await q.click('[data-go="survey"]'); await q.waitForSelector('[data-k="survey12"]'); await q.waitForTimeout(2500);
   ok('③ 이미 마지막 설문 낸 학생 = 26 ~ 30 안 보임 · 25문항', !(await q.$('[data-k="sv12-x"]')) && (await q.$$eval('[data-k="survey12"] [data-q]', (x) => x.length)) === 25);
   await fill12(q); await q.click('.sheet button:has-text("보내기")'); await q.waitForTimeout(2500);
   ok('③ 12월 몫만 저장 (surveyA 2건 · surveyF 그대로 1건)', Object.keys((await rest('surveyA/1-3')) || {}).length === 2 && Object.keys((await rest('surveyF/1-3')) || {}).length === 1);

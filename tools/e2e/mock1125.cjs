@@ -11,9 +11,8 @@ const SHOTS = process.argv[2] || '.', B = process.argv[3] || 'http://localhost:4
   await ctx.addInitScript(() => { const T = Date.parse('2026-11-25T03:00:00Z'), D0 = Date, off = T - D0.now(); class FD extends D0 { constructor(...a) { super(...(a.length ? a : [D0.now() + off])); } static now() { return D0.now() + off; } } globalThis.Date = FD; });
   const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push('캠프 ' + e));
   await p.goto(B + '?role=camp&room=MX'); await p.evaluate(() => { localStorage.clear(); localStorage.setItem('citadel-exam-cut|me|2026-12-10', '1'); }); await p.reload(); await p.waitForTimeout(1500);
-  await p.click('[data-k="bands"]'); await p.waitForTimeout(300); await p.click('[data-k="exam-band"]'); await p.waitForTimeout(300);
-  ok('① 띠 시트에 📄 무지의 마왕 모의전', !!(await p.$('[data-k="exam-go-mock"]')));
-  await p.click('[data-k="exam-go-mock"]'); await p.waitForTimeout(500);
+  if (!(await p.$('[data-go="mock"]'))) { await p.click('[data-k="step-more"]'); await p.waitForTimeout(300); } await p.click('[data-go="mock"]'); await p.waitForTimeout(500); // 📜 12/2 🎯 오늘의 한 걸음 카드 = 모의전 바로
+  ok('① 🎯 오늘의 한 걸음 [모의전 도전] → 모의전 시작 화면', !!(await p.$('[data-k="mock-exam"]')));
   const notice = (await p.textContent('[data-k="mx-notice"]').catch(() => '')) || '', head = (await p.textContent('[data-k="mx-bank"]').catch(() => '')) || '';
   ok('시작 화면 안내 고정 문구 · 은행 줄', /선생님이 고른 문제도, 기말고사 힌트도 전혀 없어요/.test(notice) && /문제 은행 \d+문항 중 무작위 10문항/.test(head), head);
   ok('「기출」 「실제 시험」 낱말 없음', !/기출|실제 시험/.test((await p.textContent('[data-k="mock-exam"]')) || ''));

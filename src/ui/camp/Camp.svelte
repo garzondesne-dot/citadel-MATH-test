@@ -49,6 +49,8 @@
   import { GATE_PATH, GATE_TXT, doorDone, gateOpened } from '../../school/gate';
   import GateReplay from './GateReplay.svelte';
   import { SCHOOL_BUILD } from '../../channel';
+  import { mockLocalGet, stepsOf, type MockTop, type Step } from '../../school/campStep';
+  import { mockPath } from '../../school/mockExam';
   import { EXAM_TXT, bandText, cutSeen, examDateOf, inPeriod, markCut, skyColor, skyLevel } from '../../school/examEvent';
   import NameTag from '../cos/NameTag.svelte';
   import CosAura from '../cos/CosAura.svelte';
@@ -244,8 +246,6 @@
   function fvPaid() { fvSent = true; sheet = null; giftToast = '📝 고마워요! 마지막 설문이 전달됐어요'; setTimeout(() => (giftToast = ''), 3200); }
   // 📝 설문이 열려 있으면 캠프 들어올 때 한 번 안내 띠 (📜 2026-11-16 선생님 b19 「하단에 크게 있긴 한데 못 찾았음」) · 설문(차시)마다 이 폰에서 한 번 · 6초 뒤 접힘
   const SVK = 'citadel-v1-svband';
-  let svBand = $state(false);
-  $effect(() => { const n = svNo && !svSent ? svNo : fvOn ? 'final' : 0; if (!n) return; untrack(() => { let seen = ''; try { seen = localStorage.getItem(SVK) || ''; } catch { /* 무시 */ } const k = `${svWho?.cls}|${n}`; if (seen === k) return; try { localStorage.setItem(SVK, k); } catch { /* 무시 */ } svBand = true; setTimeout(() => (svBand = false), 6000); }); });
   let pwCur = $state(''), pwNew = $state(''), pwNew2 = $state(''), pwMsg = $state(''), pwBusy = $state(false);
   async function pwGo() { if (!pupil || pwBusy) return; if (pwNew !== pwNew2) { pwMsg = '새 비밀번호 두 번이 달라요'; return; } pwBusy = true; const e = await changePw(S, pupil.cls, pupil.num, pwCur, pwNew); pwBusy = false; if (e) { pwMsg = e; return; } sheet = 'set'; giftToast = '🔑 비밀번호를 바꿨어요 · 다음부터 새 4자리'; setTimeout(() => (giftToast = ''), 2500); }
   function svPaid(g: number, x: number) { svSent = true; if (g || x) { me.wallet.gem += g; me.xp += x; M.save(); } giftToast = `📝 고마워요! 설문이 전달됐어요${g || x ? ` (+${x} EXP · 💎+${g})` : ''}`; setTimeout(() => (giftToast = ''), 3200); }
@@ -288,6 +288,13 @@
     const b = meBound(), RS = b?.S ?? S, base = b ? bonusBase(b.cls, b.num) : bonusBase(castleWho.cls, castleWho.num || castleWho.uid);
     const up = progressOf(S, castleWho.cls, (castleWho.cls && castleWho.num ? S.get<Record<string, unknown>>(`records/${castleWho.cls}/${castleWho.num}`) : null) || {}, fromMe0);
     return visibleCastles().reduce((a, P) => { const recs = withLegacy(P.id, RS.get<Record<string, CastleRec>>(`${base}/${P.id}`) || {}); return a + castleState(P, up, recs, false, manualOf(S, P.id, castleWho.cls)).open.filter((r) => !recs[r.id]?.clear).length; }, 0);
+  };
+  /** 🎯 오늘의 한 걸음 ⑥ = 안 깬 열린 성채 방이 있는 첫 층 */
+  const castleFirst = (): { pack: string; floor: number } | null => {
+    const b = meBound(), RS = b?.S ?? S, base = b ? bonusBase(b.cls, b.num) : bonusBase(castleWho.cls, castleWho.num || castleWho.uid);
+    const up = progressOf(S, castleWho.cls, (castleWho.cls && castleWho.num ? S.get<Record<string, unknown>>(`records/${castleWho.cls}/${castleWho.num}`) : null) || {}, fromMe0);
+    for (const P of visibleCastles()) { const recs = withLegacy(P.id, RS.get<Record<string, CastleRec>>(`${base}/${P.id}`) || {}); if (castleState(P, up, recs, false, manualOf(S, P.id, castleWho.cls)).open.some((r) => !recs[r.id]?.clear)) return { pack: P.id, floor: P.floor }; }
+    return null;
   };
   const reviewNow = () => {
     const b = meBound(); if (!b || !pupil) return { left: 0, gem: 0 };
@@ -350,6 +357,26 @@
     if (chalN > 0) t.tentdeco = { n: String(chalN) }; // ⛺ #73 받을 도전과제
     return t;
   });
+  // 🎯 오늘의 한 걸음 (📜 12/2 선생님 「캠프 들어가면 해야 할 일이 쏟아져」 · 머리 🔨 · school/campStep.ts): 맞는 것 하나 = 카드 · 나머지 = 「다른 할 일 n개 ▾」 · 체험판 = 없음
+  //   설문 · 모의전 · D-day 띠 = 이 카드 안으로 (따로 안 띄움) · 끝내고 캠프로 오면 다음 카드 (sheet · 모의전 · 성채가 닫히면 다시 셈)
+  const mockWho = untrack(() => (pupil && !fromMe0 ? `${pupil.cls}-${pupil.num}` : 'me'));
+  const steps = $derived.by<Step[]>(() => {
+    void todoVer; void sheet; void castleGo; void mockGo; void svSent;
+    if (trial) return [];
+    const b = meBound(), bon = (b ? b.S.get<Record<string, unknown>>(bonusBase(b.cls, b.num)) : null) || {};
+    const mk = realStu && pupil ? (S.get<MockTop>(mockPath(bonusBase(pupil.cls, pupil.num))) ?? null) : mockLocalGet(mockWho);
+    return stepsOf({ school: SCHOOL_BUILD, open: open && !trial, survey: svNo && !svSent ? { twelve: is12(svNo) } : null, band: mockOn ? exBand : '', mock: mk, bon, note: feat('scarecrow') ? reviewNow().left : 0, castle: feat('citadel') ? castleFirst() : null });
+  });
+  let stepMore = $state(false);
+  function stepGo(st: Step) {
+    sfx('click', 0.5); stepMore = false;
+    if (st.k === 'raid') tap('gate');
+    else if (st.k === 'survey') sheet = 'survey';
+    else if (st.k === 'mock') mockGo = true;
+    else if (st.k === 'focus') { reviewFocus = st.lid ?? ''; sheet = 'review'; }
+    else if (st.k === 'castle') castleGo = st.pack ?? '';
+    else tap('scare');
+  }
   // 🏷 #72 이름표 보이기: 할 일 있는 물건만 · 처음 3번 들어올 때 = 모두 · 교사 「나」 = 늘 · 누르면 0.8초 · (체험판 = 학생과 같게)
   const VK = untrack(() => `citadel-campvis-${pupil ? `${pupil.cls}-${pupil.num}` : trial ? 'trial' : 'me'}`);
   const visN = untrack(() => { try { const n = (Number(localStorage.getItem(VK)) || 0) + 1; localStorage.setItem(VK, String(n)); return n; } catch { return 1; } });
@@ -494,7 +521,6 @@
   const shine = $derived.by(() => { void sheet; void chVer; if (trial || SCHOOL_BUILD || !shineOn(Date.now(), !!me.test)) return null; try { const b = meBound(); return shineBand(b ? titleData(b.S, b.cls, b.num) : {}, Date.now()); } catch { return null; } });
   let shineSay = $state(false), shineT = 0;
   let bandsOpen = $state(false); // 🐞 11/25 위 띠 한 줄 알약 · 누르면 펼침
-  const exShort = $derived(exBand.replace('무지의 마왕까지 ', '').replace('무지의 마왕 · 내일이다', '내일')); // 📄 D-15
   const shShort = $derived(shine ? ([...shine.text][0] ?? '') : ''); // 접힌 알약 = 아이콘만 (성채 x 150~ 를 비키려고 왼쪽 136px 안) · 글은 펼치면
   const shineTap = () => { sfx('click', 0.5); shineSay = !shineSay; clearTimeout(shineT); if (shineSay) shineT = window.setTimeout(() => (shineSay = false), 5000) as unknown as number; };
   const e7Ready = $derived.by(() => { void chVer; try { return reviewPlaysOf(chalCtx()) >= 100; } catch { return false; } });
@@ -650,22 +676,19 @@
     {#if teach}<div class="tchips" role="group" aria-label="반" data-k="t-cls">{#each ['', ...T_CLASSES] as c (c)}<button type="button" class:on={tCls === c} aria-pressed={tCls === c} onclick={() => (tCls = c)}>{c || '전체'}</button>{/each}</div>{/if}
     {#if exOn}<i class="exsky" style:background="linear-gradient(180deg, {skyColor(exSky)}, transparent 55%)" data-lv={exSky.toFixed(2)} style:mix-blend-mode={EXAM_TXT.sky.blend} aria-hidden="true" data-k="exam-sky"></i>{/if}<!-- ⚔ 기말 대비 (📜 11/25) -->
     <!-- 🐞 11/25 「너무 배너가 많아서 성채 가려」: 📄 기말 D-day · 🙋 빛나는 순위 = 반 탭 아래 작은 알약 한 줄 · 누르면 두 줄 펼침 -->
-    {#if (exOn || shine) && !sheet}<div class="bands" class:tt={teach}>
-      <button type="button" class="bpill" data-k="bands" aria-expanded={bandsOpen} onclick={() => { sfx('click', 0.5); bandsOpen = !bandsOpen; }}>{#if exOn}<b class="bx">{exShort}</b>{/if}{#if exOn && shine}<i class="bdot" aria-hidden="true">·</i>{/if}{#if shine}<b class="bs">{shShort}</b>{/if}<i class="bcar" aria-hidden="true">{bandsOpen ? '▴' : '▾'}</i></button>
+    {#if shine && !sheet}<div class="bands" class:tt={teach}>
+      <button type="button" class="bpill" data-k="bands" aria-expanded={bandsOpen} onclick={() => { sfx('click', 0.5); bandsOpen = !bandsOpen; }}>{#if shine}<b class="bs">{shShort}</b>{/if}<i class="bcar" aria-hidden="true">{bandsOpen ? '▴' : '▾'}</i></button>
       {#if bandsOpen}<div class="bopen" data-k="bands-open">
-        {#if exOn}<button type="button" class="exband" data-k="exam-band" onclick={() => { sfx('click', 0.5); bandsOpen = false; sheet = 'exam'; }}>{exBand} ›</button>{/if}
         {#if shine}<div class="shine" data-k="shine" data-step={shine.step}><button type="button" class="shineb" data-k="shine-band" aria-expanded={shineSay} onclick={shineTap}>{shine.text}</button>{#if shineSay}<p class="shinesay" data-k="shine-say">{shine.say}</p>{/if}</div>{/if}
       </div>{/if}
     </div>{/if}
-    {#if svBand && svNo && !svSent}<button type="button" class="svband" data-k="sv-band" onclick={() => { svBand = false; sheet = 'survey'; }}>📝 설문이 있어요 · {svLabel(svNo)} · 눌러서 답하기 ›</button>{:else if svBand && fvOn}<button type="button" class="svband" data-k="fv-band" onclick={() => { svBand = false; sheet = 'final'; }}>📝 마지막 설문이 있어요 · 눌러서 답하기 ›</button>{/if}
     {#if mailToast}<p class="gtoast mail" role="status">{mailToast}</p>{:else if giftToast}<p class="gtoast" role="status">{giftToast}</p>{/if}
   </div>
   </div>
 
   <section class="info">
     {#if replayOn}<button type="button" class="svbtn" data-k="gate-replay" onclick={() => { sfx('click', 0.5); replay = true; }}><span>🎬</span><b>차원문 영상 <small>· 2분</small></b><em>다시 보기</em></button>{/if}
-    {#if fvOn}<button type="button" class="svbtn" data-k="fv-open" onclick={() => (sheet = 'final')}><span>📝</span><b>마지막 설문 <small>· 3분 · 이름 없이</small></b><em>한 학기 고마워요</em></button>{/if}
-    {#if svNo && !svSent}<button type="button" class="svbtn" data-k="sv-open" onclick={() => (sheet = 'survey')}><span>📝</span><b>수업 설문 <small>· {svLabel(svNo)} · {is12(svNo) ? '5분' : '3분'} · 이름 없이</small></b><em>+{REWARD.xp} EXP · 💎+{REWARD.gem}</em></button>{/if}
+    {#if steps[0]}{@const st = steps[0]}<div class="step" data-k="step" data-step={st.k}><b class="stt">{st.title}</b><button type="button" class="stgo" data-k="step-go" data-go={st.k} onclick={() => stepGo(st)}>{st.btn} ›</button>{#if steps.length > 1}<button type="button" class="stmore" data-k="step-more" aria-expanded={stepMore} onclick={() => { sfx('click', 0.4); stepMore = !stepMore; }}>다른 할 일 {steps.length - 1}개 {stepMore ? '▴' : '▾'}</button>{#if stepMore}<ul class="stlist" data-k="step-list">{#each steps.slice(1) as o (o.k)}<li><button type="button" data-step={o.k} data-go={o.k} onclick={() => stepGo(o)}><span>{o.title}</span><em>{o.btn} ›</em></button></li>{/each}</ul>{/if}{/if}</div>{/if}<!-- 🎯 오늘의 한 걸음 (📜 12/2) -->
     {#if feat('hero')}<button type="button" class="card hero-card" class:awk-shine={awkFx(lk)} style:background={cardBgOf(myCos) || null} data-k="hero-card" onclick={heroTap} aria-label="내 용사 보기">
       <span class="pic"><HeroSprite id={lk} scale={HS} aura={me.enh} play />{#if me.enh}<b class="enh">+{me.enh}</b>{/if}{#if myPet}<span class="cardpet"><PetSprite pet={myPet} size={34} /></span>{/if}</span>
       <span class="who">
@@ -1037,17 +1060,15 @@
   .bands.tt { top: calc(var(--bar-top) + 40px); }
   .bpill { display: inline-flex; align-items: center; gap: 6px; height: 28px; max-width: 136px; padding: 0 10px 0 12px; border-radius: 999px; border: 1px solid rgba(255, 255, 255, 0.28); background: rgba(10, 9, 14, 0.55); color: #fff; font: 700 14px var(--font); white-space: nowrap; overflow: hidden; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
   .bpill:active { transform: translateY(1px); }
-  .bpill b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; } .bpill .bx { color: #ff9e9e; flex: none; } .bpill .bs { color: #ffe29a; min-width: 0; }
+  .bpill b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; } .bpill .bs { color: #ffe29a; min-width: 0; }
   .bpill i { font-style: normal; opacity: 0.7; flex: none; } .bpill .bcar { font-size: 12px; }
   .bopen { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; animation: svin2 0.16s ease-out; } @keyframes svin2 { from { opacity: 0; transform: translateY(-6px); } }
   .shine { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; max-width: 100%; }
   .shineb { min-height: 32px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #ffe29a; background: linear-gradient(90deg, #7a5a12, #c99a2e, #7a5a12); color: #fff8e0; font: 800 14px var(--font); box-shadow: 0 3px 0 #3d2a05; white-space: nowrap; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
   .shineb:active { transform: translateY(2px); box-shadow: none; }
   .shinesay { margin: 0; white-space: nowrap; max-width: calc(100vw - 32px); overflow: hidden; text-overflow: ellipsis; padding: 6px 12px; border-radius: 10px; background: rgba(20, 16, 6, 0.88); color: #ffe9b0; font: 600 14px var(--font); text-align: center; }
-  .exband { min-height: 36px; padding: 0 16px; border-radius: 999px; border: 2px solid #ff8a8a; background: linear-gradient(90deg, #7a0d12, #c8232a, #7a0d12); color: #fff; font: 800 15px var(--font); box-shadow: 0 3px 0 #3a0003, 0 0 14px rgba(255, 60, 60, 0.6); white-space: nowrap; animation: exb 2.4s ease-in-out infinite; } /* ⚔ 기말 D-day 띠 */
   @keyframes exb { 0%, 100% { box-shadow: 0 3px 0 #3a0003, 0 0 8px rgba(255, 60, 60, 0.45); } 50% { box-shadow: 0 3px 0 #3a0003, 0 0 20px rgba(255, 60, 60, 0.9); } }
   .exsky { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-  .svband { position: absolute; left: 50%; top: 104px; transform: translateX(-50%); z-index: 30; min-height: 48px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-accent); font: 800 16px var(--font); box-shadow: 0 3px 0 var(--accent-sh); white-space: nowrap; animation: svin 0.2s ease-out; } @keyframes svin { from { transform: translate(-50%, -8px); opacity: 0; } }
   .pwl { display: flex; flex-direction: column; gap: 4px; font: 600 14px var(--font); color: var(--text-2); margin-bottom: 10px; } .pwi { min-height: 48px; border-radius: var(--r); border: 2px solid var(--line); background: var(--surface-2); color: var(--text); font: 800 22px var(--font); letter-spacing: 0.4em; text-align: center; } .pwm { color: var(--bad); font-weight: 700; }
   .svbtn { display: flex; align-items: center; gap: var(--s3); min-height: var(--tap); padding: var(--s2) var(--s3); border-radius: var(--r); border: 2px solid var(--accent); background: var(--surface); color: var(--text); font: inherit; text-align: left; box-shadow: 0 3px 0 var(--press-sh); }
   .svbtn:active { transform: translateY(2px); box-shadow: none; }
@@ -1128,4 +1149,14 @@
   @media (prefers-reduced-motion: reduce) { .prop.pk :global(.img), .glow { animation: none !important; } .cfx { display: none; } }
   .trophy { position: relative; } .tdot { position: absolute; top: 2px; right: 2px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; background: var(--bad); color: #fff; font: 800 11px var(--font); display: grid; place-items: center; } /* 🏆 #68 */
   .warl { padding: 4px 16px 0; }
+  /* 🎯 오늘의 한 걸음 (📜 12/2) = 캠프에서 가장 큰 단추 하나 · 나머지 접기 */
+  .step { display: flex; flex-direction: column; gap: var(--s2); padding: var(--s3); border-radius: var(--r); background: var(--surface); border: 2px solid var(--accent); }
+  .stt { color: var(--text); font: 800 16px var(--font); line-height: 1.35; word-break: keep-all; overflow-wrap: anywhere; }
+  .stgo { min-height: 56px; border: 0; border-radius: var(--r); background: var(--accent); color: var(--on-accent); font: 800 18px var(--font); box-shadow: 0 3px 0 var(--accent-sh); }
+  .stgo:active { transform: translateY(2px); box-shadow: none; }
+  .stmore { align-self: center; min-height: 40px; padding: 0 var(--s3); border: 0; background: none; color: var(--text-2); font: 600 14px var(--font); }
+  .stlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s2); }
+  .stlist button { width: 100%; min-height: 48px; display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s3); border-radius: var(--r-sm); border: 1px solid var(--line, rgba(255,255,255,.12)); background: var(--surface-2); color: var(--text); font: 600 14px var(--font); text-align: left; }
+  .stlist span { flex: 1; min-width: 0; word-break: keep-all; overflow-wrap: anywhere; }
+  .stlist em { flex: none; font-style: normal; color: var(--accent); font-weight: 800; }
 </style>

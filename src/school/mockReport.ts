@@ -14,7 +14,7 @@ export interface Link { lid: string; no: number; cid: string; concept: string; r
 export type Mark = 'trip' | 'ok' | 'none';
 export interface Line { k: 'class' | 'note' | 'dummy' | 'castle'; text: string; mark: Mark }
 export interface Card { i: number; link: Link; lines: Line[]; tripped: boolean; none: boolean; say: string; go: { dummy: boolean; castle: { pack: string; title: string } | null } }
-export interface Report { top: { concept: string; no: number; why: string }[]; cards: Card[] }
+export interface Report { top: { lid: string; concept: string; no: number; why: string }[]; cards: Card[] }
 
 const strip = (t: string) => t.replace(/^(개념\s*\d+|➕\s*개념 플러스)\s*·\s*/, '').trim();
 const kst = (t: number) => { const d = new Date(t + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()}`; };
@@ -87,7 +87,7 @@ export function cardOf(packs: readonly LessonPack[], castles: readonly CastlePac
 export function reportOf(packs: readonly LessonPack[], castles: readonly CastlePack[], qs: readonly MockQ[], ok: readonly boolean[], me: Mine): Report {
   const cards = qs.map((m, i) => (ok[i] ? null : cardOf(packs, castles, m, i, me))).filter((c): c is Card => !!c);
   const seen = new Set<string>(), top: Report['top'] = [];
-  const pick = (c: Card, why: string) => { const k = `${c.link.lid}|${c.link.cid}`; if (seen.has(k) || top.length >= 3) return; seen.add(k); top.push({ concept: c.link.concept, no: c.link.no, why }); };
+  const pick = (c: Card, why: string) => { const k = `${c.link.lid}|${c.link.cid}`; if (seen.has(k) || top.length >= 3) return; seen.add(k); top.push({ lid: c.link.lid, concept: c.link.concept, no: c.link.no, why }); };
   for (const c of cards) if (c.tripped) pick(c, '전에도 넘어졌던 개념');
   for (const c of cards) if (c.none) pick(c, '아직 기록이 없는 개념');
   for (const c of cards) pick(c, '이번에 헷갈린 개념');

@@ -15,6 +15,7 @@
   import { reportOf, type Report } from '../../school/mockReport';
   import { visibleCastles } from '../../school/castles.svelte';
   import { castleState, manualOf, progressOf, type CastlePack, type CastleRoom } from '../../school/castle';
+  import { mockLocalGet, mockLocalSet } from '../../school/campStep';
   // 📄 모의 시험지 마왕전 (📜 2026-11-25 · 머리 🔨): 시작 화면(안내 고정 문구) → 시험지(흰 종이 · 번호 · 25:00 · 문항 사이 자유 이동 · 맨 끝 제출)
   //   → 한꺼번에 채점 → 마왕 체력이 맞힌 수만큼 깎임 · 10/10 = 쓰러짐 → 틀린 문항 = 정답 · 풀이 · 「그 차시 허수아비로」 → 🔥 다시 도전(새 숫자)
   //   힌트 · 근거 줄 · 기술 · 정찰 · 몬스터 공격 없음 · 기록 = 나만(base 가 있을 때 · bonus/…/mock) · 💎 = 허수아비 복습과 같은 값
@@ -22,7 +23,8 @@
   const T = EXAM_TXT.mock, bank = untrack(() => bankOf(packs, reach)), byId = untrack(() => new Map(packs.map((L) => [L.id, L])));
   let phase = $state<'intro' | 'paper' | 'result'>('intro'), qs = $state<MockQ[]>([]), given = $state<Given[]>([]), t0 = $state(0), now = $state(Date.now()), ask = $state(false);
   let res = $state<{ ok: boolean[]; n: number; gem: number } | null>(null), hp = $state(1);
-  let rec = $state<MockRec | null>(untrack(() => (base ? S.get<MockRec>(mockPath(base)) : null)));
+  const localWho = untrack(() => (cls && num ? `${cls}-${num}` : 'me')); // 🧪 · 시험 계정 = 이 기기 기록 (캠프 카드용)
+  let rec = $state<MockRec | null>(untrack(() => (base ? S.get<MockRec>(mockPath(base)) : (mockLocalGet(localWho) as MockRec | null))));
   const tick = setInterval(() => (now = Date.now()), 500); onDestroy(() => clearInterval(tick));
   const left = $derived(Math.max(0, MOCK_MS - (now - t0))), over = $derived(phase === 'paper' && now - t0 >= MOCK_MS);
   const mmss = (ms: number) => `${String(Math.floor(ms / 60e3)).padStart(2, '0')}:${String(Math.floor((ms % 60e3) / 1e3)).padStart(2, '0')}`;
@@ -33,8 +35,9 @@
     const g = gradeMock(qs, given), at = Date.now();
     let gem = 0;
     if (base && g.n > 0) { const day = kstDay(at), log = S.get<Record<string, unknown>>(`${base.replace(/^bonus\//, 'gem/')}/log`) || {}, done = Object.keys(log).filter((k) => k.startsWith(`mock_${day}_`)).length; if (done < MOCK_GEM.dayMax) { gem = earnDaily(me.wallet, MOCK_GEM.per, day, GEM.dayCap); if (gem) { S.set(`${base.replace(/^bonus\//, 'gem/')}/log/mock_${day}_${done}`, { g: gem, at, why: '📄 모의 시험지' }); save(); } } }
-    if (base) { const r = mergeMock(rec, g.n, g.wrongBy, at); S.set(mockPath(base), r); rec = r; } else rec = mergeMock(rec, g.n, g.wrongBy, at);
-    res = { ok: g.ok, n: g.n, gem }; rep = weak(g.ok); phase = 'result'; scrollTo?.({ top: 0 });
+    rep = weak(g.ok); const top = rep.top.map((t) => ({ lid: t.lid, c: t.concept })); // 🎯 12/2 꼭 볼 3가지 = 캠프 「오늘의 한 걸음」 ④
+    if (base) { const r = mergeMock(rec, g.n, g.wrongBy, at, top); S.set(mockPath(base), r); rec = r; } else { rec = mergeMock(rec, g.n, g.wrongBy, at, top); mockLocalSet(localWho, { tries: rec.tries, at, top }); }
+    res = { ok: g.ok, n: g.n, gem }; phase = 'result'; scrollTo?.({ top: 0 });
     hp = 1; setTimeout(() => { hp = 1 - g.n / qs.length; sfx(g.n === qs.length ? 'finish' : 'smash', 0.6); }, 500);
   }
   if (TEST_ADDR) (globalThis as { __mock?: unknown }).__mock = { fill: (n = MOCK_N) => { given = qs.map((m, i) => (i < n ? answerOf(m.q) : null)); return given.filter((g) => g != null).length; } }; // 🧪 시험 주소만: 앞 n 문항 정답 채우기 → 채운 수(과목 고유 꼴 = 답을 못 만들어 빔)
