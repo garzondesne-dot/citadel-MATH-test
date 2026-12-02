@@ -677,7 +677,7 @@
     {#if teach}<div class="tchips" role="group" aria-label="반" data-k="t-cls">{#each ['', ...T_CLASSES] as c (c)}<button type="button" class:on={tCls === c} aria-pressed={tCls === c} onclick={() => (tCls = c)}>{c || '전체'}</button>{/each}</div>{/if}
     {#if exOn}<i class="exsky" style:background="linear-gradient(180deg, {skyColor(exSky)}, transparent 55%)" data-lv={exSky.toFixed(2)} style:mix-blend-mode={EXAM_TXT.sky.blend} aria-hidden="true" data-k="exam-sky"></i>{/if}<!-- ⚔ 기말 대비 (📜 11/25) -->
     <!-- 🐞 11/25 「너무 배너가 많아서 성채 가려」: 📄 기말 D-day · 🙋 빛나는 순위 = 반 탭 아래 작은 알약 한 줄 · 누르면 두 줄 펼침 -->
-    {#if shine && !sheet}<div class="bands" class:tt={teach}>
+    {#if shine && !sheet && !castleGo}<div class="bands" class:tt={teach}><!-- 🐞 12/2 성채 창(z 20) 위로 알약(z 28)이 떠 ‹ 뒤로를 가림 → 성채가 열려 있으면 숨김 -->
       <button type="button" class="bpill" data-k="bands" aria-expanded={bandsOpen} onclick={() => { sfx('click', 0.5); bandsOpen = !bandsOpen; }}>{#if shine}<b class="bs">{shShort}</b>{/if}<i class="bcar" aria-hidden="true">{bandsOpen ? '▴' : '▾'}</i></button>
       {#if bandsOpen}<div class="bopen" data-k="bands-open">
         {#if shine}<div class="shine" data-k="shine" data-step={shine.step}><button type="button" class="shineb" data-k="shine-band" aria-expanded={shineSay} onclick={shineTap}>{shine.text}</button>{#if shineSay}<p class="shinesay" data-k="shine-say">{shine.say}</p>{/if}</div>{/if}
