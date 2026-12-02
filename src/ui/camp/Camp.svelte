@@ -136,7 +136,7 @@
   const exWho = untrack(() => (pupil ? `${pupil.cls}-${pupil.num}` : fromMe0 ? 'teacher' : 'me'));
   let exCut = $state(untrack(() => exOn && !cutSeen(exWho, exDate)));
   const mockOn = exOn && !SCHOOL_BUILD; // 📄 모의 시험지 = 기간 중 · 학교판 · 체험판 숨김
-  let mockGo = $state(false);
+  let mockGo = $state(false), mockAway = $state(false); // 📄 12/2 약점 보고서 바로 가기 → 그 화면에서 닫으면 보고서로 돌아옴 (모의전은 숨겨 둔 채 그대로)
   // 🚪 던전 문 1차 · 📄 기말 대비 답안지 (📜 11/25 · 머리 🔨): 학생 = 선생님이 내 반을 열어 둔 동안만 · 🧪 테스트 · 교사 = 정답표가 있거나 어느 반이든 열려 있으면 · 체험판 = 숨김
   // 🌀 마왕성 차원문 (📜 11/28): 그 반이 차원문 수업을 연 뒤 = 캠프 문 이름표 「🌀 마왕성 차원문」 · 누르면 ⚡ 에너지 화면 (수업이 열려 있으면 「입장!」 그대로)
   let gateGo = $state(false), gateV = $state(0);
@@ -694,7 +694,7 @@
   </BottomAction>
 </div>
 
-{#if mockGo}<MockExam {S} packs={PACKS} reach={pupil ? doneNo(S, pupil.cls) : 99} base={realStu && pupil ? bonusBase(pupil.cls, pupil.num) : null} cls={pupil && !fromMe0 ? pupil.cls : ''} num={pupil && !fromMe0 ? pupil.num : 0} {me} save={M.save} onclose={() => (mockGo = false)} onreview={(lid) => { mockGo = false; reviewFocus = lid; sheet = 'review'; }} oncastle={(pk) => { mockGo = false; castleGo = pk; }} />{/if}<!-- 📄 모의 시험지 (📜 11/25) -->
+{#if mockGo}<div class="mxkeep" hidden={mockAway}><MockExam {S} packs={PACKS} reach={pupil ? doneNo(S, pupil.cls) : 99} base={realStu && pupil ? bonusBase(pupil.cls, pupil.num) : null} cls={pupil && !fromMe0 ? pupil.cls : ''} num={pupil && !fromMe0 ? pupil.num : 0} {me} save={M.save} onclose={() => (mockGo = false)} onreview={(lid) => { mockAway = true; reviewFocus = lid; sheet = 'review'; }} oncastle={(pk) => { mockAway = true; castleGo = pk; }} /></div>{/if}<!-- 📄 모의 시험지 (📜 11/25) -->
 {#if exCut && exDate}<ExamCutin date={exDate} ondone={() => { markCut(exWho, exDate); exCut = false; }} />{/if}<!-- ⚔ 출정 컷인 (📜 11/25) -->
 {#if awkPop !== null}<AwakenPop hero={awkPop} onclose={() => { markAwkSeen(awkPop!, S); awkPop = null; }} />{/if}
 {#if achQ.length}<AchievePop list={achQ} more={achMore} claim={achClaim} ondone={() => { achQ = []; achMore = 0; }} />{/if}<!-- 🏆 #73 -->
@@ -702,7 +702,7 @@
 {#if gateGo}<GateEnergy {S} {me} save={M.save} uid={castleWho.uid} num={castleWho.num} cls={gateCls} onclose={() => (gateGo = false)} />{/if}<!-- 🌀 마왕성 차원문 ⚡ (📜 11/28) -->
 {#if castleGo != null}
   <!-- 🏰 성채 던전 (📜 2026-11-14 · 올린 성채 팩 · 방 = 몬스터 한 마리 · 학생 레이드 화면 그대로) -->
-  {#await loadCastle() then K}<K.default {S} {me} save={M.save} all={fromMe0 || !!trial} uid={castleWho.uid} num={castleWho.num} cls={castleWho.cls} floor={castleGo} onclose={() => (castleGo = null)} />{/await}
+  {#await loadCastle() then K}<K.default {S} {me} save={M.save} all={fromMe0 || !!trial} uid={castleWho.uid} num={castleWho.num} cls={castleWho.cls} floor={castleGo} onclose={() => { castleGo = null; mockAway = false; }} />{/await}
 {:else if sheet === 'survey' && svWho && svNo && !svSent}
   {#if is12(svNo)}<SurveySheet12 {S} cls={svWho.cls} num={svWho.num} excluded={isExcluded(S, svWho.cls, svWho.num)} onpaid={svPaid} onclose={() => (sheet = null)} />{:else}<SurveySheet {S} cls={svWho.cls} num={svWho.num} no={svNo} excluded={isExcluded(S, svWho.cls, svWho.num)} onpaid={svPaid} onclose={() => (sheet = null)} />{/if}
 {:else if sheet === 'final' && svWho && fvDocNow}
@@ -805,7 +805,7 @@
   {#await loadPrep() then K}<K.default {S} {me} uid={pupil?.uid ?? 'me'} num={pupil?.num ?? 0} cls={pupil?.cls ?? ''} all={prepAll} onclose={() => (sheet = null)} />{/await}
 {:else if sheet === 'review'}
   <!-- 🎯 허수아비 = 혼자 복습 (📜 2026-11-13 밤 쪼갬 · #66 배움터 안 「복습하기」) -->
-  {#await loadDummy() then K}<K.default {S} {me} save={M.save} uid={pupil?.uid ?? 'me'} num={pupil?.num ?? 0} cls={pupil?.cls ?? ''} focus={reviewFocus} onclose={() => { sheet = null; reviewFocus = ''; }} onforge={() => (sheet = 'anvil')} />{/await}
+  {#await loadDummy() then K}<K.default {S} {me} save={M.save} uid={pupil?.uid ?? 'me'} num={pupil?.num ?? 0} cls={pupil?.cls ?? ''} focus={reviewFocus} onclose={() => { sheet = null; reviewFocus = ''; mockAway = false; }} onforge={() => (sheet = 'anvil')} />{/await}
 {:else if sheet === 'dummy' && trial}
   <!-- 👩‍🏫 #55 체험판 게시판 던전 = 봇 3 · 서버 안 닿음 · 기록 없음 -->
   <!-- 📜 #66-8 체험판도 같은 게시판 화면(탭 · 지도 · 차시 카드) · 「⚔ n차시 혼자 도전」 = 봇 3 · 기록 없음 · 팀 모집 · 기사단 없음 -->
