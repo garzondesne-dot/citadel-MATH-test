@@ -29,7 +29,7 @@
   const bugh = $derived(bughHeld(Object.keys((lvm.v.val as Record<string, unknown> | null) ?? {})));
   let toast = $state(''), memo = $state(false), gift = $state(false), amt = $state(3), why = $state(''); // 💎 주기 = 정식 그대로 1~5 · 이유 한 줄
   const say = (t: string) => { toast = t; setTimeout(() => (toast = ''), 1800); };
-  const mark = (id: string) => { const r = s.rec[id]; if (!r) return { t: '불참', c: 'no' }; if (r.noBoss) return { t: '— 수업 안 함', c: 'no' }; const ok = r.boss / r.bossN; return { t: `${ok >= 0.8 ? '✔' : ok >= 0.5 ? '△' : '✘'} ${r.boss}/${r.bossN}`, c: ok >= 0.8 ? 'ok' : ok >= 0.5 ? 'mid' : 'bad' }; };
+  const mark = (id: string) => { const r = s.rec[id]; if (!r) return s.heldIds && !s.heldIds.includes(id) ? { t: '— 수업 안 함', c: 'no' } : { t: '불참', c: 'no' }; if (r.noBoss) return { t: '✔ 참여', c: '' }; /* 🐞 12/4 반이 안 한 차시 = 「불참」 아님 · 형성평가 없는 수업(🌀 차원문 등)에 온 학생 = 「수업 안 함」 아님 */ const ok = r.boss / r.bossN; return { t: `${ok >= 0.8 ? '✔' : ok >= 0.5 ? '△' : '✘'} ${r.boss}/${r.bossN}`, c: ok >= 0.8 ? 'ok' : ok >= 0.5 ? 'mid' : 'bad' }; };
   // 차시 목록 = 과목 목록 + 이 학생 기록에 있는 차시(8 · 9차시 등) · 차시 순서
   const lessonRows = $derived([...LESSON_LIST.map((l) => ({ id: l.id, no: l.no })), ...Object.entries(s.rec).filter(([id]) => !LESSON_LIST.some((l) => l.id === id)).map(([id, r]) => ({ id, no: r.no }))].sort((a, b) => a.no - b.no));
   const cellName = (lid: string, c: string) => (c === 'boss' ? '형성평가' : (PACKS.find((p) => p.id === lid)?.steps.find((x) => x.id === c)?.title.split(' · ')[0] ?? c));
@@ -42,7 +42,7 @@
   const qc = $derived.by(() => { void lvq.v.val; return questCount(S.get<Record<string, QuestRec>>(questPath(s.cls, s.n))); });
   const phs = $derived.by(() => { void lvp?.v.val; void phVer; return S.kind === 'server' ? photoNeeds(S, s.cls, s.n) : []; });
   // 📚 차시별 개념 기록 (정식 detail() 의 DS.Result.history 자리 · 첫 시도 맞힘 / 문항 · 차시 순)
-  const hist = $derived.by(() => { const by: Record<string, { no: number; cs: { name: string; ok: number; total: number }[] }> = {}; for (const c of Object.values(s.conc)) { const no = s.rec[c.lesson]?.no ?? 0; (by[c.lesson] ||= { no, cs: [] }).cs.push({ name: c.name, ok: c.ok, total: c.total }); } return Object.values(by).sort((a, b) => a.no - b.no); });
+  const hist = $derived.by(() => { const by: Record<string, { id: string; no: number; cs: { name: string; ok: number; total: number }[] }> = {}; for (const c of Object.values(s.conc)) { const no = s.rec[c.lesson]?.no ?? 0; (by[c.lesson] ||= { id: c.lesson, no, cs: [] }).cs.push({ name: c.name, ok: c.ok, total: c.total }); } return Object.values(by).sort((a, b) => a.no - b.no); });
   async function copy(t: string) { try { await navigator.clipboard.writeText(t); say('📋 복사했어요'); } catch { say('복사가 막혔어요 · 길게 눌러 복사'); } }
 </script>
 
@@ -61,10 +61,10 @@
     <div class="recs">
       {#each lessonRows as l (l.id)}
         {@const m = mark(l.id)}
-        <span class="rc {m.c}"><small>{l.no}차시</small><b>{m.t}</b>{#if s.rec[l.id]?.star}<i>⭐</i>{/if}{#if s.rec[l.id]?.fixedBy}<i>→ ■</i>{/if}</span>
+        <span class="rc {m.c}"><small>{l.id.startsWith('gate-') ? '🌀 차원문' : `${l.no}차시`}</small><b>{m.t}</b>{#if s.rec[l.id]?.star}<i>⭐</i>{/if}{#if s.rec[l.id]?.fixedBy}<i>→ ■</i>{/if}</span>
       {/each}
     </div>
-    {#if hist.length}<p class="lab">차시별 개념 · 첫 시도</p><div class="hist" data-k="pupil-hist">{#each hist as h (h.no)}<div class="hr"><small>{h.no}차시</small><span>{#each h.cs as c (c.name)}<i class:lo={c.total && c.ok / c.total < 0.6}>{c.name} {c.ok}/{c.total}</i>{/each}</span></div>{/each}</div>{/if}
+    {#if hist.length}<p class="lab">차시별 개념 · 첫 시도</p><div class="hist" data-k="pupil-hist">{#each hist as h (h.id)}<div class="hr"><small>{h.id.startsWith('gate-') ? '🌀 차원문' : `${h.no}차시`}</small><span>{#each h.cs as c (c.name)}<i class:lo={c.total && c.ok / c.total < 0.6}>{c.name} {c.ok}/{c.total}</i>{/each}</span></div>{/each}</div>{/if}
     {#if s.extra.dummy?.length}<p class="dum" data-k="dummy-line">🎯 허수아비로 함 · {s.extra.dummy.map((d) => `${d.no}차시 ${d.cells.map((c) => cellName(d.lid, c)).join(' · ')}`).join(' / ')} <small>(반 통계에는 안 들어가요)</small></p>{/if}
     <p class="lab">방과후 · 최근 2주</p>
     <div class="cal" aria-label="방과후 접속 달력">{#each s.extra.days as d, k (k)}<i class="l{Math.min(4, d)}" title="{d}회"></i>{/each}</div>
