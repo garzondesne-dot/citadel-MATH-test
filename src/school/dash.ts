@@ -19,7 +19,7 @@ import { prepCount, prepLine } from './prepopen';
 export interface LessonRec { conc: Record<string, [number, number]>; names: Record<string, string>; boss: number; bossN: number; mis?: Record<string, [number, number]>; no: number; star?: boolean; fixedBy?: 'bonus' | null; /** 📊 이 반 수업에서 형성평가를 안 함(통계 칸 빠짐) */ noBoss?: boolean; /** 🎯 형성평가를 복습으로 보냄 · 복습에서 풂 */ bossSent?: boolean; bossReview?: number; revBoss?: number; revBossN?: number }
 export type Records = Record<number, Record<string, LessonRec>>;
 export interface Stud {
-  cls: string; n: number; name: string; rec: Record<string, LessonRec>; went: number; heldN: number;
+  cls: string; n: number; name: string; rec: Record<string, LessonRec>; went: number; heldN: number; /** 이 반이 수업한 차시 id (학생 시트 「불참」 ↔ 「수업 안 함」) */ heldIds?: string[];
   part: number | null; boss: number | null; bossRaw: [number, number]; first: number | null; firstRaw: [number, number];
   conc: Record<string, { name: string; lesson: string; ok: number; total: number }>; std: Record<string, [number, number]>; mis: Record<string, [number, number]>;
   xp: number; lv: number; left: number; tries: number; x: boolean;
@@ -56,7 +56,7 @@ export function build(cls: string, byN: Record<number, string>, records: Records
     });
     const e = extra[n] as Extra;
     const left = went.reduce((a, l) => { const r = rec[l.id] as LessonRec; return a + Math.max(0, r.bossN - r.boss); }, 0);
-    return { cls, n, name: byN[n] as string, rec, went: went.length, heldN: held.length, part: pct(went.length, held.length), boss: pct(bo, bt), bossRaw: [bo, bt], first: pct(ok, tot), firstRaw: [ok, tot], conc, std, mis, xp: xp[n] || 0, lv: level(xp[n] || 0), left, tries: e.solves, x: x(n), extra: e };
+    return { cls, n, name: byN[n] as string, rec, went: went.length, heldN: held.length, heldIds: held.map((l) => l.id), part: pct(went.length, held.length), boss: pct(bo, bt), bossRaw: [bo, bt], first: pct(ok, tot), firstRaw: [ok, tot], conc, std, mis, xp: xp[n] || 0, lv: level(xp[n] || 0), left, tries: e.solves, x: x(n), extra: e };
   });
   return { held, studs };
 }
@@ -118,7 +118,7 @@ export function realClass(S: Store, cls: string) {
     byN[p.num] = p.name; records[p.num] = {};
     for (const [lid, r] of Object.entries(recAll[p.num] || {})) {
       if (!isObj(r)) continue;
-      const no = Number(r.no) || LESSONS.find((l) => l.id === lid)?.no || PACKS.find((l) => l.id === lid)?.no || 0;
+      const no = Number(r.no) || LESSONS.find((l) => l.id === lid)?.no || PACKS.find((l) => l.id === lid)?.no || Number(/(\d+)$/.exec(lid)?.[1]) || 0; // 🐞 12/4 🌀 차원문 기록 no 0 → 학생 시트 「0차시」 (held 의 metaOf 와 같게)
       const bad = (c: string) => (SUBJ.badConc || []).some((b) => b.lid === lid && b.c === c && Number(r.at) > 0 && Number(r.at) < b.before && (dropped.add(b.why), true)); // 🧹 옛 판 계산 오류
       const f = inc[lid], noBoss = !!f && !f.cells.has(BOSS), conc = Object.fromEntries(Object.entries(isObj(r.conc) ? r.conc : {}).filter(([c]) => (!f || !f.dropConc.has(c)) && !bad(c))) as LessonRec['conc'];
       records[p.num]![lid] = { conc, names: (isObj(r.names) ? r.names : {}) as LessonRec['names'], boss: noBoss ? 0 : Number(r.boss) || 0, bossN: noBoss ? 0 : Number(r.bossN) || 0, ...(isObj(r.mis) ? { mis: r.mis as LessonRec['mis'] } : {}), no, star: !noBoss && !!r.bossN && Number(r.boss) >= Number(r.bossN), fixedBy: null, ...(noBoss ? { noBoss: true } : {}), ...(r.bossSent ? { bossSent: true } : {}), ...(r.bossReview ? { bossReview: Number(r.bossReview), revBoss: Number(r.boss) || 0, revBossN: Number(r.bossN) || 0 } : {}) }; // 🎯 형성평가 복습으로 보냄 · 복습에서 풂 (📜 2026-11-16 · 통계는 빠진 채 칸에만)
