@@ -31,6 +31,7 @@
   import { fx, heroPose } from './battle/fx.svelte';
   import AttackFx from './battle/AttackFx.svelte';
   import { attackDef, attackMs, attackOf, attackStrong, type AttackDef } from '../raid/attacks';
+  import { mhitOf } from './manifest';
   import { holyArmed, holyCan, holyOn, pracHitsAll, stone, BOSS_ID as BID, plainRecord, unlocksOf, healsGiven } from '../raid/raid';
   import { holyArm, holyUse } from '../raid/actions';
   import { guardQ } from './battle/fx.svelte';
@@ -161,7 +162,7 @@
     if (atkTrack(memo, c, `${c.kind}|${c.mid}`).strike && !symState.open) untrack(() => {
       // 🛡 홀리 방패 (정식 student.js 395): 켜 둔 +10 용사가 있으면 반 전체 안 멈춤 · 내가 켰으면 막은 기록(→ 🗿 석화 10초) + 날개 · 방패
       const hg = holyArmed(R, c.mid, now, c.per); if (hg.length) { guardStrike(hg, c.mid); return; }
-      const d = attackOf(L, step, c.k), st = attackStrong(sceneHp?.hp); strike(d, attackMs(d, c.lock, st), st);
+      const d = attackOf(L, step, c.k, mhitOf), st = attackStrong(sceneHp?.hp); strike(d, attackMs(d, c.lock, st), st);
     });
   });
   let gtoast = $state('');
