@@ -10,6 +10,8 @@ import { hgOf } from './hintGive';
 import type { LessonPack, Room } from '../model/types';
 import { activeIds, bossHp, bossLive, bossState, bossTries, chainRecord, chainSubs, isChain, itemsFor, mastery, plainRecord, resultOf, healsGivenAll } from '../raid/raid';
 import { SUBJ } from '../engine/subject';
+import { gateBase, isGatePack, kstDay, myGatePath } from './gate';
+import { uidOf } from './school';
 
 export type St = 'o' | 'f' | 'x' | '-' | 'n' | 's'; // s = 🎯 수업에서 복습으로 넘어온 문제 (📜 2026-11-16)
 export interface RecRow { at: number; code: string; no: number; mons: Record<string, St>; conc?: Record<string, [number, number]>; names?: Record<string, string>; weak?: string[]; mis?: Record<string, [number, number]>; /** 🔁 고친 소문제 */ fixed?: number; misBase?: Record<string, [number, number]>; boss?: number; bossN?: number; bossM?: string; won?: boolean; miss: string[]; perfects: number; right: number; total: number; loot?: unknown; firstXp?: number; /** 🎯 형성평가를 복습으로 보냄 · 복습에서 풂(시각) */ bossSent?: boolean; bossReview?: number }
@@ -148,11 +150,21 @@ export const bossFullOf = (r: Any) => (typeof r.boss === 'number' ? !!r.bossN &&
 /** 📜 #39 수업 닫을 때 교사 폰이 반 전체 수업 기록을 한 번에 (📜 2026-11-17 머리 · DECISIONS 「📋 1-3반 9차시 형성평가 「2명」 = 기록 버그」)
  *  예전 = 학생 폰이 그 방 화면에 있어야만 기록을 씀 → 형성평가 화면에서 바로 닫으면 대부분 빠짐 · 이제 방 기록(subs · chain · bossSub)으로 교사 폰이 씀
  *  학생 폰이 쓴 기록과 겹치면 mergeRow(더 좋은 쪽 · 같은 수업 다시 저장 = 이번 몫만) · 💎 · EXP 보상은 학생 폰만(두 번 안 줌) */
+/** 🌀 차원문 수업 날(수업 시작 시각 KST · recFill startOf 와 같음) bonus/{반}/{번호}/gate/d/{날} 이 있는 명단 학생 uid */
+async function gateDayUids(S: { get: <T>(p: string) => T | null; fetch?: <T>(p: string) => Promise<T | null> }, cls: string, R: Room): Promise<string[]> {
+  const t0 = Number((R.meta as { t0?: number }).t0) || Number(R.state?.stepAt) || 0; if (!t0) return [];
+  const rd = <T>(p: string) => (S.fetch ? S.fetch<T>(p).catch(() => null) : Promise.resolve(S.get<T>(p)));
+  const ro = (await rd<Record<string, unknown> | unknown[]>(`roster/${cls}`)) || (await rd<Record<string, unknown> | unknown[]>(`rosterMask/${cls}`));
+  const nums = Object.entries(ro || {}).filter(([k, v]) => !!v && Number(k) > 0).map(([k]) => Number(k)), day = kstDay(t0), out: string[] = [];
+  for (const num of nums) if (await rd(`${myGatePath(gateBase(cls, num))}/d/${day}`)) out.push(uidOf(cls, num));
+  return out;
+}
 export async function classRecords(S: { get: <T>(p: string) => T | null; set: (p: string, v: unknown) => void; fetch?: <T>(p: string) => Promise<T | null>; now: () => number }, L: LessonPack, R: Room, code: string): Promise<number> {
   const cls0 = R.meta.cls; if (!cls0) return 0;
   const who = new Set<string>([...Object.keys(R.players || {}), ...Object.keys((R as { bossSub?: object }).bossSub || {})]);
   for (const byU of Object.values(R.subs || {})) Object.keys(byU || {}).forEach((u) => who.add(u));
   for (const byU of Object.values((R as { chain?: Record<string, object> }).chain || {})) Object.keys(byU || {}).forEach((u) => who.add(u));
+  if (isGatePack(L)) for (const u of await gateDayUids(S, cls0, R)) who.add(u); // 🐞 12/4 🌀 차원문 = 캠프에서도 ⚡ 을 냄 → 방 밖에서 그날 ⚡ 낸 학생도 기록 (12/3 1-2 = 10/19)
   let n = 0;
   for (const u of who) {
     const m = /^s(\d+)_(\d+)_(\d+)$/.exec(u); if (!m) continue; // 학생 계정만 (봇 · 교사 · 탭 체험 빼고)
