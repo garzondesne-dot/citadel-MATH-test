@@ -5,7 +5,7 @@
   import { untrack } from 'svelte';
   import type { Store } from '../../model/types';
   import { achieve, band, LESSON_LIST, MIS, memoParts, type Stud } from '../../school/dash';
-  import { resetPw, hasAccount, liveOfCls, canResetPw } from '../../school/school';
+  import { resetPw, hasAccount, liveOfCls, canResetPw, setLeft } from '../../school/school';
   import { giveGift, setAbsent } from '../../raid/actions';
   import { uidOf } from '../../school/school';
   import { photoNeeds } from '../../school/photo';
@@ -17,7 +17,9 @@
 
   // 👤 학생 한 명 시트 (#124 ⑯ · DECISIONS 「👤 학생 한 명 시트」) — 학생 탭 명단 · 대시보드 어디서 이름을 눌러도 같은 부품
   //   위에서 64 아래까지 덮음 · ✕ / 네 숫자 카드(통과율 · 성취도 · 수업 참여 · 방과후 접속) → 수업 기록 차시 칸 → 방과후 2주 달력 → 💎 · 📜 · 자주 막힌 개념 → 🔑 · 💎 선물 · 🚫 결석 · 📝 세특 초안
-  const { S, s, onclose }: { S: Store; s: Stud; onclose: () => void } = $props();
+  const { S, s, onclose, onchanged }: { S: Store; s: Stud; onclose: () => void; onchanged?: () => void } = $props();
+  let gone = $state(untrack(() => !!s.gone)), goneAsk = $state(false); // 🚪 자퇴 (📜 12/4 · 통계에서만 빼기 · 한 번 더 눌러 확인 · 되돌릴 수 있음)
+  function goneTap() { if (!goneAsk) { goneAsk = true; setTimeout(() => (goneAsk = false), 3000); return; } goneAsk = false; gone = !gone; setLeft(S, s.cls, s.n, gone); say(gone ? '🚪 자퇴 표시 · 반 통계에서 빠져요 (기록은 그대로)' : '🚪 자퇴 표시를 풀었어요 · 반 통계에 다시 들어가요'); onchanged?.(); }
   // 🚩 💎 급증 (교사만 · 💎 는 빼지 않음 · 「확인함」으로 끔)
   let flag = $state(untrack(() => flagOf(S, s.cls, s.n)));
   const when = (t: number) => new Date(t + 9 * 3600e3).toISOString().slice(5, 16).replace('T', ' ').replace('-', '/');
@@ -48,7 +50,7 @@
 
 <div class="bg" role="presentation" onclick={onclose}></div>
 <div class="ps" role="dialog" aria-modal="true" aria-label="{s.n}번 {s.name}">
-  <div class="hd"><b>{s.n}번 {s.name}</b><small>{s.cls}반 · Lv.{s.lv}{s.x ? ' · 🧪 통계 빠짐' : ''}</small><button type="button" class="x" aria-label="닫기" onclick={onclose}>✕</button></div>
+  <div class="hd"><b>{s.n}번 {s.name}</b><small>{s.cls}반 · Lv.{s.lv}{gone ? ' · 🚪 자퇴 (통계 빠짐)' : s.x ? ' · 🧪 통계 빠짐' : ''}</small><button type="button" class="x" aria-label="닫기" onclick={onclose}>✕</button></div>
   <div class="body">
     {#if flag}<div class="flag" role="alert" data-k="gem-flag"><span>🚩 💎 급증 · {when(flag.at)} · {flag.from.toLocaleString()} → {flag.to.toLocaleString()} <small>({flag.why} · 설명 안 됨 {flag.extra.toLocaleString()})</small></span><button type="button" onclick={() => { clearFlag(S, s.cls, s.n); flag = null; }}>확인함</button></div>{/if}
     <div class="four">
@@ -85,6 +87,7 @@
     <button type="button" data-k="ps-bugh" onclick={() => { giveBugHunter(S, uidOf(s.cls, s.n), !bugh); say(bugh ? '🎖 버그 사냥꾼 호칭을 거둬들였어요' : '🎖 버그 사냥꾼 호칭을 줬어요'); }}>{bugh ? '🎖 버그 사냥꾼 회수' : '🎖 버그 사냥꾼 주기'}</button>
     <button type="button" disabled={!live} title={live ? '' : '수업 중에만'} onclick={() => { if (live) { setAbsent(S, live.code, uidOf(s.cls, s.n), true); say('🚫 오늘 결석으로'); } }}>🚫 결석</button>
     {#if feat('seteuk')}<button type="button" onclick={() => (memo = true)}>📝 세특</button>{/if}
+    <button type="button" data-k="ps-left" class:ask={goneAsk} onclick={goneTap}>{goneAsk ? (gone ? '한 번 더 = 풀기' : '한 번 더 = 자퇴') : gone ? '🚪 자퇴 풀기' : '🚪 자퇴'}</button>
   </div>
   {#if gift}
     <div class="pop" data-k="gem-give"><b>💎 {s.name}에게 조각 주기 <small>1~5 · 이유 한 줄 (세특 근거)</small></b><div class="amt">{#each [1, 2, 3, 4, 5] as v (v)}<button type="button" class:on={amt === v} onclick={() => (amt = v)}>{v}</button>{/each}</div>
@@ -130,6 +133,7 @@
   .acts { flex: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; padding: var(--s2) var(--s4) calc(var(--s3) + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--line); }
   .acts button { height: 48px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 700 13px var(--font); }
   .acts button:disabled { opacity: 0.4; }
+  .acts button.ask { border-color: var(--bad); color: var(--bad); }
   .pop { position: absolute; left: var(--s4); right: var(--s4); bottom: 80px; z-index: 2; background: var(--bg); border: 1px solid var(--line); border-radius: var(--r-lg); padding: var(--s3); display: flex; flex-direction: column; gap: var(--s2); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6); }
   .memo { margin: 0; font-size: 14px; line-height: 1.6; }
   .more { font-size: 13px; color: var(--text-2); } .more summary { cursor: pointer; min-height: 32px; } .more p { margin: 4px 0; }

@@ -2,7 +2,7 @@ import { level as heroLevel } from '../model/hero';
 import { SUBJ } from '../engine/subject';
 import { makeRng } from '../engine/rng';
 import type { Store } from '../model/types';
-import { CLASSES, isExcluded, roster } from './school';
+import { CLASSES, isExcluded, isLeft, isStatOut, roster } from './school';
 import { PACKS } from '../engine/packs';
 import { conceptOf } from './prep';
 import { BOSS, cellsOf, fullLesson, includedCells } from './statsCells';
@@ -19,7 +19,7 @@ import { prepCount, prepLine } from './prepopen';
 export interface LessonRec { conc: Record<string, [number, number]>; names: Record<string, string>; boss: number; bossN: number; mis?: Record<string, [number, number]>; no: number; star?: boolean; fixedBy?: 'bonus' | null; /** 📊 이 반 수업에서 형성평가를 안 함(통계 칸 빠짐) */ noBoss?: boolean; /** 🎯 형성평가를 복습으로 보냄 · 복습에서 풂 */ bossSent?: boolean; bossReview?: number; revBoss?: number; revBossN?: number }
 export type Records = Record<number, Record<string, LessonRec>>;
 export interface Stud {
-  cls: string; n: number; name: string; rec: Record<string, LessonRec>; went: number; heldN: number; /** 이 반이 수업한 차시 id (학생 시트 「불참」 ↔ 「수업 안 함」) */ heldIds?: string[];
+  cls: string; n: number; name: string; rec: Record<string, LessonRec>; went: number; heldN: number; /** 이 반이 수업한 차시 id (학생 시트 「불참」 ↔ 「수업 안 함」) */ heldIds?: string[]; /** 🚪 자퇴 표시 (통계 빠짐 · 기록 그대로) */ gone?: boolean;
   part: number | null; boss: number | null; bossRaw: [number, number]; first: number | null; firstRaw: [number, number];
   conc: Record<string, { name: string; lesson: string; ok: number; total: number }>; std: Record<string, [number, number]>; mis: Record<string, [number, number]>;
   xp: number; lv: number; left: number; tries: number; x: boolean;
@@ -156,7 +156,8 @@ export function realClass(S: Store, cls: string) {
     const g0 = (gemAll[p.num] || {}) as { conv?: Extra['conv'] };
     Object.assign(e, { ...(key.n || key.prac ? { key } : {}), hints: hintN, conv: isObj(g0.conv) ? g0.conv : null, ox, hintN, lad, ladW, hg: raw.reduce((a, [, r]) => a + (Number(r.hg) || 0), 0), hl: raw.reduce((a, [, r]) => a + (Number((r as { hl?: number }).hl) || 0), 0), seals: sealsOf(bon as never).length, cardN: Object.keys(isObj(cardAll[p.num]) ? cardAll[p.num]! : {}).length });
   }
-  const out = build(cls, byN, records, xp, extra, (n) => isExcluded(S, cls, n));
+  const out = build(cls, byN, records, xp, extra, (n) => isStatOut(S, cls, n));
+  for (const st of out.studs) if (isLeft(S, cls, st.n)) st.gone = true; // 🚪 자퇴 = 시트 이름 옆 표시
   (out as { dropped?: string[] }).dropped = [...dropped];
   for (const st of out.studs) { // ❗ 남은 문제 = 정식 DS.Note.lesson(…).left (형성평가 있는 수업 차시만 · 성채 평가 차시 빼기)
     let left = 0, done = 0, sub = 0, opened = 0; // ❗ 남은 문제 · 📕 오답 고침 완료(정식 noteDone = 허수아비로 바로잡은 칸 'p')

@@ -67,7 +67,7 @@
       {#each data.studs as s (s.n)}
         {@const ab = absentToday(`s${cls.replace('-', '_')}_${s.n}`)}
         {@const pd = pendOf(cls, s.n)}
-        <button type="button" class="pc" class:ab class:stuck={s.extra.stuck >= 3} onclick={() => (who = s)} aria-label="{s.n}번 {s.name} Lv.{s.lv}{ab ? ' 결석' : ''}{flagged(s.cls, s.n) ? ' 💎 급증' : ''}"><b>{s.n}</b><span>{s.name}{#if flagged(s.cls, s.n)} 🚩{/if}</span><small>Lv.{s.lv}{ab ? ' · 결석' : ''}{#if pd}<em class="pend" data-k="pend-n"> · ⏳ {pd}</em>{/if}</small></button>
+        <button type="button" class="pc" class:ab class:stuck={s.extra.stuck >= 3} onclick={() => (who = s)} aria-label="{s.n}번 {s.name} Lv.{s.lv}{ab ? ' 결석' : ''}{flagged(s.cls, s.n) ? ' 💎 급증' : ''}"><b>{s.n}</b><span>{s.name}{#if s.gone} 🚪{/if}{#if flagged(s.cls, s.n)} 🚩{/if}</span><small>Lv.{s.lv}{ab ? ' · 결석' : ''}{#if pd}<em class="pend" data-k="pend-n"> · ⏳ {pd}</em>{/if}</small></button>
       {/each}
     </div>
     <p class="hint">번호를 누르면 그 학생 · 금빛 테 = 막힘 많음 · 흐림 = 오늘 결석{isBeta(S, cls) ? ` · 🧪 ${XCLS} = 통계에서 빠짐` : ''}</p>
@@ -77,7 +77,7 @@
 {/if}
 
 {/if}
-{#if who}<PupilSheet {S} s={who} onclose={() => (who = null)} />{/if}
+{#if who}<PupilSheet {S} s={who} onclose={() => (who = null)} onchanged={() => ver++} />{/if}
 {#if paste}
   <Sheet onclose={() => (paste = false)}>
     {#snippet title()}＋ 명단 · {pcls}반{/snippet}
