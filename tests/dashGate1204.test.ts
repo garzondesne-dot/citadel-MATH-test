@@ -43,3 +43,19 @@ describe('🚪 자퇴 = 반 통계에서만 빠짐 (📜 12/4)', () => {
     expect(isExcluded(S, '1-2', 5)).toBe(false);
   });
 });
+
+describe('📜 12/4 형성평가를 연 수업에서 한 문제도 안 낸 학생 = 「— 안 냄」', () => {
+  it('bossM 모두 n → bossNone · 평균에서 빠짐 · 반 아무도 안 냈으면 그대로', () => {
+    const S: Store = { ...memoryStore(), kind: 'memory' };
+    S.set('school/roster/1-5', { 1: '가', 2: '나' });
+    S.set('records/1-5/1/set-06', { at: 1, code: 'Y', no: 6, conc: { a: [1, 1] }, boss: 6, bossN: 6, bossM: 'oooooo' });
+    S.set('records/1-5/2/set-06', { at: 1, code: 'Y', no: 6, conc: { a: [1, 1] }, boss: 0, bossN: 6, bossM: 'nnnnnn' });
+    const c = realClass(S, '1-5'), s1 = c.studs.find((x) => x.n === 1)!, s2 = c.studs.find((x) => x.n === 2)!;
+    expect(s2.rec['set-06']).toMatchObject({ bossNone: true, noBoss: true, boss: 0, bossN: 0 });
+    expect(s1.rec['set-06']?.bossNone).toBeFalsy(); expect(s2.boss ?? null).toBeNull(); expect(s1.boss).toBe(100); // 반 평균 · 개인 형성평가 % 에서 빠짐
+    const T: Store = { ...memoryStore(), kind: 'memory' }; // 반 아무도 안 냄 = 안 연 수업 → 「안 냄」 아님
+    T.set('school/roster/1-1', { 1: '가' });
+    T.set('records/1-1/1/set-06', { at: 1, code: 'Y', no: 6, conc: { a: [1, 1] }, boss: 0, bossN: 6, bossM: 'nnnnnn' });
+    expect(realClass(T, '1-1').studs[0]!.rec['set-06']?.bossNone).toBeFalsy();
+  });
+});

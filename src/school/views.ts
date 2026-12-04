@@ -60,6 +60,7 @@ const lessonCell = (s: Stud, id: string): TCell => {
   const r = s.rec[id]; if (!r) return { t: '불참', tone: 'na', v: '불참' };
   if (r.bossReview) { const ok = r.revBossN ? r.revBoss! / r.revBossN : 0; return { t: `${r.revBoss}/${r.revBossN} · 복습에서 풂`, tone: ok >= 0.8 ? 'ok' : ok > 0 ? 'md' : 'ng', v: r.revBoss ?? null }; } // 🎯 (📜 2026-11-16 · 반 평균에는 안 들어감)
   if (r.noBoss && r.bossSent) return { t: '🎯 복습으로 보냄', tone: 'na', v: null };
+  if (r.bossNone) return { t: '— 안 냄', tone: 'na', v: null }; // 📜 12/4 형성평가 한 문제도 안 냄 (0 점 아님)
   if (r.noBoss) return { t: '— 수업 안 함', tone: 'na', v: null }; // 📊 이 반 수업에서 형성평가를 안 엶 (0 점 아님)
   const ok = r.boss / r.bossN;
   return { t: `${r.boss}/${r.bossN}${r.star ? ' ⭐' : ''}${r.fixedBy ? ' → ■' : ''}`, tone: ok >= 0.8 ? 'ok' : ok > 0 ? 'md' : 'ng', v: r.boss };
@@ -99,7 +100,7 @@ export function view(S: Store, cls: string, id: string, withX = false, opt = '')
       const cvAt = (t?: number) => (t ? new Date(Number(t)).toLocaleString('ko-KR') : '');
       G.csv = { name: `한눈에표_${cls === ALL ? '전체' : cls}.csv`, rows: [
         [...(cls === ALL ? ['반'] : []), '번호', '이름', ...held.map((h) => `${h.no}차시 형성평가`), '남은 문제(오답노트)', '참여', '형성평가 평균(%)', '첫 시도 정답률(%)', '재도전으로 고친 수', '그림 힌트(소문제)', '업적', '던전 도전', '카드', '레벨', 'EXP', '전환 시각', '전환 때 업적', '전환 전 깃털', '깃털→💎', '💎 소급 카드', '카드→💎', '전환 전 💎', '전환 뒤 💎'],
-        ...studs.map((s) => { const x = s.extra.conv; return [...(cls === ALL ? [s.cls] : []), s.n, s.name, ...held.map((h) => { const r = s.rec[h.id], fill = !!S.get(`bonus/${String(s.cls).replace(/[.#$/[\]]/g, '_')}/${s.n}/${h.id}/boss/clear`); return !r ? (fill ? '보충' : '불참') : r.noBoss ? (fill ? '수업 안 함 (보충)' : '수업 안 함') : `${Math.min(r.boss, r.bossN)}/${r.bossN}${fill ? ' (보충)' : ''}`; }), s.left, `${s.went}/${s.heldN}`, s.boss ?? '', s.first ?? '', s.extra.fixes, s.extra.hintN ?? 0, s.extra.seals ?? 0, s.tries, s.extra.cardN ?? 0, s.lv, s.xp,
+        ...studs.map((s) => { const x = s.extra.conv; return [...(cls === ALL ? [s.cls] : []), s.n, s.name, ...held.map((h) => { const r = s.rec[h.id], fill = !!S.get(`bonus/${String(s.cls).replace(/[.#$/[\]]/g, '_')}/${s.n}/${h.id}/boss/clear`); return !r ? (fill ? '보충' : '불참') : r.bossNone ? (fill ? '안 냄 (보충)' : '안 냄') : r.noBoss ? (fill ? '수업 안 함 (보충)' : '수업 안 함') : `${Math.min(r.boss, r.bossN)}/${r.bossN}${fill ? ' (보충)' : ''}`; }), s.left, `${s.went}/${s.heldN}`, s.boss ?? '', s.first ?? '', s.extra.fixes, s.extra.hintN ?? 0, s.extra.seals ?? 0, s.tries, s.extra.cardN ?? 0, s.lv, s.xp,
           ...(x ? [cvAt(x.at), x.seals ?? '', x.feather ?? '', x.featherGem ?? '', x.cardsUnpaid ?? '', x.cardGem ?? '', x.gemBefore ?? '', x.gemAfter ?? ''] : ['', '', '', '', '', '', '', ''])]; })] };
       return G;
     }
