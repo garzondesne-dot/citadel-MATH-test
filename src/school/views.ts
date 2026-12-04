@@ -4,7 +4,8 @@ import { PACKS } from '../engine/packs';
 import { CLASSES, isBeta } from './school';
 import { achieve, classData, LESSON_LIST, MIS, memoParts, pct, STANDARDS, type Stud } from './dash';
 import type { Cell, SheetData } from './xlsx';
-import { CMP, doneCount, summary, surveyCache, WHEN } from './survey';
+import { CMP, doneCount, summary, surveyCache, surveyRaw, WHEN } from './survey';
+import { LOG12, NONE, norm12, summary12 } from './survey12';
 import { addDays, day as usageDay, loadUsage, perStudent, weekly, ymdLabel, type Days } from './usage';
 import { misTop } from './seteuk';
 import { rank as symRank } from './symtap';
@@ -235,9 +236,22 @@ export function view(S: Store, cls: string, id: string, withX = false, opt = '')
     case 'photo': return { id, title: '서술형', info: '📷 손글씨 사진 채점 결과 · ✍ 연습 통과 = 학습지 숫자(풀이를 보고 써도 인정) · ✍ 실력 통과 = 숫자 바꾼 판(혼자 씀)', list: studs.filter((s) => s.extra.photoOk + (s.extra.photoV || 0) + s.extra.photoRe > 0).slice(0, 15).map((s) => ({ rk: '📷', nm: `${cls === ALL ? `${s.cls} ` : ''}${s.name}${S?.kind === 'server' ? '' : ` · ${SUBJ.demo.photoWhere}`}`, sub: `✍ 연습 통과 ${s.extra.photoOk} · ✍ 실력 통과 ${s.extra.photoV || 0} · 다시 ${s.extra.photoRe}`, pc: s.extra.photoV ? '💪 실력' : s.extra.photoOk ? '연습' : '다시', pick: s })) };
     case 'survey': { // 📝 정식 대시보드 「📝 설문」 (응답 = surveyA · 이름 없음 · 🧪 베타 반 · 시험 계정은 처음부터 안 쌓임)
       const cs = sc.classes.filter((c) => withX || !isBeta(S, c)), C = surveyCache();
+      if (opt === '2') { // 📜 12/4 선생님 「응 보이게 해 줘」 = 2차(12월 마무리) · 1차와 같은 꼴 · 자퇴 · 1-6 빼고 셈
+        const R = surveyRaw(), L2 = cs.flatMap((c) => (R[c] ?? []).map(norm12)), s2 = summary12(L2);
+        const per2 = cs.map((c) => { const st = (sc.per.find((x) => x.c === c)?.studs ?? []).filter((u) => withX || !u.x); return { c, n: (R[c] ?? []).map(norm12).filter(Boolean).length, done: st.filter((u) => !!S.get(`xp/${c}/${u.n}/log/${LOG12}`)).length, size: st.length }; });
+        const done2 = per2.reduce((a, x) => a + x.done, 0), size2 = per2.reduce((a, x) => a + x.size, 0), want = s2.picks.find((x) => x.n === 22);
+        return { id, title: '설문', info: '2차 = 12월 마무리 설문 · 이름 없이 · 점수 1~5 · 「안 써 봤다」는 평균에서 뺌', pick: { label: '설문', cur: '2', opts: [['1', '1차 (11월)'], ['2', '2차 (12월 마무리)']] },
+          kpis: [{ lab: '응답', big: `${s2.n}`, sub: `응답 표시 ${done2} / ${size2}명` }, { lab: '22. 다음 단원도 이렇게', big: p(pct(want?.opts[0]?.c ?? 0, s2.n)), sub: `그렇다 ${want?.opts[0]?.c ?? 0}명` }],
+          table: { head: ['문항', '평균', '1 · 2 · 3 · 4 · 5', NONE], legend: [['ok', '4.0 이상'], ['md', '3.0 ~ 4.0'], ['ng', '3.0 아래']],
+            rows: s2.scales.map((x) => ({ cells: [{ t: `${x.n}. ${x.t}`, v: `${x.n}. ${x.t}` }, { t: x.avg == null ? '—' : String(x.avg), tone: x.avg == null ? 'na' : x.avg >= 4 ? 'ok' : x.avg >= 3 ? 'md' : 'ng', v: x.avg }, { t: x.dist.join(' · '), v: x.dist.join(' · ') }, { t: String(x.none), v: x.none }] })) },
+          list: [...per2.map((x) => ({ rk: '반', nm: x.c, sub: `응답 ${x.n}건 · 응답 표시 ${x.done} / ${x.size}명`, pc: p(pct(x.done, x.size)), bar: x.size ? x.done / x.size : 0 })),
+            ...s2.picks.flatMap((q) => q.opts.map((o) => ({ rk: String(q.n), nm: o.o, sub: q.t, pc: `${o.c}명`, bar: s2.n ? o.c / s2.n : 0 }))),
+            ...[...s2.multi.opts].sort((x, y) => y.c - x.c).map((o) => ({ rk: String(s2.multi.n), nm: o.o, sub: s2.multi.t, pc: `${o.c}명`, bar: s2.multi.of ? o.c / s2.multi.of : 0 })),
+            ...s2.say.map((x) => ({ rk: '23', nm: x, sub: '가장 달라진 점', pc: '' })), ...s2.want.map((x) => ({ rk: '24', nm: x, sub: '바꿨으면', pc: '' }))] };
+      }
       const L = cs.flatMap((c) => C[c] ?? []), s = summary(L), done = cs.reduce((a, c) => a + doneCount(S, c), 0), size = cs.reduce((a, c) => a + (sc.per.find((x) => x.c === c)?.studs.filter((u) => withX || !u.x).length ?? 0), 0);
       const sg = (v: number | null) => (v == null ? '—' : v > 0 ? `+${v}` : String(v));
-      return { id, title: '설문', info: `수업 설문 응답 · 이름 없이 · 점수 1~5 · 「${WHEN[0]}」 ↔ 「${WHEN[1]}」`,
+      return { id, title: '설문', info: `1차 = 11월 수업 설문 · 이름 없이 · 점수 1~5 · 「${WHEN[0]}」 ↔ 「${WHEN[1]}」`, pick: { label: '설문', cur: '1', opts: [['1', '1차 (11월)'], ['2', '2차 (12월 마무리)']] },
         kpis: [{ lab: '응답', big: `${s.n}`, sub: `응답 표시 ${done} / ${size}명` }, { lab: '9. 지금이 더 좋다', big: p(pct(s.cmp[0]?.n ?? 0, s.n)), sub: `${s.cmp[0]?.n ?? 0}명` }],
         table: { head: ['문항', `${WHEN[0]}`, WHEN[1], '변화', '오름 · 같음 · 내림'], legend: [['ok', '변화 +0.5 이상'], ['md', '+0 ~ +0.5'], ['ng', '내림']],
           rows: s.pairs.map((x, i) => ({ cells: [{ t: `${i + 1}. ${x.q}`, v: `${i + 1}. ${x.q}` }, { t: x.pre == null ? '—' : String(x.pre), v: x.pre }, { t: x.now == null ? '—' : String(x.now), v: x.now }, { t: sg(x.diff), tone: (x.diff == null ? 'na' : x.diff >= 0.5 ? 'ok' : x.diff >= 0 ? 'md' : 'ng') as Tone, v: x.diff }, { t: `${x.up} · ${x.same} · ${x.down}`, v: `${x.up} · ${x.same} · ${x.down}` }] })) },
