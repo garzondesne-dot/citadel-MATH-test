@@ -80,7 +80,7 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
   const ensure = (path: string) => { const b = bucketOf(path); return b ? sub(b) : Promise.resolve(); };
   let admin = false;
   // 🔐 보안 고침 #149: school = 칸마다(소식함 · 옛 명단 = 교사만) · 학생 기기는 아래 칸을 처음에 받음 · 교사 = 통째로(admin 뒤)
-  const SCHOOL_PRE = ['live', 'info', 'teacher', 'funUsed', 'castleOpen', 'cls', 'board', 'notice', 'last', 'statsPick', 'sched', 'prog', 'prep', 'opened', 'funStats', 'eggHint', 'test', 'ltime', 'lastTest', 'gemFlag', 'castleAuto', 'war', 'tlook', 'rdun', 'qboard', 'prepOpen', 'lastLesson', 'lastClose', 'knights', 'hall', 'gemSeen', 'features', 'auto', 'survey'];
+  const SCHOOL_PRE = ['live', 'info', 'teacher', 'funUsed', 'castleOpen', 'cls', 'board', 'notice', 'last', 'statsPick', 'sched', 'prog', 'prep', 'opened', 'funStats', 'eggHint', 'test', 'ltime', 'lastTest', 'gemFlag', 'castleAuto', 'war', 'tlook', 'rdun', 'qboard', 'prepOpen', 'lastLesson', 'lastClose', 'knights', 'hall', 'gemSeen', 'features', 'auto', 'survey', 'left'];
   await within(Promise.all(OPEN.map((k) => sub(k)).concat(SCHOOL_PRE.map((k) => sub(`school/${k}`)))), 10000);
   const meUid = () => auth.currentUser?.uid ?? null;
   // 📮 #81 B 폰 보관함 — 학생 자기 칸 쓰기를 서버 확인 받을 때까지 이 폰에 (앱을 닫아도 남음) · 교사 · TV = 안 씀
