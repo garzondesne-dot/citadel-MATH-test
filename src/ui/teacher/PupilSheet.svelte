@@ -31,7 +31,7 @@
   const bugh = $derived(bughHeld(Object.keys((lvm.v.val as Record<string, unknown> | null) ?? {})));
   let toast = $state(''), memo = $state(false), gift = $state(false), amt = $state(3), why = $state(''); // 💎 주기 = 정식 그대로 1~5 · 이유 한 줄
   const say = (t: string) => { toast = t; setTimeout(() => (toast = ''), 1800); };
-  const mark = (id: string) => { const r = s.rec[id]; if (!r) return s.heldIds && !s.heldIds.includes(id) ? { t: '— 수업 안 함', c: 'no' } : { t: '불참', c: 'no' }; if (r.noBoss) return { t: '✔ 참여', c: '' }; /* 🐞 12/4 반이 안 한 차시 = 「불참」 아님 · 형성평가 없는 수업(🌀 차원문 등)에 온 학생 = 「수업 안 함」 아님 */ const ok = r.boss / r.bossN; return { t: `${ok >= 0.8 ? '✔' : ok >= 0.5 ? '△' : '✘'} ${r.boss}/${r.bossN}`, c: ok >= 0.8 ? 'ok' : ok >= 0.5 ? 'mid' : 'bad' }; };
+  const mark = (id: string) => { const r = s.rec[id]; if (!r) return s.heldIds && !s.heldIds.includes(id) ? { t: '— 수업 안 함', c: 'no' } : { t: '불참', c: 'no' }; if (r.bossNone) return { t: '✔ 참여 · 형성평가 안 냄', c: 'no' }; if (r.noBoss) return { t: '✔ 참여', c: '' }; /* 🐞 12/4 반이 안 한 차시 = 「불참」 아님 · 형성평가 없는 수업(🌀 차원문 등)에 온 학생 = 「수업 안 함」 아님 */ const ok = r.boss / r.bossN; return { t: `${ok >= 0.8 ? '✔' : ok >= 0.5 ? '△' : '✘'} ${r.boss}/${r.bossN}`, c: ok >= 0.8 ? 'ok' : ok >= 0.5 ? 'mid' : 'bad' }; };
   // 차시 목록 = 과목 목록 + 이 학생 기록에 있는 차시(8 · 9차시 등) · 차시 순서
   const lessonRows = $derived([...LESSON_LIST.map((l) => ({ id: l.id, no: l.no })), ...Object.entries(s.rec).filter(([id]) => !LESSON_LIST.some((l) => l.id === id)).map(([id, r]) => ({ id, no: r.no }))].sort((a, b) => a.no - b.no));
   const cellName = (lid: string, c: string) => (c === 'boss' ? '형성평가' : (PACKS.find((p) => p.id === lid)?.steps.find((x) => x.id === c)?.title.split(' · ')[0] ?? c));

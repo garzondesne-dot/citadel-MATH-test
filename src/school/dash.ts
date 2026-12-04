@@ -16,7 +16,7 @@ import { prepCount, prepLine } from './prepopen';
 // 📊 학생 기록 계산 (#124 학생 한 명 시트 · #125 대시보드) — 정식 js/raid/dash.js build() 를 같은 계산으로 옮김
 //   records[번호][차시] = { conc: { 개념: [첫 시도 맞힘, 문항] }, names, boss(형성평가 첫 시도 맞힘), bossN, mis: { 오개념 코드: [틀림, 고침] } }
 //   테스트 판 = 서버 기록이 없어 가짜 기록(반 · 번호로 늘 같은 값 · fakeClass) · 출시 때 서버 꽂개로 바꿈
-export interface LessonRec { conc: Record<string, [number, number]>; names: Record<string, string>; boss: number; bossN: number; mis?: Record<string, [number, number]>; no: number; star?: boolean; fixedBy?: 'bonus' | null; /** 📊 이 반 수업에서 형성평가를 안 함(통계 칸 빠짐) */ noBoss?: boolean; /** 🎯 형성평가를 복습으로 보냄 · 복습에서 풂 */ bossSent?: boolean; bossReview?: number; revBoss?: number; revBossN?: number }
+export interface LessonRec { conc: Record<string, [number, number]>; names: Record<string, string>; boss: number; bossN: number; mis?: Record<string, [number, number]>; no: number; star?: boolean; fixedBy?: 'bonus' | null; /** 📊 이 반 수업에서 형성평가를 안 함(통계 칸 빠짐) */ noBoss?: boolean; /** 📜 12/4 반은 형성평가를 열었는데 이 학생은 한 문제도 안 냄(bossM 모두 n) = 「— 안 냄」 · 평균 · ⭐ 에서 빠짐 */ bossNone?: boolean; /** 🎯 형성평가를 복습으로 보냄 · 복습에서 풂 */ bossSent?: boolean; bossReview?: number; revBoss?: number; revBossN?: number }
 export type Records = Record<number, Record<string, LessonRec>>;
 export interface Stud {
   cls: string; n: number; name: string; rec: Record<string, LessonRec>; went: number; heldN: number; /** 이 반이 수업한 차시 id (학생 시트 「불참」 ↔ 「수업 안 함」) */ heldIds?: string[]; /** 🚪 자퇴 표시 (통계 빠짐 · 기록 그대로) */ gone?: boolean;
@@ -105,6 +105,7 @@ export function realClass(S: Store, cls: string) {
   const now = S.now(), dayK = (t: number) => new Date(t + 9 * 3600e3).toISOString().slice(0, 10), week = new Set(Array.from({ length: 7 }, (_, i) => dayK(now - i * 864e5)));
   // 📊 반 통계 = 그 반 수업에서 연 칸만 (📜 2026-11-15 · statsCells.ts): 차시마다 통계에 넣는 칸 → 안 연 몬스터의 개념 칸 · 형성평가 점수는 뺌(학생 기록은 그대로)
   const lids = [...new Set(Object.values(recAll).flatMap((x) => Object.keys(x || {})))];
+  const bossTried = new Set(lids.filter((lid) => Object.values(recAll).some((x) => { const m = (x?.[lid] as { bossM?: unknown } | undefined)?.bossM; return typeof m === 'string' && /[^n]/.test(m); }))); // 📜 12/4 반에서 누군가 형성평가를 냄 = 형성평가를 연 수업
   const inc: Record<string, { cells: Set<string>; dropConc: Set<string> } | null> = {};
   for (const lid of lids) {
     const L = fullLesson(lid); if (!L) { inc[lid] = null; continue; }
@@ -120,8 +121,8 @@ export function realClass(S: Store, cls: string) {
       if (!isObj(r)) continue;
       const no = Number(r.no) || LESSONS.find((l) => l.id === lid)?.no || PACKS.find((l) => l.id === lid)?.no || Number(/(\d+)$/.exec(lid)?.[1]) || 0; // 🐞 12/4 🌀 차원문 기록 no 0 → 학생 시트 「0차시」 (held 의 metaOf 와 같게)
       const bad = (c: string) => (SUBJ.badConc || []).some((b) => b.lid === lid && b.c === c && Number(r.at) > 0 && Number(r.at) < b.before && (dropped.add(b.why), true)); // 🧹 옛 판 계산 오류
-      const f = inc[lid], noBoss = !!f && !f.cells.has(BOSS), conc = Object.fromEntries(Object.entries(isObj(r.conc) ? r.conc : {}).filter(([c]) => (!f || !f.dropConc.has(c)) && !bad(c))) as LessonRec['conc'];
-      records[p.num]![lid] = { conc, names: (isObj(r.names) ? r.names : {}) as LessonRec['names'], boss: noBoss ? 0 : Number(r.boss) || 0, bossN: noBoss ? 0 : Number(r.bossN) || 0, ...(isObj(r.mis) ? { mis: r.mis as LessonRec['mis'] } : {}), no, star: !noBoss && !!r.bossN && Number(r.boss) >= Number(r.bossN), fixedBy: null, ...(noBoss ? { noBoss: true } : {}), ...(r.bossSent ? { bossSent: true } : {}), ...(r.bossReview ? { bossReview: Number(r.bossReview), revBoss: Number(r.boss) || 0, revBossN: Number(r.bossN) || 0 } : {}) }; // 🎯 형성평가 복습으로 보냄 · 복습에서 풂 (📜 2026-11-16 · 통계는 빠진 채 칸에만)
+      const f = inc[lid], none = !(f && !f.cells.has(BOSS)) && bossTried.has(lid) && typeof r.bossM === 'string' && /^n+$/.test(r.bossM) && !r.bossReview, noBoss = (!!f && !f.cells.has(BOSS)) || none, conc = Object.fromEntries(Object.entries(isObj(r.conc) ? r.conc : {}).filter(([c]) => (!f || !f.dropConc.has(c)) && !bad(c))) as LessonRec['conc'];
+      records[p.num]![lid] = { conc, names: (isObj(r.names) ? r.names : {}) as LessonRec['names'], boss: noBoss ? 0 : Number(r.boss) || 0, bossN: noBoss ? 0 : Number(r.bossN) || 0, ...(isObj(r.mis) ? { mis: r.mis as LessonRec['mis'] } : {}), no, star: !noBoss && !!r.bossN && Number(r.boss) >= Number(r.bossN), fixedBy: null, ...(noBoss ? { noBoss: true } : {}), ...(none ? { bossNone: true } : {}), ...(r.bossSent ? { bossSent: true } : {}), ...(r.bossReview ? { bossReview: Number(r.bossReview), revBoss: Number(r.boss) || 0, revBossN: Number(r.bossN) || 0 } : {}) }; // 🎯 형성평가 복습으로 보냄 · 복습에서 풂 (📜 2026-11-16 · 통계는 빠진 채 칸에만)
     }
     xp[p.num] = Number(xpAll[p.num]?.total) || 0;
     const g = gemAll[p.num] || {}, day = isObj(g.day) ? g.day : {};
