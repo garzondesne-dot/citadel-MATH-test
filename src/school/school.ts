@@ -58,13 +58,13 @@ export const isBeta = (S: Store | null, cls: string): boolean => { const v = S?.
 /** 🧪 학생 한 명 시험 계정 (#67) — school/test/{반}/{번호} */
 export const isTester = (S: Store | null, cls: string, num: number) => !!S?.get<boolean>(`tester/${cls}/${num}`) || !!S?.get<boolean>(`school/test/${cls}/${num}`); // 정식 tester/{반}/{번호} (#163) · 옛 칸도
 /** 통계 · 체력 머릿수에서 빼는가 = 베타 반이거나 시험 계정 (#123 · 함수 하나로) — 대시보드 「전체」 · 반 비교 · 랭킹 · 대항전 · 설문 집계 · 몬스터 체력 머릿수 · 세특 초안 */
-export const isExcluded = (S: Store | null, cls: string, num: number) => isBeta(S, cls) || isTester(S, cls, num);
-/** 🚪 자퇴 (📜 12/4 선생님 「둘 다 자퇴」 → 「통계에서만 빼기」 · 머리 🔨 #대시보드-자퇴) — school/left/{반}/{번호} = true · 교사 대시보드 반 통계에서만 빠짐(기록 · 계정 · 💎 · 학생 시트 그대로 · 게임 쪽 isExcluded 와 따로) */
+export const isExcluded = (S: Store | null, cls: string, num: number) => isBeta(S, cls) || isTester(S, cls, num) || isLeft(S, cls, num); // 🚪 자퇴 (📜 12/4 「게임에서도 빼기」) = 체력 머릿수 · 차원문 80% 분모 · 답안지 · 설문 집계도
+/** 🚪 자퇴 (📜 12/4 선생님 「둘 다 자퇴」 → 「통계에서만 빼기」 · 머리 🔨 #대시보드-자퇴) — school/left/{반}/{번호} = true · 대시보드 반 통계 + 게임 머릿수에서 빠짐(isExcluded · 12/4 「게임에서도 빼기」) · 기록 · 계정 · 💎 · 학생 시트 그대로 */
 export const leftPath = (cls: string, num: number) => `school/left/${cls}/${num}`;
 export const isLeft = (S: Store | null, cls: string, num: number) => !!S?.get<boolean>(leftPath(cls, num));
 export const setLeft = (S: Store, cls: string, num: number, on: boolean) => S.set(leftPath(cls, num), on ? true : null);
-/** 📊 대시보드 반 통계에서 빼는가 = isExcluded + 🚪 자퇴 */
-export const isStatOut = (S: Store | null, cls: string, num: number) => isExcluded(S, cls, num) || isLeft(S, cls, num);
+/** 📊 대시보드 반 통계에서 빼는가 = isExcluded (🚪 자퇴 포함) */
+export const isStatOut = (S: Store | null, cls: string, num: number) => isExcluded(S, cls, num);
 export const clsLabel = (S: Store | null, cls: string) => (cls === 'test' ? '🧪 테스트' : `${cls}반${isBeta(S, cls) ? ' 🧪' : ''}`); // 'test' = 테스트 반이 없는 학교 · 🖥 한 화면 테스트 (📜 2026-11-17 #21)
 export const pupilOf = (uid: string) => { const m = /^s(\d+)_(\d+)_(\d+)$/.exec(uid); return m ? pupil(`${m[1]}-${m[2]}`, Number(m[3])) : null; };
 

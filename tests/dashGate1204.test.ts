@@ -24,19 +24,22 @@ describe('📊 학생 시트 차원문 · 안 한 차시', () => {
 });
 
 import { isExcluded, isLeft, setLeft } from '../src/school/school';
+import { gateRoster } from '../src/school/gate';
 describe('🚪 자퇴 = 반 통계에서만 빠짐 (📜 12/4)', () => {
-  it('켜면 x(통계 빠짐) · gone · 기록 그대로 · 게임 쪽 isExcluded 는 그대로 · 끄면 되돌아옴', () => {
+  it('켜면 x(통계 · 게임 머릿수 빠짐) · gone · 기록 그대로 · 끄면 되돌아옴', () => {
     const S: Store = { ...memoryStore(), kind: 'memory' };
     S.set('school/roster/1-2', { 1: '가', 5: '마' });
     S.set('records/1-2/1/set-04', { at: 1, code: 'Y', no: 4, conc: { a: [1, 1] }, boss: 3, bossN: 3 });
     setLeft(S, '1-2', 5, true);
     expect(isLeft(S, '1-2', 5)).toBe(true);
-    expect(isExcluded(S, '1-2', 5)).toBe(false);
+    expect(isExcluded(S, '1-2', 5)).toBe(true); // 📜 12/4 「게임에서도 빼기」
+    expect(gateRoster(S, '1-2').map((p) => p.num)).toEqual([1]); // 🌀 차원문 80% 분모
     const c = realClass(S, '1-2'), s5 = c.studs.find((x) => x.n === 5)!, s1 = c.studs.find((x) => x.n === 1)!;
     expect(s5.x).toBe(true); expect(s5.gone).toBe(true);
     expect(s1.x).toBe(false); expect(s1.gone).toBeFalsy();
     setLeft(S, '1-2', 5, false);
     expect(S.get('school/left/1-2/5')).toBeNull();
     expect(realClass(S, '1-2').studs.find((x) => x.n === 5)!.x).toBe(false);
+    expect(isExcluded(S, '1-2', 5)).toBe(false);
   });
 });
