@@ -48,7 +48,9 @@ const SYMS = SUBJ.demo.syms; // 테스트 판 가짜 기호 표 = 과목 팩 (#1
 /** 반 하나 또는 「전체」(ALL) 의 학생 · 수업한 차시 · 빠진 수 */
 export const ALL = '전체';
 export function scope(S: Store, cls: string, withX = false) {
-  const classes = cls === ALL ? CLASSES : [cls];
+  // 🐞 12/4 서버 「전체」 = 명단을 올린 반만 (명단 없는 1-7 · 1-8 의 이름표 15명씩이 전체 인원 · 분모에 섞여 120명으로 보이던 것)
+  const listed = (c: string) => [`roster/${c}`, `rosterMask/${c}`, `school/roster/${c}`].some((k) => { const v = S.get(k); return !!v && typeof v === 'object' && Object.keys(v).length > 0; });
+  const classes = cls === ALL ? (S.kind === 'server' ? CLASSES.filter(listed) : CLASSES) : [cls];
   const per = classes.map((c) => ({ c, ...classData(S, c) }));
   const all = per.flatMap((x) => x.studs);
   const studs = cls === ALL && !withX ? all.filter((s) => !s.x) : cls !== ALL || withX ? all : all;
