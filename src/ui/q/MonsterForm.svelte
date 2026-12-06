@@ -13,7 +13,7 @@
     import type { Room as RoomT } from '../../model/types';
   import AnswerRow, { type Cell } from './AnswerRow.svelte';
   import GradeTable, { type GRow } from './GradeTable.svelte';
-  import { shortQ } from './short';
+  import { shortQs } from './short';
   import { fx, heroAtk, type HeroAtk } from '../battle/fx.svelte';
   import { onDestroy } from 'svelte';
   import { heartRelease, submit } from '../../raid/actions';
@@ -93,7 +93,7 @@
       if (fixing) { if (nextWrong >= 0) cur = nextWrong; return; }
       if (q && filled(q, given[cur] ?? null) && nextUnfilled >= 0) cur = nextUnfilled; return;
     }
-    const texts = items.map((x, i) => textOf(x, given[i], i)), oldBest = rec.best, keep = items.map((_, i) => keepAt(i)), qs = items.map(shortQ);
+    const texts = items.map((x, i) => textOf(x, given[i], i)), oldBest = rec.best, keep = items.map((_, i) => keepAt(i)), qs = shortQs(items as Question[]);
     if (!submit(S, L, code, mid, uid, items.map((x, i) => finalOf(x, given[i] ?? null)))) return;
     const r2 = plainRecord(L, S.get<RoomT>(`rooms/${code}`) as RoomT, mid, uid), l2 = r2.tries[r2.tries.length - 1];
     if (!l2) return;
@@ -133,7 +133,7 @@
     const flipped = new Set(r.order.slice(0, r.shown));
     return r.qs.map((qq, i) => ({ q: qq, a: r.texts[i] ?? null, state: r.keep[i] ? 'keep' : flipped.has(i) ? (r.marks[i] ? 'ok' : 'bad') : 'wait' }));
   });
-  const lastRows = $derived.by((): GRow[] => (last ? lastItems.map((x, i) => ({ q: shortQ(x), a: textOf(x, (last.given || [])[i], i), state: last.marks[i] ? 'ok' : 'bad' })) : []));
+  const lastRows = $derived.by((): GRow[] => (last ? ((qs) => lastItems.map((x, i) => ({ q: qs[i] ?? '', a: textOf(x, (last.given || [])[i], i), state: last.marks[i] ? 'ok' : 'bad' })))(shortQs(lastItems as Question[])) : []));
   const lastGold = $derived(!!last && last.marks.length > 0 && last.marks.every(Boolean));
   const cells = $derived.by((): Cell[] => items.map((x, i) => {
     const text = textOf(x, given[i], i);
@@ -190,7 +190,7 @@
       <span class="lab acc">{no} · 데미지 {rec.best} · 소문제 {wrongIdx.map((i) => i + 1).join(', ')} 이 틀렸어요</span>
       <p class="muted">맞힌 것은 그대로 잠기고, 틀린 것만 빈칸으로 다시 풀어요 · 공격 단추의 칼 하나 사용</p>
     {:else}
-      <span class="lab acc">{no}{paperOn() ? ' 채점' : ''}</span>
+      <span class="lab acc">{no}{paperOn() ? ' 채점' : ''}{wrongIdx.length ? ` · 틀린 소문제 ${wrongIdx.map((i) => '①②③④⑤⑥⑦⑧⑨'[i] ?? i + 1).join(' ')}` : ''}</span><!-- 빈 카드 대신 틀린 칸 번호 (화면 점검 #12) -->
     {/if}
   </div>
   <BottomAction battle disabled={mainOff} {why} onmain={onMain} mainLabel="다음 틀린 문제">

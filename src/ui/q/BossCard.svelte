@@ -11,7 +11,7 @@
   import Slots, { type Mark } from '../battle/Slots.svelte';
   import AnswerRow, { type Cell } from './AnswerRow.svelte';
   import GradeTable, { type GRow } from './GradeTable.svelte';
-  import { shortQ } from './short';
+  import { shortQs } from './short';
   import { keepOk } from './multiFb';
   import { heroAtk } from '../battle/fx.svelte';
 
@@ -54,7 +54,7 @@
     return { text: null, state: x.n ? 'oldbad' : 'empty' };
   }));
   // 세로 채점표 (끝났을 때 · 결과 보기): 문항마다 마지막에 낸 답 전체
-  const rows = $derived.by((): GRow[] => st.map((x, i) => { const t = tries.filter((y) => y.i === i).pop(); const qq = t?.q ?? bossItem(L, R, uid, i, 0); return { q: qq ? shortQ(qq) : `${i + 1}번`, a: ansText(i, x.ok ? true : undefined), state: x.ok ? 'ok' : x.n ? 'bad' : 'wait' }; }));
+  const rows = $derived.by((): GRow[] => { const qqs = st.map((_, i) => tries.filter((y) => y.i === i).pop()?.q ?? bossItem(L, R, uid, i, 0)); const sq = shortQs(qqs.filter((q): q is NonNullable<typeof q> => !!q)); let k = 0; const qsh = qqs.map((q) => (q ? sq[k++] : '')); return st.map((x, i) => { const qq = qqs[i]; return { q: qq ? (qsh[i] ?? '') : `${i + 1}번`, a: ansText(i, x.ok ? true : undefined), state: x.ok ? 'ok' : x.n ? 'bad' : 'wait' }; }); });
   let showTable = $state(false), tableInit = false;
   $effect(() => { if (!tableInit && st.length) { tableInit = true; if (allDone) showTable = true; } });
   function send() {
