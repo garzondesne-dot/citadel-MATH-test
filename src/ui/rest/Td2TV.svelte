@@ -7,7 +7,7 @@
   import { isBot } from '../../raid/bots';
   import { stopFun, studentsIn } from '../../rest/run';
   import * as T from '../../rest/td2';
-  import { artUrl, TD_ART } from '../manifest';
+  import { artUrl, TD_ART, TD2_MAP, TD2_SUPPLY } from '../manifest';
   import HeroSprite from '../camp/HeroSprite.svelte';
   import { sfx } from '../sound.svelte';
   import type { TdScene } from './td2pixi';
@@ -104,8 +104,8 @@
     const m = map, h = host; if (!h || !f || f.v !== 2) return;
     if (sceneFor === m.id && scene) return;
     sceneFor = m.id; scene?.destroy(); scene = null;
-    const art = TD_ART[m.id] ? artUrl(TD_ART[m.id]!) : null;
-    void import('./td2pixi').then((M) => M.makeScene(h, m, art)).then((sc) => { if (sceneFor === m.id) scene = sc; else sc?.destroy(); });
+    const src = TD2_MAP[m.id] ?? TD_ART[m.id], art = src ? artUrl(src) : null; // 🎨 td2-m 지도가 들어오면 그것 · 없으면 옛 지도 그림
+    void import('./td2pixi').then((M) => M.makeScene(h, m, art, !!TD2_MAP[m.id] || !src)).then((sc) => { if (sceneFor === m.id) scene = sc; else sc?.destroy(); });
   });
   onDestroy(() => { cancelAnimationFrame(raf); scene?.destroy(); scene = null; });
   // 결과 2분 뒤 쉼터로 (리모컨 「▶ 다음 판」을 누르면 그 전에 새 판)
@@ -146,7 +146,7 @@
     {#if f?.phase === 'play' && ph.k === 'prep'}<div class="big"><div class="card"><p class="m">⚡ 내 폰이 반짝이면 톡!</p><b class="cd">{cd || '!'}</b></div></div>{/if}
     {#if f?.phase === 'play' && ph.k === 'quiz' && qz[ph.q]}{@const Q = qz[ph.q]!}{@const res = qRes[ph.q]}
       <div class="big quiz"><div class="card">
-        <p class="sup">{SUP[T.SUPPLY[ph.q]!]}</p>
+        <p class="sup">{#if TD2_SUPPLY}<i class="sic" style:background-image="url({artUrl(TD2_SUPPLY.src)})" style:background-position="{-['brick', 'bomb', 'ice'].indexOf(T.SUPPLY[ph.q]!) * 100}% 0"></i>{/if}{SUP[T.SUPPLY[ph.q]!]}</p>
         <h2>{Q.q}</h2>
         <div class="ch">{#each Q.c as c, i (i)}<span class:ok={showAns && i === Q.a} class:dim={showAns && i !== Q.a}><em>{['①', '②', '③'][i]}</em>{c}</span>{/each}</div>
         {#if showAns}<p class="why">{Q.why ? `💡 ${Q.why}` : ''}</p><p class="got">{res ? (res.s ? SUP_DONE[res.s](res.r, res.add ?? 0) : res.r ? `맞힌 친구 ${res.r}명!` : '다음엔 꼭!') : ''}{res ? ` · 맞힌 친구 ${res.r} / ${tws.filter((t) => !t.T).length}` : ''}</p>{:else}<p class="tm">폰에서 고르기 · <b>{quizLeft}</b>초</p>{/if}
@@ -182,6 +182,7 @@
   .card p { margin: 0.8cqh 0; font-size: 2.8cqh; } .card .m { color: #cfd3db; }
   .cd { font-size: 16cqh; color: #f5b84a; line-height: 1; }
   .quiz .card { min-width: 60%; }
+  .sic { display: inline-block; width: 4.4cqh; height: 4.4cqh; vertical-align: middle; margin-right: 0.6cqw; background-size: 300% 100%; image-rendering: pixelated; }
   .quiz .sup { color: #8dff9e; font-weight: 800; font-size: 2.4cqh; }
   .quiz h2 { color: #fff; font-size: 5.6cqh; }
   .ch { display: flex; gap: 1.6cqw; justify-content: center; flex-wrap: wrap; }

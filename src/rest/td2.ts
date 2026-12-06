@@ -125,7 +125,7 @@ export function quizzesFor(idx: number, seed: unknown): Quiz[] {
 
 // ── 🧮 계산 (TV 한 기기) ──
 export interface HeroIn { uid: string; ranged: boolean; teacher?: boolean }
-export interface Mon { id: number; ty: string; hp: number; max: number; d: number; path: number; x: number; y: number; wave: number; dead: boolean; deadAt?: number; leaked?: boolean }
+export interface Mon { id: number; ty: string; hp: number; max: number; d: number; path: number; x: number; y: number; wave: number; dead: boolean; deadAt?: number; leaked?: boolean; /** 맞은 시각 (그림 「맞음」 칸) */ hitAt?: number }
 export interface Hero2 { uid: string; x: number; y: number; ranged: boolean; teacher: boolean; range: number; dmgK: number; cd: number; shotAt: number; tx: number | null; pf: number; gd: number; streak: number; lastC: number; kills: number }
 export interface Fx { k: 'shot' | 'dmg' | 'pf' | 'gd' | 'bomb' | 'brick' | 'ice' | 'kill' | 'boss' | 'leak'; t: number; x?: number; y?: number; x0?: number; y0?: number; v?: number; uid?: string; r?: number; big?: boolean }
 export interface Sim {
@@ -159,6 +159,7 @@ export function posAt(S: Sim, path: number, d: number): Pt {
 const alive = (S: Sim) => S.mons.filter((m) => !m.dead);
 function hurt(S: Sim, m: Mon, dmg: number, by: Hero2 | null, fx = true) {
   if (m.dead) return; m.hp -= dmg;
+  m.hitAt = S.t;
   if (fx) S.fx.push({ k: 'dmg', t: S.t, x: m.x, y: m.y, v: Math.max(1, Math.round(dmg * 10)) });
   if (m.hp <= 0) { m.dead = true; m.deadAt = S.t; if (by) by.kills++; S.fx.push({ k: m.ty === 'b' ? 'boss' : 'kill', t: S.t, x: m.x, y: m.y, big: m.ty === 'b' || m.ty === 't' }); }
 }
