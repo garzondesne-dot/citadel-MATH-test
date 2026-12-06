@@ -194,6 +194,7 @@
   .pk { position: relative; min-height: 48px; border-radius: var(--r); border: 1px solid var(--line); background: var(--surface-2); color: var(--text); font: 700 14px var(--font); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 4px 2px; box-shadow: 0 3px 0 var(--press-sh); }
   .pk:active { transform: translateY(2px); box-shadow: none; }
   .pk small { font-size: 11px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .pk3.five .pk small { font-size: 12px; line-height: 1.2; white-space: normal; word-break: keep-all; text-align: center; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; } /* 5칸 = 차시 이름 두 줄까지 (화면 점검 #28) */
   .pk.on { border: 2px solid var(--accent); background: var(--surface); }
   .pk.tst { border-color: #8b5cf6; color: #c79bff; grid-column: span 2; }
   .pk.tst.on { border: 2px solid #8b5cf6; background: rgba(139, 92, 246, 0.18); }
