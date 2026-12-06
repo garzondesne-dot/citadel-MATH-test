@@ -51,7 +51,7 @@ export async function makeScene(host: HTMLElement, map: TdMap, art: string | nul
     if (bgSprite) { bgSprite.width = W; bgSprite.height = H; return; }
     map.paths.forEach((p) => { bgG.moveTo(p[0]![0] * U, p[0]![1] * U); p.slice(1).forEach(([x, y]) => bgG.lineTo(x * U, y * U)); bgG.stroke({ width: U * 0.86, color: map.theme.edge, join: 'round', cap: 'round' }); bgG.moveTo(p[0]![0] * U, p[0]![1] * U); p.slice(1).forEach(([x, y]) => bgG.lineTo(x * U, y * U)); bgG.stroke({ width: U * 0.7, color: map.theme.path, join: 'round', cap: 'round' }); });
   };
-  if (art) Assets.load<Texture>(art).then((tx) => { bgSprite = new Sprite(tx); bg.addChild(bgSprite); drawBg(); }).catch(() => { /* 그림 없음 = 색 길 */ });
+  if (art) Assets.load<Texture>(art).then((tx) => { if (/td2-map-/.test(art)) tx.source.scaleMode = 'nearest'; /* 🎨 td2-m 지도 = 512×288 도트 → 또렷하게 키움 */ bgSprite = new Sprite(tx); bg.addChild(bgSprite); drawBg(); }).catch(() => { /* 그림 없음 = 색 길 */ });
   drawBg();
   // ── 몬스터 = 🎨 그림 시트가 있으면 그림 · 없으면 이모지 글자 (id → 하나) ──
   const monT = new Map<number, Sprite | Text>(), prevX = new Map<number, number>();
