@@ -39,3 +39,10 @@ export function talkOf(say: string): string {
   while ((m = /^\(((?:먼저|지난)[^)]*)\)\s*/.exec(s))) { out.push(m[1]!.replace(/^먼저 말로:\s*/, '').trim()); s = s.slice(m[0].length); }
   return out.join(' · ');
 }
+
+/** 학생 폰 개념 글 = 앞의 교사 말 조각(「(먼저 …)」 「(지난 …)」)을 뺀 나머지 (talkOf 의 반대 · 12/6 화면 점검 #3) */
+export function sayOf(say: string): string {
+  let s = (say || '').trim(), m: RegExpExecArray | null;
+  while ((m = /^\(((?:먼저|지난)[^)]*)\)\s*/.exec(s))) s = s.slice(m[0].length);
+  return s;
+}
