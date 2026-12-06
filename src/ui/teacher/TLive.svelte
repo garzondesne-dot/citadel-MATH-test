@@ -365,7 +365,7 @@
     <div class="mid rem">
       <div class="rflow row2" aria-label="단계 {steps.findIndex((x) => x.k === i) + 1} / {steps.length}">
         <div class="rfbar">{#each steps as x (x.s.id)}<i class:ok={x.k < i} class:now={x.k === i} style:flex={flex(x)} style:--c={COLOR[kindOf(L, R, x.s)]} title={short(x.s)}></i>{/each}</div>
-        <div class="rfcap"><span>{Math.max(0, steps.findIndex((x) => x.k === i)) + 1} / {steps.length}</span><b>{isEnd(L, R) ? '마무리' : `지금 · ${short(step)}`}</b><span>{nextStepObj ? `다음 · ${short(nextStepObj)} ›` : '다음 · 마무리'}</span></div>
+        <div class="rfcap"><span>{isEnd(L, R) ? steps.length : Math.max(0, steps.findIndex((x) => x.k === i)) + 1} / {steps.length}</span><!-- 🐞 화면 점검 #8: 마무리 · 수업 닫기 때 「1 / n」 으로 보이던 것 --><b>{isEnd(L, R) ? '마무리' : `지금 · ${short(step)}`}</b><span>{nextStepObj ? `다음 · ${short(nextStepObj)} ›` : '다음 · 마무리'}</span></div>
       </div>
       {@render queue()}
       {#if keyWindow(L, R)}{@render keyLine()}{/if}
