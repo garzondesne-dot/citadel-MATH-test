@@ -43,4 +43,5 @@
   .fold summary b { flex: none; }
   .fold .fl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ok); }
   .fold[open] .fl { display: none; }
+  .story { max-width: 100%; min-width: 0; } .story li { overflow-wrap: anywhere; } /* 🐞 화면 점검 #11: 긴 풀이 줄(P = {x | x ≤ …})이 카드 밖으로 9px 넘치던 것 */
 </style>
