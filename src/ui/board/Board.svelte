@@ -580,7 +580,7 @@
   .card.up { border: 2px solid var(--accent); text-align: center; } .card.up b { font-size: 22px; color: var(--accent); }
   /* 📜 #70 */
   .rift { margin: 0; font-size: 14px; color: var(--text-2); }
-  .story { position: absolute; inset: auto 16px 96px; z-index: 6; display: grid; gap: 6px; padding: 16px; border-radius: var(--r-lg, 20px); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); background: rgba(10, 8, 6, 0.94); color: var(--text); font: 500 15px/1.5 var(--font); text-align: left; box-shadow: 0 6px 24px #000a; }
+  .story { position: absolute; inset: 176px 16px auto; /* 위 탭 아래 빈 자리 · 아래 「혼자 도전」 · 모집 단추를 덮지 않게 (화면 점검 #22) */ z-index: 6; display: grid; gap: 6px; padding: 16px; border-radius: var(--r-lg, 20px); border: 1px solid color-mix(in srgb, var(--accent) 50%, transparent); background: rgba(10, 8, 6, 0.94); color: var(--text); font: 500 15px/1.5 var(--font); text-align: left; box-shadow: 0 6px 24px #000a; }
   .story small { color: var(--text-3); font-size: 13px; }
   /* 📅 #73 예약 */
   .lkopt { display: flex; align-items: center; gap: 8px; min-height: 48px; font: 700 15px var(--font); } .lkopt input { width: 22px; height: 22px; } .lkopt small { color: var(--text-2); font-weight: 500; }
