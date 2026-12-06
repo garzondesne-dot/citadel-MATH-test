@@ -4,7 +4,7 @@ import { activeIds } from '../raid/raid';
 import { roomPath, setRest } from '../raid/actions';
 import { KIND, MIN, norm, oxPool, queue, round, step, type Fun, type Kind } from './fun';
 import { startNun, stepNun, MIN as NUN_MIN, type Nun } from './nunchi';
-import { MAPS, PICK_MS } from './td';
+import { MAPS, quizzesFor } from './td2';
 import { MIN as DRG_MIN, startDrg, stepDrg, type Drg, type Prog } from './dragon';
 import { AJ, nextRound, startAj, stepAj, standingsAj, type Aj, type Ans } from './ajae';
 import { isBeta } from '../school/school';
@@ -54,13 +54,13 @@ export const ajAllDone = (S: Store, R: Room) => !ajNoSave(S, R) && Number(S.get(
 /** 놀이 시작 → 오류 글 또는 null */
 export function startFun(S: Store, code: string, R: Room, kind: Game, opt: { which?: 'prev' | 'now'; no: number; me: string; round?: number }): string | null {
   const now = S.now(), alive = studentsIn(R, now);
-  if (kind === 'td') { // 🏰 디펜스 (#142-2 · 정식 start): 교실 TV 가 계산 · 그림을 맡음 → TV 가 켜져 있어야 · 지도 = 반마다 차례대로
+  if (kind === 'td') { // 🏰 축제 디펜스 (📜 12/6 22d654a1 · v: 2 · 옛 #142-2 자리 고르기 판은 TdTV · TdPhone 에 그대로 보관): 교실 TV 가 계산 · 그림을 맡음 → TV 가 켜져 있어야 · 지도 = 반마다 차례대로 · 퀴즈 = 판마다 다음 문제
     if (!(now - Number((R as unknown as { tvAt?: number }).tvAt || 0) < 9000)) return '🏰 디펜스는 교실 TV 를 켜야 시작돼요 — TV 가 계산과 그림을 맡아요';
     if (!alive.length) return '입장한 학생이 없어요';
     const cls = R.meta.cls as string | undefined, idx = cls ? Number(S.get(`school/funUsed/${ck(cls)}/td`)) || 0 : 0;
     if (cls) S.set(`school/funUsed/${ck(cls)}/td`, idx + 1);
     S.set(P(code, 'fv'), null);
-    S.set(P(code, 'fun'), { kind: 'td', g: now, map: MAPS[idx % MAPS.length]!.id, phase: 'pick', to: now + (Number((globalThis as { __TD_PICK?: number }).__TD_PICK) || PICK_MS), total: alive.length }); // __TD_PICK = 화면 시험만(정식 DS_TD.pick)
+    S.set(P(code, 'fun'), { kind: 'td', v: 2, g: now, idx, map: MAPS[idx % MAPS.length]!.id, phase: 'cal', qz: quizzesFor(idx, now), total: alive.length }); // cal = TV 가 난이도를 맞춘 뒤 play
     return null;
   }
   if (kind === 'drg') { if (alive.length < DRG_MIN) return `🐉 용이 잠든 사이는 ${DRG_MIN}명 이상일 때 할 수 있어요 (친구를 기다려요)`; S.set(P(code, 'dg'), null); S.set(P(code, 'fun'), { ...startDrg(alive, now), drv: { u: opt.me, at: now } }); return null; } // 🐉 #25

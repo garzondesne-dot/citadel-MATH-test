@@ -59,6 +59,7 @@
   import ThemePicker from '../ThemePicker.svelte';
   import { driveFun, endRest, funOf, GAMES, gamesOn, startFun, stopFun, tvBeat, type Game } from '../../rest/run';
   import TdTV from '../rest/TdTV.svelte';
+  import Td2TV from '../rest/Td2TV.svelte';
   import { bgm, bgmHold } from '../bgm';
   import { ladder } from '../../model/hero';
   import FunCrowd from '../rest/FunCrowd.svelte';
@@ -214,7 +215,8 @@
     if (R.state.rest && view !== 'camp' && fun && (fun.kind as string) === 'td') { // 🏰 디펜스: 자리 고름 · ❤ 생명
       const tf = fun as unknown as { g: number; phase: string; res?: { life: number } }, X = R as unknown as { tdp?: Record<string, Record<string, string>>; tdl?: Record<string, { life?: number }> };
       if (tf.phase === 'pick') return { ic: '🏰', lab: '자리 고름', n: Object.keys(X.tdp?.[tf.g] || {}).length, m: ids.length, sub: '' };
-      return { ic: '❤', lab: '성 생명', n: tf.phase === 'end' ? tf.res?.life ?? 0 : X.tdl?.[tf.g]?.life ?? 30, m: 30, sub: '' };
+      const big = (tf as { v?: number }).v === 2 ? 100 : 30; // 🎉 축제 디펜스 = 성 100
+      return { ic: big === 100 ? '🏰' : '❤', lab: big === 100 ? '성' : '성 생명', n: Math.round(tf.phase === 'end' ? tf.res?.life ?? 0 : X.tdl?.[tf.g]?.life ?? big), m: big, sub: '' };
     }
     if (R.state.rest && view !== 'camp' && fun) {
       if ((fun.kind as string) === 'drg') { const d = fun as unknown as { g: number; round: number }, pr = (R as unknown as { dg?: Record<string, Record<string, Record<string, { f?: number }>>> }).dg?.[d.g]?.[d.round] || {}; return { ic: '🏁', lab: '들어옴', n: Object.values(pr).filter((x) => x?.f != null).length, m: Object.keys(fun.alive || {}).length, sub: '' }; } // 🐉 #25
@@ -464,7 +466,9 @@
   {#if R?.state.video && vidOf(L, R.state.video)}<div class="ov vid"><Vid {S} url={vidOf(L, R.state.video) ?? ""} autoplay muted={!sound} k="tvvid" /></div>{/if}
   {#if R?.state.rest}
     <div class="ov rest fun" class:still={fun?.frz != null} class:stg={!!ff && ff.phase !== 'end'} style:background-image={fun && FUN_BG[fun.kind] ? `${FUN_BG_LIGHT[fun.kind] ? 'linear-gradient(rgba(8, 10, 14, 0.12), rgba(8, 10, 14, 0.22))' : 'linear-gradient(rgba(8, 10, 14, 0.62), rgba(8, 10, 14, 0.72))'}, url(${artUrl(FUN_BG[fun.kind]!)})` : undefined}>
-      {#if fun?.kind === 'td'}
+      {#if fun?.kind === 'td' && (fun as unknown as { v?: number }).v === 2}
+        <Td2TV {S} {code} R={R as Room} {now} {nameOf} quiet={!sound} />
+      {:else if fun?.kind === 'td'}
         <TdTV {S} {code} R={R as Room} {now} {nameOf} quiet={!sound} />
       {:else if (fun?.kind as string) === 'lg'}
         <LgTV R={R as Room} f={fun as unknown as Lg} {now} {nameOf} />
