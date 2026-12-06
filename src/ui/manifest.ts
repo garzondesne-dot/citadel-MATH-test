@@ -263,6 +263,15 @@ export const EXAM_ART = { boss: `${import.meta.env.BASE_URL}art/exam/exam-boss-v
 export const FUN_BG: Record<string, string> = { bal: 'art/fun/fun-arena-v1.webp', rev: 'art/fun/fun-dorm-v1.webp', quiz: 'art/fun/fun-ox-safe-v1.webp', nun: 'art/fun/fun-arena-v1.webp', ...(AK_ART.bg ? { ak: AK_ART.bg, akt: AK_ART.bg } : {}), aj: 'art/minigame/ajae-stage-v3.webp' /* 🎨 11/24 mg-o-ajae-stage · 왼쪽 아래 둥근 무대 = 현자 자리 */ };
 /** 새 그림 배경(🥏 · 😆)은 어둡게 덮지 않음 (그림 자체가 어두운 쪽을 비워 둠) */
 export const FUN_BG_LIGHT: Record<string, true> = { ak: true, aj: true };
+/** 🏰 축제 디펜스 그림 (🎨 주문 td2-1 ~ td2-6 · hero-v2 docs/handoff/assets/td2/ORDERS.md) · 자르기 = tools/art/td2cut.py
+ *  그림이 들어온 것만 채움 → 없는 것은 TV 가 지금처럼 이모지 · 하나씩 들어와도 됨 · 칸 = 한 변 px · 줄마다 [시작 칸, 칸 수]
+ *  몬스터: walk 4 · hit 1 · die 1(보스 = die 3 · roar 2) · 성: 0 멀쩡 · 1 금 · 2 거의 무너짐 · 3 이김 · 보급: 0 🧱 · 1 💣 · 2 ❄ */
+export interface Td2Sheet { src: string; cell: number; cols: number; walk: number[]; hit: number; die: number[]; roar?: number[] }
+export const TD2_MON: Partial<Record<'n' | 'f' | 't' | 'b', Td2Sheet>> = {};
+export const TD2_CASTLE: { src: string; cell: number } | null = null;
+export const TD2_SUPPLY: { src: string; cell: number } | null = null;
+/** 지도 배경 (td2-m1 ~ m5 · 있으면 이것 · 없으면 옛 TD_ART) */
+export const TD2_MAP: Partial<Record<string, string>> = {};
 export const TD_ART: Record<string, string> = { forest: 'art/td/td-forest-v1.webp', volcano: 'art/td/td-volcano-v1.webp', ice: 'art/td/td-ice-v1.webp', desert: 'art/td/td-desert-v1.webp', crypt: 'art/td/td-crypt-v1.webp' };
 /** ⚖ 🔄 ⭕ 쉼터 무대 그림 (정식 manifest fun 그대로 · 📜 2026-11-15 「미니게임 연출 = 정식과 같게」): bg 다리 · plat 발판 2칸(멀쩡 · 금 감) · bgRev 숙소 · bgOx 낭떠러지(수학 OX) · bgQuiz 바닥 다 있음(OX 타임) · ox ⭕ ❌ 발판 + 무너지는 발판 */
 export const FUN_ART = { bg: 'art/fun/fun-arena-v1.webp', plat: 'art/fun/fun-plat-v2.webp', platFrames: 2, bgRev: 'art/fun/fun-dorm-v1.webp', bgOx: 'art/fun/fun-ox-pit-v1.webp', bgQuiz: 'art/fun/fun-ox-safe-v1.webp', ox: { a: 'art/fun/fun-ox-o-v1.webp', b: 'art/fun/fun-ox-x-v1.webp', aBreak: 'art/fun/fun-ox-o-break-v1.webp', bBreak: 'art/fun/fun-ox-x-break-v1.webp' } } as const;
