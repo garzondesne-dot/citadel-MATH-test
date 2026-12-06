@@ -119,7 +119,7 @@
 
 <style>
   .mx { position: fixed; inset: 0; z-index: 40; overflow-y: auto; background: #120a1c var(--bg) center top / cover no-repeat; color: var(--text); display: flex; flex-direction: column; max-width: 430px; margin: 0 auto; }
-  .top { position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; background: rgba(18, 10, 28, 0.92); }
+  .top { flex: none; position: sticky; top: 0; z-index: 3; display: flex; align-items: center; gap: 8px; height: 56px; padding: 0 12px; background: #120a1c; } /* 불투명 · 아래 글이 비치지 않게 (화면 점검 #19) */
   .back { width: 44px; height: 44px; border: 0; background: none; color: #fff; font-size: 28px; }
   .ttl { flex: 1; font: 800 18px var(--font); color: #fff; }
   .tm { font: 800 16px var(--font); color: #ffd25a; font-variant-numeric: tabular-nums; } .tm.over { color: #ff7a7a; font-size: 13px; }
