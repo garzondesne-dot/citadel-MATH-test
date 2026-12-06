@@ -140,7 +140,7 @@
   });
   // 졸개 체력(정식 chainDown: 넘어야 할 학생 수 − 넘은 학생) · 대장 = 공동 체력
   const sceneHp = $derived.by(() => {
-    if (step?.kind === 'boss' && bhp) return { hp: { left: bhp.left, max: bhp.max }, label: L.boss?.title.split(' · ').pop() ?? '보스' };
+    if (step?.kind === 'boss' && bhp) return { hp: { left: bhp.left, max: bhp.max }, label: '' }; // 🐞 화면 점검 #5: 보스 이름 = 그림 시트 이름(TV 와 같게 · Scene 이 채움)
     if (crec && !crec.done && crec.stage < crec.n - 1) { const d = downs[crec.stage]; if (d) return { hp: { left: d.left, max: d.max }, label: `졸개 ${'①②③④⑤⑥'[crec.stage]}` }; }
     return hp ? { hp: { left: hp.left, max: hp.max }, label: chain ? '대장' : '' } : null;
   });
