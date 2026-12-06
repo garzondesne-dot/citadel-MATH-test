@@ -19,6 +19,8 @@ export type Game = Kind | 'nun' | 'td' | 'drg' | 'aj' | 'lg' | 'ak' | 'akt';
 /** 🧩 놀이마다 스위치 (⚙ 우리 학교 기능) */
 export const GAME_FEAT: Record<Game, FeatId> = { bal: 'rest-balance', rev: 'rest-flip', quiz: 'rest-ox', ox: 'rest-ox', nun: 'rest-nunchi', td: 'rest-defense', drg: 'rest-dragon', aj: 'rest-ajae', lg: 'rest-landgrab', ak: 'rest-alkkagi', akt: 'rest-alkkagi-team' };
 export const gamesOn = () => GAMES.filter((g) => feat(GAME_FEAT[g.k]));
+/** 🐞 화면 점검 #15: 고를 수는 있는데 누르면 막히는 놀이 = 단추를 흐리게 + 까닭 한 줄 (⭕ OX = 이 차시 · 앞 차시 OX 문제가 없을 때) */
+export const gameBlock = (k: Game, no: number) => (k === 'quiz' && !oxPool(no, 'now').length ? '이 차시는 OX 문제가 아직 없어요' : '');
 export const GAMES: { k: Game; ic: string; name: string }[] = [{ k: 'bal', ic: '⚖', name: '밸런스' }, { k: 'rev', ic: '🔄', name: '반대로' }, { k: 'quiz', ic: '⭕', name: 'OX' }, { k: 'nun', ic: '🙊', name: '눈치게임' }, { k: 'drg', ic: '🐉', name: '용이 잠든 사이' }, { k: 'td', ic: '🏰', name: '디펜스' }, { k: 'aj', ic: '😆', name: '아재 퀴즈' }, { k: 'lg', ic: '🏁', name: '땅따먹기' }, { k: 'ak', ic: '🥏', name: '알까기' }, { k: 'akt', ic: '🥏', name: '알까기 팀전' }];
 const P = (code: string, s: string) => `${roomPath(code)}/${s}`;
 const ck = (c: string) => String(c).replace(/[.#$/[\]]/g, '_');

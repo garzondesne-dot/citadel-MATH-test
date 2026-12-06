@@ -36,7 +36,7 @@
   import SymText from '../q/SymText.svelte';
   import Sheet from '../battle/Sheet.svelte';
   import { talkOf } from '../tv/cards';
-  import { ajAllDone, ajRoundOf, lgGo, drgNext, driveFun, endRest, funOf, GAMES, gamesOn, restMinDef, restOn, startFun, stopFun, tdCheer, tdShield, type Game } from '../../rest/run';
+  import { ajAllDone, ajRoundOf, lgGo, drgNext, driveFun, endRest, funOf, GAMES, gameBlock, gamesOn, restMinDef, restOn, startFun, stopFun, tdCheer, tdShield, type Game } from '../../rest/run';
   import { status as funStatus, norm, type Fun } from '../../rest/fun';
   import { AJ } from '../../rest/ajae';
   import { boardCols, boardScroll, cellOf, givenName, swordDots, todayCols, todayRow, type Cell } from '../../school/stuBoard';
@@ -525,7 +525,7 @@
       {#snippet title()}🏕 놀이 고르기{/snippet}
       {#snippet act()}<div class="rsact"><div class="row"><button type="button" class="btn2" onclick={() => { endRest(S, code); sheet = ''; }}>쉼터 끝</button><button type="button" class="btn rbig" onclick={goGame}>{funOn ? `■ 놀이 그만 · ${funLine}` : `▶ ${gameOf(game).ic} ${gameOf(game).name}${game === 'quiz' ? (oxWhich === 'prev' ? ' · 지난' : ' · 오늘') : ''} 시작`}</button></div></div>{/snippet}
       {#if !(tdf && tdf.phase === 'play')}<div class="games" role="group" aria-label="놀이">
-        {#each gamesOn() as g (g.k)}<button type="button" class="game" class:on={game === g.k} aria-pressed={game === g.k} disabled={funOn} onclick={() => (game = g.k)}><i>{g.ic}</i>{g.name}</button>{/each}
+        {#each gamesOn() as g (g.k)}<button type="button" class="game" class:on={game === g.k} aria-pressed={game === g.k} disabled={funOn || !!gameBlock(g.k, L.no)} title={gameBlock(g.k, L.no) || undefined} onclick={() => (game = g.k)}><i>{g.ic}</i>{g.name}</button>{/each}
         {#if game === 'aj'}{@const nr = ajRoundOf(S, R)}<div class="ajr" data-k="aj-round"><span>😆 {ajPick || nr}회차{ajPick && ajPick !== nr ? ' (골라 씀)' : ''} / {AJ.rounds}{ajAllDone(S, R) && !ajPick ? ' · 모든 회차 끝 → 1회부터 다시' : ''}</span><div class="ajrs" role="group" aria-label="회차">{#each Array(AJ.rounds) as _, i (i)}<button type="button" class:on={(ajPick || nr) === i + 1} aria-pressed={(ajPick || nr) === i + 1} data-r={i + 1} onclick={() => (ajPick = i + 1 === nr ? 0 : i + 1)}>{i + 1}</button>{/each}</div></div>{/if}
         {#if game === 'quiz'}<div class="oxw" role="group" aria-label="OX 문장"><button type="button" class:on={oxWhich === 'prev'} onclick={() => (oxWhich = 'prev')}>지난 차시</button><button type="button" class:on={oxWhich === 'now'} onclick={() => (oxWhich = 'now')}>오늘</button></div>{/if}
       </div>{/if}
