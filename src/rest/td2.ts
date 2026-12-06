@@ -79,7 +79,7 @@ export function spots(m: TdMap, n: number): Pt[] {
 
 // ── 👾 몬스터 · 웨이브 ──
 export const TYPES: Record<string, { hp: number; sp: number; big: number }> = {
-  n: { hp: 1, sp: 1, big: 1 }, f: { hp: 0.6, sp: 1.6, big: 0.9 }, t: { hp: 4, sp: 0.55, big: 1.3 }, b: { hp: 70, sp: 0.42, big: 2.4 },
+  n: { hp: 1, sp: 1, big: 1 }, f: { hp: 0.6, sp: 1.6, big: 0.9 }, t: { hp: 4, sp: 0.55, big: 1.3 }, b: { hp: 55, sp: 0.5, big: 2.4 }, // 🔨 #2: 70 · 0.42 → 55 · 0.5 (지는 판이 283초 마지막 순간에 몰리던 것 → 275초쯤 · 보스가 성까지 오는 모습을 더 봄)
 };
 /** 웨이브별 [종류, 기본 수] (사람 수에 따라 수 × cs) */
 export const WAVES: [string, number][][] = [
@@ -96,7 +96,8 @@ export const countK = (n: number) => Math.max(0.6, Math.min(1, n / 20));
 export const HPK: Record<string, number> = { forest: 2.6, volcano: 3, ice: 2.7, desert: 2.5, crypt: 3.6 };
 export const hp0Of = (mapId: string, heroes: number) => ((HPK[mapId] ?? 2.8) * Math.max(1, heroes)) / countK(heroes);
 /** 가상 학생 가정 (평균 Perfect 30% · Good 40% · 퀴즈 정답 60%) · 이길 확률 목표 */
-export const CAL = { seeds: 10, iters: 7, need: 8, span: [0.35, 3] as [number, number] } as const;
+/** 🎯 난이도 맞추기 = 가상 판 seeds 개의 평균 점수(이기면 남은 성 · 지면 −남은 몬스터 체력 × 10 · 바닥 −lossCap)가 aim 이 되는 가장 센 몬스터 체력 (aim 이 클수록 쉬움 · 이길 확률 약 70% 를 시험이 확인) */
+export const CAL = { seeds: 16, iters: 8, aim: 0, lossCap: 30, margin: 1, mapK: { crypt: 1.015 } as Record<string, number>, span: [0.35, 3] as [number, number] }; // 📜 🔨 #2 (12/6): 가상 판 16 · 지도 보정(묘지 +1.5%) · 15 · 20 · 30명 × 지도 5 × 20판 → 시험이 확인
 
 export const rng = (seed: unknown) => { let a = hash(String(seed)); return () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 
@@ -130,7 +131,7 @@ export interface Hero2 { uid: string; x: number; y: number; ranged: boolean; tea
 export interface Fx { k: 'shot' | 'dmg' | 'pf' | 'gd' | 'bomb' | 'brick' | 'ice' | 'kill' | 'boss' | 'leak'; t: number; x?: number; y?: number; x0?: number; y0?: number; v?: number; uid?: string; r?: number; big?: boolean }
 export interface Sim {
   map: TdMap; t: number; hp0: number; life: number; heroes: Hero2[]; mons: Mon[]; spawns: { at: number; ty: string; wave: number; path: number }[]; si: number; nid: number;
-  plen: number[]; sp: number; fx: Fx[]; bombs: number; bombAt: number; iceUntil: number; done: boolean; win: boolean; R: () => number; leaks: number; quizDone: Record<number, Supply | null>; endAt: number;
+  plen: number[]; sp: number; fx: Fx[]; bombs: number; bombAt: number; iceUntil: number; done: boolean; win: boolean; R: () => number; leaks: number; quizDone: Record<number, Supply | null>; endAt: number; /** 끝났을 때 남은 몬스터 체력 · 성에 닿은 몬스터의 남은 체력 합 (기본 체력 단위) */ left?: number; leakHp?: number;
 }
 export const ATK = { rate: 0.8, melee: { range: 1.6, dmgK: 1.3 }, ranged: { range: 3, dmgK: 1 } } as const;
 
@@ -201,7 +202,7 @@ export function step(S: Sim): Sim {
   const slow = S.t < S.iceUntil ? T2.iceK : 1;
   alive(S).forEach((m) => {
     m.d += S.sp * TYPES[m.ty]!.sp * slow * T2.dt; const [x, y] = posAt(S, m.path, m.d); m.x = x; m.y = y;
-    if (m.d >= S.plen[m.path]!) { m.dead = true; m.leaked = true; m.deadAt = S.t; S.life -= T2.leak[m.ty] ?? 2; S.leaks++; S.fx.push({ k: 'leak', t: S.t, v: T2.leak[m.ty] ?? 2 }); }
+    if (m.d >= S.plen[m.path]!) { m.dead = true; m.leaked = true; m.deadAt = S.t; S.leakHp = (S.leakHp ?? 0) + Math.max(0, m.hp) / S.hp0; S.life -= T2.leak[m.ty] ?? 2; S.leaks++; S.fx.push({ k: 'leak', t: S.t, v: T2.leak[m.ty] ?? 2 }); }
   });
   S.heroes.forEach((H) => {
     H.cd -= T2.dt; if (H.cd > 0) return;
@@ -220,6 +221,7 @@ export function step(S: Sim): Sim {
 /** 판 끝: 남은 몬스터 = 성에 닿음 · 성이 남으면 이김 */
 function finish(S: Sim, timeUp: boolean) {
   if (S.done) return;
+  S.left = alive(S).reduce((a, m) => a + Math.max(0, m.hp) / S.hp0, 0) + S.spawns.slice(S.si).reduce((a, x) => a + (TYPES[x.ty]?.hp ?? 1), 0);
   if (timeUp) alive(S).forEach((m) => { m.dead = true; m.leaked = true; S.life -= T2.leak[m.ty] ?? 2; });
   S.life = Math.max(0, S.life); S.done = true; S.win = S.life > 0; S.endAt = S.t;
 }
@@ -244,15 +246,17 @@ export function playOut(o: { map: TdMap; seed: unknown; heroes: HeroIn[]; hp0?: 
 
 /** 🎯 난이도 맞추기 = 몬스터 기본 체력을 반으로 나눠 찾기 · 가상 판 CAL.seeds 개 중 CAL.need 개 이상 이기는 가장 센 체력 (≈ 이길 확률 70%)
  *  씨앗 = 판 씨앗에서 만듦(같은 판이면 어느 기기든 같은 답) · 하나씩 돌리는 꼴(TV 는 calibrateAsync 로 나눠서 · 화면 안 멈춤) */
+/** 판 점수: 이김 = 남은 성(0 ~ 100) · 짐 = −(남은 몬스터 + 성에 닿은 몬스터의 남은 체력 / 기본 체력) × 10 (보스 거의 다 남음 ≈ −550 · 조금 남음 ≈ −10) */
+export const scoreOf = (S: Sim) => (S.win ? S.life : -Math.min(CAL.lossCap, ((S.left ?? 0) + (S.leakHp ?? 0)) * 10)); // 🐞 성에 닿아 끝난 보스도 셈 (전엔 0 = 아슬아슬 이김과 같았음) · 진 판 바닥 = 한 판이 평균을 끌고 가지 않게
 export function* calibrateSteps(o: { map: TdMap; seed: unknown; heroes: HeroIn[] }): Generator<void, number> {
   const base = hp0Of(o.map.id, o.heroes.filter((h) => !h.teacher).length);
   let lo = Math.log(base * CAL.span[0]), hi = Math.log(base * CAL.span[1]);
   for (let i = 0; i < CAL.iters; i++) {
-    const mid = (lo + hi) / 2; let w = 0;
-    for (let s = 0; s < CAL.seeds; s++) { if (playOut({ ...o, seed: `cal:${String(o.seed)}:${s}`, hp0: Math.exp(mid) }).win) w++; yield; }
-    if (w >= CAL.need) lo = mid; else hi = mid;
+    const mid = (lo + hi) / 2; let sum = 0;
+    for (let s = 0; s < CAL.seeds; s++) { sum += scoreOf(playOut({ ...o, seed: `cal:${String(o.seed)}:${s}`, hp0: Math.exp(mid) })); yield; }
+    if (sum / CAL.seeds >= CAL.aim) lo = mid; else hi = mid;
   }
-  return Math.round(Math.exp(lo) * 100) / 100;
+  return Math.round(Math.exp(lo) * CAL.margin * (CAL.mapK[o.map.id] ?? 1) * 100) / 100; // 여유 = 가상 판 12개에서 운 좋게 이긴 체력에 맞춰지지 않게 (🔨 #2 · 용암 12판 9승 → 다른 40판 10승이던 것)
 }
 export function calibrate(o: { map: TdMap; seed: unknown; heroes: HeroIn[] }): number { const it = calibrateSteps(o); let r = it.next(); while (!r.done) r = it.next(); return r.value; }
 /** TV 용: 프레임마다 ms 만큼만 돌림 */
