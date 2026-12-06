@@ -706,7 +706,7 @@
   .ov { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1.6cqh; text-align: center; background: rgba(5, 6, 10, 0.55); }
   .ov b { font-size: var(--tv-big); text-shadow: 0 4px 0 #000; }
   .ov p { margin: 0; font-size: var(--tv-title); font-weight: 700; }
-  .ov.fun .credit { position: absolute; right: 1.6cqw; bottom: 1.2cqh; font-size: var(--tv-small); color: #cfd3db; }
+  .ov.fun .credit { position: absolute; right: 1.6cqw; bottom: 11cqh; /* 조작 막대 위 (화면 점검 #32) */ font-size: var(--tv-small); color: #cfd3db; }
   .ov.fun { background-color: #13201a !important; background-size: cover !important; background-position: center !important; top: 7.4cqw; z-index: 6; bottom: 0; gap: 1.4cqh; padding: 0 6cqw 12cqh; }
   .ov.fun h3 { margin: 0; font-size: var(--tv-big); }
   .ov.fun .s { font-size: var(--tv-title); color: #cfd3db; font-weight: 500; }
