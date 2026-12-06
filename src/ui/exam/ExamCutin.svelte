@@ -45,7 +45,7 @@
   .line { margin: 0 0 10px; padding: 12px 14px; border-radius: 14px; background: rgba(10, 6, 16, 0.85); border: 2px solid #d4252b; font: 800 clamp(16px, 4.6vw, 24px)/1.4 var(--font); box-shadow: 0 0 16px rgba(255, 40, 40, 0.45); }
   .line small { display: block; font: 700 13px var(--font); color: #ffb3b3; }
   .dd { position: absolute; right: 6%; top: 24%; margin: 0; font: 900 clamp(34px, 12vw, 72px) var(--font); color: #ff4a4a; text-shadow: 0 0 18px rgba(255, 60, 60, 0.9), 0 3px 0 #3a0003; transform: rotate(-6deg); animation: stamp 0.35s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-  .skip { position: absolute; right: 12px; bottom: 12px; font: 600 13px var(--font); color: rgba(255, 255, 255, 0.6); }
+  .skip { position: absolute; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); font: 600 14px var(--font); color: rgba(255, 255, 255, 0.8); }
   @keyframes xin { from { opacity: 0; } }
   @keyframes slide { from { transform: translateX(-110%) rotate(-6deg); } }
   @keyframes rise { from { opacity: 0; transform: translate(-50%, -30%) scale(0.6); } }
