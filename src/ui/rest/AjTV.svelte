@@ -43,7 +43,7 @@
 <style>
   /* 🔨 #18 ①: 왼쪽 21% = 현자 전용 칸(아래) · 나머지 = 위 → 아래로 문제 · 빈칸 · 맞힌 순서 · 용사 줄 (서로 안 겹침 · 아래 놀이 막대 자리 비움) */
   .atv { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; color: #fff; padding: 2cqh 3cqw 11cqh 25cqw; text-shadow: 0 0.3cqh 0.6cqh #000; gap: 2cqh; text-align: center; container-type: size; }
-  .top { display: flex; justify-content: center; align-items: baseline; gap: 2cqw; font: 900 5cqh var(--font); }
+  .top { display: flex; justify-content: center; align-items: baseline; gap: 2cqw; font: 900 5cqh var(--font); padding: 0.6cqh 2cqw; border-radius: 999px; background: rgba(12, 8, 18, 0.78); } /* 간판 그림 위 = 어두운 띠 (화면 점검 #32) */
   .sec { color: var(--accent); font-variant-numeric: tabular-nums; }
   .rule { margin: auto 0; max-width: 90%; font: 800 4.4cqh/1.5 var(--font); }
   .q { position: relative; margin: 0; padding: 2cqh 3cqw; border-radius: 2.4cqh; background: #fff7e0; color: #2a1f14; box-shadow: 0 0.8cqh 0 rgba(0, 0, 0, 0.35); font: 900 9.5cqh/1.25 var(--font); max-width: 92%; }
