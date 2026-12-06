@@ -595,7 +595,7 @@
   .cls { display: inline-block; margin-right: 0.7cqw; padding: 0.1cqw 0.8cqw; border-radius: 0.6cqw; background: var(--accent); color: var(--on-accent); font-size: var(--tv-body); vertical-align: 0.1cqw; }
   .tflow { flex: 1; min-width: 0; display: flex; gap: 0.25cqw; align-items: flex-start; padding-top: 0.5cqw; }
   .tflow.hide { visibility: hidden; }
-  .fs { display: flex; flex-direction: column; gap: 0.25cqw; min-width: 0; }
+  .fs { display: flex; flex-direction: column; gap: 0.25cqw; min-width: max-content; } /* 🐞 화면 점검 #10: 짧은 단계(📝 오늘 정리) 이름이 막대 폭에 잘리던 것 = 이름 폭만큼은 늘 보장 */
   .fs i { height: 0.7cqw; border-radius: 9px; background: color-mix(in srgb, var(--c) 40%, var(--surface-2)); }
   .fs em { font-style: normal; font-size: var(--tv-small); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: clip; text-align: center; }
   .fs.ok i { background: var(--ok); }
