@@ -577,7 +577,7 @@
 </div>
 
 <style>
-  .exband-tv { position: absolute; left: 50%; top: 2%; transform: translateX(-50%); z-index: 6; margin: 0; padding: 0.4em 1.4em; border-radius: 999px; border: 3px solid #ff8a8a; background: linear-gradient(90deg, #7a0d12, #c8232a, #7a0d12); color: #fff; font: 900 clamp(20px, 2.4vw, 40px) var(--font); box-shadow: 0 0 22px rgba(255, 60, 60, 0.7); white-space: nowrap; }
+  .exband-tv { position: absolute; left: 50%; top: 8.5%; transform: translateX(-50%); z-index: 6; margin: 0; padding: 0.4em 1.4em; border-radius: 999px; border: 3px solid #ff8a8a; background: linear-gradient(90deg, #7a0d12, #c8232a, #7a0d12); color: #fff; font: 900 clamp(20px, 2.4vw, 40px) var(--font); box-shadow: 0 0 22px rgba(255, 60, 60, 0.7); white-space: nowrap; } /* 🐞 화면 점검 #7: top 2% = 위 단계 막대를 덮음 → 막대 아래 */
   /* 📺 TV 글자 = 한 글꼴(테마 토큰 --font) · 크기 4단계 · 굵기 2단계(500 · 700) (#157 · arena/layout TV_FS 와 같은 값) */
   /* 📺 16:9 무대 (📜 2026-11-13 밤 선생님 「화면마다 비율이 달라도 16:9 에 맞춰 정돈」): 창이 어떤 비율이든 가운데 16:9 틀 하나 · 남는 곳 = 흐린 캠프 바탕(.tvout) · 모든 TV 화면이 이 틀 */
   .tvout { position: fixed; inset: 0; background: #0b0a08 center / cover no-repeat; filter: blur(18px) brightness(0.45); transform: scale(1.06); }
