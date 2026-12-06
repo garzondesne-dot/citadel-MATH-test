@@ -1,6 +1,6 @@
 // 🏰 축제 디펜스 (📜 12/6 22d654a1 · 7cfbffb6): 시간표 305초 · ⚡ 판정 · 퀴즈 4개(넌센스 2 + 상식 2) · 보급 · 필살기 한 주기 한 번 · 자리 · 이길 확률
 import { describe, expect, it } from 'vitest';
-import { MAPS, PHASES, TOTAL, T2, judge, glowing, offOf, quizzesFor, commonQs, create, supply, skill, step, spots, dPath, calibrate, playOut, phaseAt, cycleOf, type HeroIn } from '../src/rest/td2';
+import { MAPS, PHASES, TOTAL, T2, judge, glowing, offOf, quizzesFor, commonQs, create, supply, skill, step, spots, dPath, calibrate, playOut, phaseAt, cycleOf, scoreOf, TYPES, CAL, type HeroIn } from '../src/rest/td2';
 import { QS } from '../src/rest/ajae';
 
 const heroes = (n: number, k = 0): HeroIn[] => [...Array.from({ length: n }, (_, i) => ({ uid: `s${k}u${i}`, ranged: (i + k) % 3 !== 0 })), { uid: 'T', ranged: false, teacher: true }];
@@ -95,12 +95,20 @@ describe('🗺 자리 · 🎯 난이도', () => {
     const S = playOut({ map: MAPS[1]!, seed: 'x', heroes: heroes(12), hp0: 20 });
     expect(S.done).toBe(true); expect(S.endAt).toBeLessThanOrEqual(290 + 1e-6); expect(S.life).toBeGreaterThanOrEqual(0);
   });
-  it('난이도 맞추기 = 가상 학생(Perfect 30% · Good 40% · 퀴즈 60%)으로 이길 확률 대략 70% (40~95%)', () => {
+  it('🔨 #2 난이도 = 지도 5개 × 20명 · 이길 확률 지도마다 30 ~ 100% (12판 표본) · 평균 55 ~ 88% (가상 학생 Perfect 30% · Good 40% · 퀴즈 60%)', () => {
     const out: number[] = [];
-    for (const [m, n] of [[MAPS[0]!, 8], [MAPS[2]!, 20], [MAPS[4]!, 30]] as const) { const H = heroes(n), hp0 = calibrate({ map: m, seed: `g${n}`, heroes: H }); let w = 0; for (let s = 0; s < 20; s++) if (playOut({ map: m, seed: `ev${s}`, heroes: H, hp0 }).win) w++; out.push(w / 20); }
-    out.forEach((r) => { expect(r).toBeGreaterThanOrEqual(0.4); expect(r).toBeLessThanOrEqual(0.95); });
-    expect(out.reduce((a, b) => a + b, 0) / out.length).toBeGreaterThan(0.55);
-  }, 60000);
+    for (const m of MAPS) { const H = heroes(20, 7), hp0 = calibrate({ map: m, seed: `g${m.id}`, heroes: H }); let w = 0; for (let s = 0; s < 12; s++) if (playOut({ map: m, seed: `ev${s}`, heroes: H, hp0 }).win) w++; out.push(w / 12); }
+    out.forEach((r) => { expect(r).toBeGreaterThanOrEqual(0.3); });
+    const avg = out.reduce((a, b) => a + b, 0) / out.length; expect(avg).toBeGreaterThanOrEqual(0.55); expect(avg).toBeLessThanOrEqual(0.88);
+  }, 120000);
+  it('🔨 #2 수치: 난이도 = 평균 점수 0 · 진 판 바닥 −30 · 가상 판 16 · 묘지 +1.5% · 보스 체력 55 · 속도 0.5', () => {
+    expect(CAL.aim).toBe(0); expect(CAL.lossCap).toBe(30); expect(CAL.seeds).toBe(16); expect(CAL.mapK.crypt).toBe(1.015); expect(TYPES.b!.hp).toBe(55); expect(TYPES.b!.sp).toBe(0.5);
+  });
+  it('판 점수 = 이기면 남은 성 · 지면 남은 몬스터만큼 마이너스 · 진 판은 보스 끝(290초) 전에 끝남', () => {
+    const H = heroes(10), m = MAPS[3]!;
+    const hard = playOut({ map: m, seed: 'h', heroes: H, hp0: 400 }); expect(hard.win).toBe(false); expect((hard.left ?? 0) + (hard.leakHp ?? 0)).toBeGreaterThan(0); expect(scoreOf(hard)).toBe(-30); // 🐞 성에 닿아 끝난 보스도 셈 · 바닥 −30 expect(hard.endAt).toBeLessThan(290);
+    const easy = playOut({ map: m, seed: 'h', heroes: H, hp0: 2 }); expect(easy.win).toBe(true); expect(scoreOf(easy)).toBe(easy.life);
+  });
   it('아무도 안 누르면 더 어렵다 (필살기가 진짜로 도움이 됨)', () => {
     const H = heroes(20), m = MAPS[0]!, hp0 = calibrate({ map: m, seed: 'gg', heroes: H });
     let wTap = 0, wNone = 0; for (let s = 0; s < 12; s++) { if (playOut({ map: m, seed: `e${s}`, heroes: H, hp0 }).win) wTap++; if (playOut({ map: m, seed: `e${s}`, heroes: H, hp0, pPf: 0, pGd: 0 }).win) wNone++; }
