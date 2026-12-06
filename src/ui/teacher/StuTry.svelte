@@ -14,7 +14,7 @@
   import TV from '../tv/TV.svelte';
   import { clock } from '../clock.svelte';
   import Sheet from '../battle/Sheet.svelte';
-  import { driveFun, endRest, funOf, gamesOn, lgGo, startFun, stopFun, type Game } from '../../rest/run';
+  import { driveFun, endRest, funOf, gameBlock, gamesOn, lgGo, startFun, stopFun, type Game } from '../../rest/run';
 
   const { L, onclose, bots: nb = 4, prep, restAfter = '', nick = '나', trial = false }: { L: LessonPack; /** ended = 마무리까지 갔나 (👩‍🏫 체험판 첫 차시 보상) */ onclose: (ended?: boolean) => void; /** 🤖 봇 수 (📜 2026-11-17 #21 · 0~30 · 기본 5) */ bots?: number;
     /** 👩‍🏫 체험판 (#33): 방 설정 · 이 몬스터 다음 「다음 ▶」 = 🏕 쉼터 먼저 · 이름 · 📺 TV 화면 단추 */ prep?: (S: Store, code: string) => void; restAfter?: string; nick?: string; trial?: boolean } = $props();
@@ -56,7 +56,7 @@
   {#if pick && R}
     <Sheet onclose={() => (pick = false)} mainText="🏁 쉼터 끝내기" onmain={() => { endRest(S, code); pick = false; now = Date.now(); }}>
       {#snippet title()}🏕 놀이 고르기 <small>(선생님 대신)</small>{/snippet}
-      <div class="games" data-k="try-games">{#each gamesOn() as g (g.k)}<button type="button" data-k="try-game-{g.k}" disabled={!!fun} onclick={() => choose(g.k)}><i>{g.ic}</i>{g.name}</button>{/each}</div>
+      <div class="games" data-k="try-games">{#each gamesOn() as g (g.k)}<button type="button" data-k="try-game-{g.k}" disabled={!!fun || !!gameBlock(g.k, L.no)} title={gameBlock(g.k, L.no) || undefined} onclick={() => choose(g.k)}><i>{g.ic}</i>{g.name}</button>{/each}</div>
       {#if fun}<button type="button" class="stopf" data-k="try-fun-stop" onclick={() => { stopFun(S, code); now = Date.now(); }}>⏹ 이 놀이 그만 · 다른 놀이 고르기</button>{/if}
       {#if pickErr}<p class="perr" data-k="try-pick-err">{pickErr}</p>{/if}
     </Sheet>

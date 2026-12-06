@@ -57,7 +57,7 @@
   import Arena from './Arena.svelte';
   import { applyTheme, isTheme, type Theme } from '../../theme/theme';
   import ThemePicker from '../ThemePicker.svelte';
-  import { driveFun, endRest, funOf, GAMES, gamesOn, startFun, stopFun, tvBeat, type Game } from '../../rest/run';
+  import { driveFun, endRest, funOf, GAMES, gameBlock, gamesOn, startFun, stopFun, tvBeat, type Game } from '../../rest/run';
   import TdTV from '../rest/TdTV.svelte';
   import { bgm, bgmHold } from '../bgm';
   import { ladder } from '../../model/hero';
@@ -523,7 +523,7 @@
     {#if R && !isLobby(R) && !R.state.closed && view !== 'camp' && R.state.rest}
       <!-- 🏕 쉼터 동안 가운데 묶음 = 놀이 5개 (리모컨 시트와 같은 순서) -->
       <span class="sep"></span>
-      {#each gamesOn() as g (g.k)}<button type="button" class="t" class:on={fun?.kind === g.k && fun.phase !== 'end'} onclick={() => playGame(g.k)}>{g.ic}<small>{g.name}</small></button>{/each}
+      {#each gamesOn() as g (g.k)}<button type="button" class="t" class:on={fun?.kind === g.k && fun.phase !== 'end'} disabled={!!gameBlock(g.k, L.no)} title={gameBlock(g.k, L.no) || undefined} onclick={() => playGame(g.k)}>{g.ic}<small>{g.name}</small></button>{/each}
       <button type="button" class="t rend" data-k="dock-rest-end" onclick={() => endRest(S, code)}>🏁<small>쉼터 끝</small></button><!-- 🐞 11/23 선생님 「종합실에 쉼터로 들어가면 나오는 버튼이 없다」: 놀이 닫고 쉼터 전 단계 그대로 (「앞으로 ▶」= 쉼터 끝 + 다음 단계) -->
     {:else if R && !R.state.closed && view !== 'camp'}
       <!-- 📺 시안 (선생님 「1번 추천대로」 2026-11-14): 던전 대기실에서도 같은 도구 줄 + ▶ 수업 시작 -->
