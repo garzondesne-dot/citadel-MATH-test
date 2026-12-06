@@ -30,8 +30,9 @@
   .skp::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(8, 10, 14, 0) 40%, rgba(8, 10, 14, 0.55)); pointer-events: none; }
   .hb { position: absolute; left: 18px; bottom: 26px; z-index: 1; display: block; }
   .mon { position: absolute; right: 22px; bottom: 22px; z-index: 1; display: block; image-rendering: pixelated; background-repeat: no-repeat; }
-  .cap { position: absolute; left: 10px; top: 8px; z-index: 2; display: flex; flex-direction: column; color: #fff; text-shadow: 0 1px 2px #000; }
-  .cap b { font-size: 15px; } .cap small { font-size: 12.5px; opacity: 0.9; }
+  .cap { position: absolute; left: 8px; top: 8px; right: 60px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; color: #fff; text-shadow: 0 1px 2px #000; }
+  .cap b, .cap small { padding: 2px 8px; border-radius: 8px; background: rgba(8, 10, 14, 0.6); } /* 그림 위 글 = 어두운 띠 위에 (화면 점검 #25) */
+  .cap b { font-size: 15px; } .cap small { font-size: 14px; }
   .again { position: absolute; right: 8px; top: 8px; z-index: 2; width: 44px; height: 44px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, 0.35); background: rgba(8, 10, 14, 0.55); color: #fff; font-size: 15px; }
   .again:disabled { opacity: 0.4; }
 </style>

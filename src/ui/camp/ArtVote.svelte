@@ -4,7 +4,7 @@
   import { sfx } from '../sound.svelte';
   // 🎨 #98 그림마다 👍 · 🔁 바꿈 (스킬 도감 「바꿈」과 같은 뜻 = 이 그림을 새로 그려 주면 좋겠다) · 한 사람 한 표(다시 누르면 취소)
   //   trial = 체험판(저장 안 함 · 눌러 볼 수만)
-  const { S, pid, k, trial = false }: { S: Store; pid: string; k: string; trial?: boolean } = $props();
+  const { S, pid, k, trial = false, label = '이 그림' }: { S: Store; pid: string; k: string; trial?: boolean; label?: string } = $props(); // label = 같은 화면에 두 줄일 때 무엇의 그림인지 (화면 점검 #25)
   let mine = $state(0), up = $state(0), swap = $state(0), note = $state('');
   async function load(key: string) {
     const v = (S.fetch ? await S.fetch<Record<string, number>>(`artvote/${key}`).catch(() => null) : S.get<Record<string, number>>(`artvote/${key}`)) || {};
@@ -23,7 +23,7 @@
 </script>
 
 <div class="av" data-k="art-vote">
-  <span class="q">🎨 이 그림</span>
+  <span class="q">🎨 {label}</span>
   <button type="button" class:on={mine === 1} aria-pressed={mine === 1} data-k="art-up" onclick={() => set(1)}>👍 {up}</button>
   <button type="button" class:on={mine === -1} aria-pressed={mine === -1} data-k="art-swap" onclick={() => set(-1)}>🔁 바꿈 {swap}</button>
   {#if note}<small>{note}</small>{/if}

@@ -177,7 +177,7 @@
         <span class="chg">용사 바꾸기 ›{#if dots.hero}<i class="bdot" aria-label="살 수 있는 용사 있음"></i>{/if}</span>
       </span>
     </button>
-    {#if vS}<ArtVote S={vS} pid={vPid} k={artKey('hero', lkM)} trial={vTrial} />{/if}
+    {#if vS}<ArtVote S={vS} pid={vPid} k={artKey('hero', lkM)} trial={vTrial} label="용사 그림" />{/if}
     {#if teacher && onreset}<button type="button" class="treset" data-k="treset" onclick={() => (resetAsk = true)}>↺ 처음으로 되돌리기 <small>스킬 · 용사 · 💎 9,999 · 📜 30</small></button>{/if}
 
     <div class="htabs" role="tablist">
@@ -198,7 +198,7 @@
     {:else if tab === 'sk'}
       {#if tip96}<p class="tip">이제 용사마다 자기 속성 스킬만 · 다른 속성은 그 용사로</p>{/if}
       <SkillPreview hero={look.hero} enh={lv} fx={prev?.id ?? eq} n={prev?.n ?? 0} name={prev ? skillName(prev.id) : ''} sub={prev ? verdict(prev.tier) : ''} />
-      {#if vS && (prev?.id ?? eq)}<ArtVote S={vS} pid={vPid} k={artKey('skill', prev?.id ?? eq)} trial={vTrial} />{/if}
+      {#if vS && (prev?.id ?? eq)}<ArtVote S={vS} pid={vPid} k={artKey('skill', prev?.id ?? eq)} trial={vTrial} label="스킬 그림" />{/if}
       <p class="lab">{fam.name} · 위 Ⅰ → 아래 Ⅳ</p>
       <div class="lad">
         {#each lad as id, i (id)}
