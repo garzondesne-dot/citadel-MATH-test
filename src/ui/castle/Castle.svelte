@@ -290,7 +290,7 @@
         </div>
         {#if P && st}
           <div class="floor" class:sealed={sealedOf(P)}>
-            <p class="fh" data-k="castle-sum"><b>{P.floor}층 · {P.title}</b><small>처치 <b>{st.cleared}</b> / 열린 방 {st.plain.length} · {st.boss ? (st.bossOpen ? '👑 보스 방 열림' : `👑 ${st.need}방 처치하면 보스`) : ''}{preview ? '' : ` · 진도 ${upto}차시`}</small>{#if !preview && st.cleared < st.plain.length && st.cleared > 0}{@const left = st.plain.filter((r) => !recs[r.id]?.clear)}<small class="left" data-k="castle-left">🗝 남은 방 {left.map((r) => `${nn(r)}번`).join(' · ')}{st.boss && recs[st.boss.id]?.clear ? ' (보스는 처치함)' : ''}</small>{/if}</p>
+            <p class="fh" data-k="castle-sum"><b>{P.floor}층 · {P.title}</b><small>처치 <b>{st.cleared}</b> / 열린 방 {st.plain.length} · {st.boss ? (st.bossOpen ? '👑 보스 방 열림' : `👑 ${st.need}방 처치하면 보스`) : ''}{preview || upto >= 99 ? '' : ` · 진도 ${upto}차시`}</small>{#if !preview && st.cleared < st.plain.length && st.cleared > 0}{@const left = st.plain.filter((r) => !recs[r.id]?.clear)}<small class="left" data-k="castle-left">🗝 남은 방 {left.map((r) => `${nn(r)}번`).join(' · ')}{st.boss && recs[st.boss.id]?.clear ? ' (보스는 처치함)' : ''}</small>{/if}</p>
             <div class="rooms" role="radiogroup" aria-label="방">
               {#each P.rooms as r (r.id)}{@const on = st.isOpen(r)}{@const rr = recs[r.id]}
                 <button type="button" role="radio" class="room" class:on={pickR === r.id} class:boss={!!r.boss} class:lock={!on} class:clear={!!rr?.clear} aria-checked={pickR === r.id} data-room={r.id} data-open={on ? '1' : '0'} onclick={() => tile(r)}>
