@@ -1,6 +1,7 @@
 <script lang="ts">
   import DiffAsk from './battle/DiffAsk.svelte';
   import { TRIAL } from '../channel';
+  import { sayOf } from './tv/cards';
   import KeyGate from './q/KeyGate.svelte';
   import KeyChest from './q/KeyChest.svelte';
   import { serverNow } from './clock.svelte';
@@ -343,7 +344,7 @@
     <div class="bcard talk" data-k="talk">
       <span class="lab acc">📣 {step.kind === 'intro' ? '도입 · 수업을 시작해요' : '개념 설명'}</span>
       <b class="ttl">{step.title}</b>
-      {#if step.say}<p class="say"><SymText text={step.say} /></p>{/if}
+      {#if sayOf(step.say || '')}<p class="say"><SymText text={sayOf(step.say || '')} /></p>{/if}
       <PrepImg {S} {L} id={step.img || step.id} fb={step.id} alt={step.title} />
       {#if vidsAt(L, step.id).length}<div class="vbtns">{#each vidsAt(L, step.id) as v (v.key)}<button type="button" class="vbtn" data-k="talk-vid" class:on={vidOn === v.key} onclick={() => (vidOn = vidOn === v.key ? '' : v.key)}>{vidOn === v.key ? '🎬 영상 닫기' : v.n ? `🎬 개념 영상 ${v.n}` : '🎬 개념 영상 보기'}</button>{/each}</div>{#if vidOn && vidOf(L, vidOn)}<Vid {S} url={vidOf(L, vidOn)!} autoplay />{/if}{/if}
       <p class="muted">학습지를 펴고 선생님 설명을 들어요.</p>
