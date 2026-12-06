@@ -125,7 +125,7 @@
   {#if stoneSec > 0}<span class="stone-chip" role="status">🗿 {stoneHoly ? '홀리 방패' : '진필살기'} 석화 {stoneSec}초 · 지금 맞히면 💎</span>{/if}
   {#if chips.length}<div class="buffs">{#each chips as c, k (k)}<span class="buff" class:on={c.on}>{c.text}</span>{/each}</div>{/if}
   {#if hp && !shadow && !noMon}
-    <div class="mhp"><span>{hpLabel} · 체력 {hp.left} / {hp.max}</span><div class="b"><i class="hitfx-lag" style:width="{hp.max ? (hp.left / hp.max) * 100 : 0}%"></i><i class="cur" style:width="{hp.max ? (hp.left / hp.max) * 100 : 0}%"></i></div>{#if gauge}<div class="ag" class:hot={gauge.hot} class:blue={gauge.blue} data-k="atk-gauge"><i style:width="{Math.round(gauge.p * 100)}%"></i><span>{gauge.txt}</span></div>{/if}</div>
+    <div class="mhp"><span class="mhn"><em>{hpLabel}</em> <b>· 체력 {hp.left} / {hp.max}</b></span><div class="b"><i class="hitfx-lag" style:width="{hp.max ? (hp.left / hp.max) * 100 : 0}%"></i><i class="cur" style:width="{hp.max ? (hp.left / hp.max) * 100 : 0}%"></i></div>{#if gauge}<div class="ag" class:hot={gauge.hot} class:blue={gauge.blue} data-k="atk-gauge"><i style:width="{Math.round(gauge.p * 100)}%"></i><span>{gauge.txt}</span></div>{/if}</div>
   {/if}
   {#if minions && !noMon}
     <div class="minions">
@@ -181,7 +181,10 @@
   .buffs { position: absolute; z-index: 2; left: var(--s3); top: 64px; display: flex; flex-direction: column; gap: 6px; }
   .buff { height: 28px; padding: 0 10px; border-radius: 14px; background: rgba(8, 9, 12, 0.72); border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; font-size: var(--fs-small); font-weight: 700; display: flex; align-items: center; }
   .buff.on { border-color: var(--accent); color: var(--accent); }
-  .mhp { position: absolute; z-index: 2; top: calc(62px - var(--mh, 0px)); right: var(--s3); width: 170px; display: flex; flex-direction: column; gap: var(--s1); color: #fff; font-size: var(--fs-small); font-weight: 700; text-shadow: 0 1px 0 #000; text-align: right; }
+  .mhp { position: absolute; z-index: 2; top: calc(62px - var(--mh, 0px)); right: var(--s3); width: 200px; display: flex; flex-direction: column; gap: var(--s1); color: #fff; font-size: var(--fs-small); font-weight: 700; text-shadow: 0 1px 0 #000; text-align: right; }
+  .mhp .mhn { display: flex; justify-content: flex-end; gap: 4px; white-space: nowrap; min-width: 0; } /* 긴 이름 = 한 줄 말줄임 · 체력 숫자는 늘 보임 (화면 점검 #13) */
+  .mhp .mhn em { font-style: normal; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .mhp .mhn b { flex: none; font-weight: inherit; }
   .mhp .b { position: relative; height: 10px; border-radius: 5px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.25); }
   .mhp .b :global(.hitfx-lag) { height: 8px; border-radius: 4px; } /* 🎯 #54 흰 잔상 = 0.4초 머문 뒤 줄어듦 */
   .mhp .b i.cur { position: relative; z-index: 1; display: block; height: 8px; border-radius: 4px; background: var(--hp); transition: width 0.4s; }
