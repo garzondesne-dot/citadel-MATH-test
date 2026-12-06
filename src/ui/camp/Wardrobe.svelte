@@ -39,7 +39,7 @@
   <div class="pv" style:background={cardBgOf(view) || null} data-k="ward-preview" data-bg={view.cardBg ?? ''}>
     <span class="hero"><CosAura color={auraColorOf(view)} /><span class="spr"><HeroSprite id={lk} scale={1.5} aura={me.enh} play /></span></span>
     <span class="nm"><NameTag {name} on={view} /></span>
-    {#if furnOf(view).length}<span class="furn" data-k="ward-furn">{#each furnOf(view) as f (f)}<img src={COS_BY[f]?.img} alt={COS_BY[f]?.name} />{/each}</span>{/if}
+    {#if furnOf(view).length}<span class="fpv" data-k="ward-furn">{#each furnOf(view) as f (f)}<img src={COS_BY[f]?.img} alt={COS_BY[f]?.name} />{/each}</span>{/if}
     {#if fxSw}<span class="fxs" style:--c={fxSw} data-k="ward-fx">⚔ 공격 색</span>{/if}
   </div>
   <div class="tabs" role="tablist">
@@ -61,16 +61,17 @@
 
 <style>
   .wal { margin-left: 8px; font: 700 14px var(--font); color: var(--gem, #6cc6ff); }
-  .pv { position: relative; display: grid; justify-items: center; gap: 8px; padding: 16px 12px 14px; border-radius: 16px; background: var(--surface-2); min-height: 190px; overflow: hidden; }
+  .pv { flex: none; position: relative; display: grid; justify-items: center; gap: 8px; padding: 16px 12px 14px; border-radius: 16px; background: var(--surface-2); min-height: 190px; overflow: hidden; }
   .hero { position: relative; display: grid; place-items: end center; min-height: 120px; }
   .spr { position: relative; z-index: 1; }
   .nm { font: 700 16px var(--font); color: var(--text); }
   .fxs { position: absolute; right: 10px; top: 10px; padding: 2px 10px; border-radius: 999px; font: 700 13px var(--font); color: #fff; background: color-mix(in srgb, var(--c) 70%, #000); box-shadow: 0 0 10px var(--c); }
-  .tabs { position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px; scrollbar-width: none; background: var(--surface); } /* 물건이 많아 내려도 종류 탭은 위에 남음 */
+  .tabs { flex: none; position: sticky; top: 0; z-index: 3; display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px; scrollbar-width: none; background: var(--surface); } /* 물건이 많아 내려도 종류 탭은 위에 남음 */
+  /* 화면 점검 #18: 미리 보기 가구 칸 이름이 「furn」이면 아래 격자 그림(class = 종류 furn)까지 화면 왼쪽 아래로 떠서 → .fpv · 낮은 화면(태블릿 가로)에서 탭 줄이 눌려 윗선만 보이던 것 → flex: none */
   .tabs button { flex: none; }
   .tabs button { flex: none; min-height: 40px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--text-2); font: 700 14px var(--font); display: inline-flex; gap: 4px; align-items: center; }
   .tabs button.on { background: var(--accent); color: #1a1206; border-color: var(--accent); }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-bottom: 8px; }
+  .grid { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding-bottom: 8px; }
   .it { min-height: 88px; display: grid; justify-items: center; align-content: center; gap: 4px; padding: 8px 4px; border-radius: 12px; border: 2px solid var(--line); background: var(--surface-2); color: var(--text); font: 600 14px var(--font); box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35); }
   .it:active { transform: translateY(2px); box-shadow: none; }
   .it.sel { border-color: var(--accent); }
@@ -82,7 +83,7 @@
   .sw.cardBg { width: 40px; height: 28px; border-radius: 6px; }
   .sw.img { width: auto; height: 40px; max-width: 64px; object-fit: contain; image-rendering: pixelated; background: none; border-radius: 6px; }
   .sw.img.cardBg { width: 30px; height: 40px; object-fit: cover; }
-  .furn { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; align-items: flex-end; }
-  .furn img { height: 34px; image-rendering: pixelated; }
+  .fpv { position: absolute; left: 8px; bottom: 8px; display: flex; gap: 4px; align-items: flex-end; }
+  .fpv img { height: 34px; image-rendering: pixelated; }
   .toast { position: sticky; bottom: 0; margin: 4px 0 0; padding: 8px 12px; border-radius: 12px; background: rgba(0, 0, 0, 0.7); color: #fff; font: 600 14px var(--font); text-align: center; }
 </style>
