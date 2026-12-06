@@ -395,7 +395,7 @@
 {#if gtoast && !paperOn()}<div class="gtoast" role="status">{gtoast}</div>{/if}
 {#if petriToast.msg && !paperOn()}{#key petriToast.at}<div class="gtoast petri" role="status" data-k="petri-toast">{petriToast.msg}</div>{/key}{/if}<!-- 🗿 석화 중 맞힘 (📜 11/19) -->
 <SymSheet />
-{#if readyAsk}
+{#if readyAsk && scout?.on && scout.id === readyAsk}<!-- 🐞 화면 점검 #1: 단계가 바뀌면(정찰 끝) 확인 시트가 남아 다음 화면을 덮던 것 -->
 <Sheet onclose={() => (readyAsk = '')}>
   {#snippet title()}📝 학습지 빈칸을 모두 채웠나요?{/snippet}
   {#snippet act()}<div class="rdyrow"><button type="button" class="btn2" data-k="ready-no" onclick={() => (readyAsk = '')}>아직</button><button type="button" class="btn" data-k="ready-yes" onclick={() => { scoutReady(S, code, readyAsk, uid); readyAsk = ''; }}>네 · 준비 완료</button></div>{/snippet}
