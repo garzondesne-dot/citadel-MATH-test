@@ -213,7 +213,7 @@
   .who { display: flex; align-items: baseline; gap: var(--s2); } .who b { font-size: 15px; } .who small { font-size: 12.5px; color: var(--text-2); }
   .bub { margin: 0; padding: 10px 12px; border-radius: 4px 14px 14px 14px; background: var(--surface-2); font-size: 15px; line-height: 1.45; }
   .rep { margin: 0; font-size: 13px; color: var(--ok); }
-  .qk { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+  .qk { display: flex; flex-wrap: wrap; gap: 6px; } /* 옆으로 밀려 「내일 이야기하자」가 잘리던 것 → 줄바꿈 (화면 점검 #29) */
   .qk button { flex: none; height: 36px; padding: 0 12px; border-radius: 18px; border: 1px solid var(--line); background: var(--bg); color: var(--text); font: 700 13.5px var(--font); box-shadow: 0 3px 0 var(--press-sh); }
   .qk button.on { border-color: var(--accent); color: var(--accent); }
   .rw { display: grid; grid-template-columns: minmax(0, 1fr) 48px 72px; gap: 6px; }
