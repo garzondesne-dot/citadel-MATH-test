@@ -3,7 +3,7 @@
 받은 그림(마젠타 #FF00FF 바탕 · 8배 확대 · 칸 줄) → 투명 · 원래 크기(nearest) · 칸마다 발 기준선 맞춤 → 한 줄(또는 여러 줄) webp 시트
   칸 = 원본을 cols × rows 로 고르게 나눈 뒤 칸마다 보이는 부분만 찾아 · 모든 칸 같은 배율(가장 큰 칸이 cell 의 94%) · 아래 가운데 정렬
 사용: python3 -I tools/art/td2cut.py <번호> <그림.png> [출력 폴더=public/art/td2]
-  번호 = td2-1 · td2-2 · td2-3 · td2-4 · td2-5 · td2-6 (지도 배경 td2-m1~m5 = 16:9 로 줄여 webp 만)
+  번호 = td2-1 · td2-2 · td2-3 · td2-4 · td2-5 · td2-6 (지도 배경 td2-m1~m5 = 16:9 · 원래 512×288 webp)
 """
 import os
 import sys
@@ -67,11 +67,11 @@ def cut_map(no, src, out):
     im = Image.open(src).convert('RGB')
     W, H = im.size
     tw = min(W, round(H * 16 / 9)); th = round(tw * 9 / 16)
-    im = im.crop(((W - tw) // 2, (H - th) // 2, (W - tw) // 2 + tw, (H - th) // 2 + th)).resize((1920, 1080), Image.NEAREST)
+    im = im.crop(((W - tw) // 2, (H - th) // 2, (W - tw) // 2 + tw, (H - th) // 2 + th)).resize((512, 288), Image.NEAREST)  # 주문 = 원래 512×288 × 4배 → 원래 크기로 (TV 가 nearest 로 키움 · 어중간한 배율로 도트가 깨지지 않게)
     os.makedirs(out, exist_ok=True)
     dst = os.path.join(out, f'td2-map-{MAPS[no]}-v1.webp')
-    im.save(dst, 'WEBP', quality=88)
-    print(f'✅ {no} → {dst} · 1920×1080')
+    im.save(dst, 'WEBP', lossless=True)
+    print(f'✅ {no} → {dst} · 512×288 (TV 에서 nearest 로 키움)')
 
 
 if __name__ == '__main__':
