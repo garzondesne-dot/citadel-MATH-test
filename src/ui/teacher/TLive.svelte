@@ -428,7 +428,7 @@
       <button type="button" data-slot="heal" data-k="heal-first" class:hot={!!order.length} disabled={!order.length} aria-label={order.length ? `⚔ 보급 · 🙋① ${nl(numOf(order[0]!))}번 ${pname(order[0]!)}` : '⚔ 보급 · 도움 요청 없음'} onclick={() => order[0] && release(order[0])}><i>⚔</i>보급</button>
     </div>
     <div class="tact"><button type="button" class="btn2" aria-label="앞 단계" disabled={i <= 0} onclick={() => prevStep(S, L, code)}>◀</button><button type="button" class="btn" class:locked={gLock > 0 && !R?.state.rest} data-k="main" data-lock={gLock || undefined} onclick={() => (funJoin ? goFun() : main())}>{gLock > 0 && !R?.state.rest ? `🔒 ⚡ 에너지 · 아직 ${gLock}명 더` : mainText}</button></div>
-    <div class="lbar"><i class="live"></i><span>{trialRm ? '👩‍🏫 체험판' : live.test ? '🧪 테스트' : `${live.cls}반`} · {L.no ? `${L.no}차시` : '🌀'} · <b>수업 중</b>{left != null ? ` · ${mmss(left)}` : ''}</span><button type="button" data-k="qr-open" onclick={() => (sheet = 'qr')}>📷 입장 QR</button><button type="button" onclick={() => (sheet = 'ask')}>수업 닫기</button></div>
+    <div class="lbar"><i class="live"></i><span><b>수업 중</b>{left != null ? ` · ${mmss(left)}` : ''}</span><!-- 반 · 차시 = 위 막대에 있음 · 여기선 뺌 (화면 점검 #9) --><button type="button" data-k="qr-open" onclick={() => (sheet = 'qr')}>📷 입장 QR</button><button type="button" onclick={() => (sheet = 'ask')}>수업 닫기</button></div>
   {/if}
 
   {#if undoU}<p class="toast utoast" role="status">✔ {numOf(undoU.u)} {pname(undoU.u)} ⚔ 보급했어요 (칼 +1)<button type="button" onclick={undo}>되돌리기</button></p>{/if}
@@ -669,7 +669,7 @@
   @keyframes slin { from { transform: translateX(72px); opacity: 0.2; } to { transform: none; opacity: 1; } }
   .q { display: flex; gap: 6px; align-items: center; height: 40px; }
   .qm { flex: none; width: 58px; height: 40px; border-radius: 10px; border: 1px solid var(--bad); background: #3a1416; color: #fff; position: relative; padding: 0; font: 800 17px/1 var(--font); display: grid; place-items: center; overflow: hidden; }
-  .qm::before { content: '↻'; position: absolute; inset: 0; display: grid; place-items: center; font: 700 40px/1 system-ui, sans-serif; color: #fff; opacity: 0.22; }
+  .qm::before { content: '↻'; position: absolute; inset: 0; display: grid; place-items: center; font: 700 32px/1 system-ui, sans-serif; color: #fff; opacity: 0.22; }
   .qm b { position: relative; } .qm.lob { border-color: var(--accent); background: #3a2e10; color: var(--accent); } .qm:active { transform: scale(0.95); }
   .hint { flex: 1; min-width: 0; font-size: 12px; color: var(--text-2); line-height: 1.3; }
   .qs { flex: 1; min-width: 0; display: flex; gap: 4px; overflow: hidden; }
