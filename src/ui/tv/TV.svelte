@@ -190,6 +190,10 @@
     if (!R || R.state.closed) return { k: null };
     const sc = (h: { max: number; left: number } | null) => (h && h.max ? 0.1 + 0.6 * (1 - Math.max(0, h.left) / h.max) : 0.1);
     if (isLobby(R)) return { k: 'lobby' };
+    if (R.state.rest && fun?.kind === 'td' && (fun as unknown as { v?: number }).v === 2) { // 🎉 축제 디펜스: 👑 보스 웨이브 = 보스 곡 · 이기면 승리 곡 · 나머지 = 디펜스 곡
+      const tf = fun as unknown as { g: number; phase: string; res?: { win: boolean } }, k = (R as unknown as { tdl?: Record<string, { k?: string }> }).tdl?.[tf.g]?.k;
+      return { k: tf.phase === 'end' ? (tf.res?.win ? 'win' : 'td') : k === 'boss' ? 'boss-1' : 'td' };
+    }
     if (R.state.rest) return { k: fun && fun.phase !== 'end' ? fun.kind : fun?.kind === 'td' ? 'td' : 'rest' };
     if (step?.kind === 'monster') { const n = L.steps.filter((x) => x.kind === 'monster').findIndex((x) => x.id === step.id); return { k: `raid-${(Math.max(0, n) % 3) + 1}`, scale: sc(hp) }; }
     if (step?.kind === 'boss') return bhp?.won ? { k: 'win' } : { k: `boss-${untrack(() => bossAlt(code || 'local'))}`, scale: sc(bhp) };
