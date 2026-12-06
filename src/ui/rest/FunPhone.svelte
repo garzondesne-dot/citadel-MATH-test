@@ -11,6 +11,7 @@
   import { funOf, nunCheer, nunPress, payFun, pick, type AnyFun } from '../../rest/run';
   import FUNQ from '../../rest/funq.json';
   import TdPhone from './TdPhone.svelte';
+  import Td2Phone from './Td2Phone.svelte';
   import DrgPhone from './DrgPhone.svelte';
   import AjPhone from './AjPhone.svelte';
   import LgPhone from './LgPhone.svelte';
@@ -114,6 +115,8 @@
       <div class="ic">🏕</div><b class="h">잠깐 쉬어 가요</b>
       <div class="ring rdim">{mmss(restLeft)}</div>
       <p class="bub">선생님이 놀이를 고르는 중</p>
+    {:else if isTd && (f as unknown as { v?: number }).v === 2}
+      <Td2Phone {S} {R} {code} {uid} {now} />
     {:else if isTd}
       <TdPhone {S} {R} {code} {uid} {now} />
     {:else if isLg}
