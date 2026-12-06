@@ -47,7 +47,7 @@
   <div class="ph"><div class="phs" data-k="try-scroll">{#key code}<Student {S} {L} {code} uid="me" num={0} {nick} />{/key}</div>{#if tvOn}<div class="tvw" data-k="try-tv"><TV {S} {L} live={{ code, cls: 'test', lesson: L.id, test: true }} now={clock.now} embed /></div>{/if}</div>
   <nav class="rbar" class:t={trial} aria-label="진행 리모컨" data-k="try-remote">
     <button type="button" aria-label="앞 단계" data-k="try-prev" disabled={!R || isLobby(R)} onclick={() => go(-1)}>◀</button>
-    {#if joinN >= 0}<button type="button" class="nx" data-k="try-go" onclick={() => { const mn = (fun?.kind as string) === 'akt' ? 4 : 2; if (joinN < mn) { pickErr = `${mn}명부터 시작해요`; pick = true; } else lgGo(S, code); now = Date.now(); }}>▶ {(fun?.kind as string) === 'lg' ? '🏁' : '🥏'} 출발 {joinN}명</button>{:else}<button type="button" class="nx" aria-label="다음 단계" data-k="try-next" disabled={!R || isEnd(L, R)} onclick={() => go(1)}>다음 ▶</button>{/if}
+    {#if joinN >= 0}<button type="button" class="nx" data-k="try-go" onclick={() => { const mn = (fun?.kind as string) === 'akt' ? 4 : 2; if (joinN < mn) { pickErr = `${mn}명부터 시작해요`; pick = true; } else lgGo(S, code); now = Date.now(); }}>{(fun?.kind as string) === 'lg' ? '🏁' : '🥏'} 출발 {joinN}명</button>{:else}<button type="button" class="nx" aria-label="다음 단계" data-k="try-next" disabled={!R || isEnd(L, R)} onclick={() => go(1)}>다음 ▶</button>{/if}
     <button type="button" class:on={!!R?.state.rest} aria-pressed={!!R?.state.rest} aria-label="쉼터" data-k="try-rest" disabled={!R || isLobby(R)} onclick={restBtn}>🏕</button>
     <button type="button" class:on={!!R?.state.focus} aria-pressed={!!R?.state.focus} aria-label="집중" data-k="try-focus" disabled={!R || isLobby(R)} onclick={() => { setFocus(S, code, !R?.state.focus); now = Date.now(); }}>⏸</button>
     {#if trial}<button type="button" class:on={tvOn} aria-pressed={tvOn} aria-label="📺 TV 화면 보기" data-k="try-tv-btn" onclick={() => (tvOn = !tvOn)}>📺</button>{/if}
@@ -77,5 +77,5 @@
   .games button:disabled { opacity: 0.4; } .games i { font-style: normal; font-size: 22px; }
   .stopf { margin-top: 12px; width: 100%; min-height: 48px; border-radius: var(--r-sm); border: 1px solid var(--bad); background: var(--surface-2); color: var(--text); font: 700 15px var(--font); }
   .perr { margin: 8px 0 0; color: var(--bad); font-size: 14px; }
-  .rbar button:disabled { opacity: 0.4; } .rbar .nx { background: var(--accent); color: var(--on-accent); border: 0; } .rbar .on { border: 2px solid var(--accent); } .rbar .x { border-color: var(--bad); }
+  .rbar button:disabled { opacity: 0.4; } .rbar .nx { background: var(--accent); color: var(--on-accent); border: 0; white-space: nowrap; padding: 0 4px; } /* 한 줄 (화면 점검 #16) */ .rbar .on { border: 2px solid var(--accent); } .rbar .x { border-color: var(--bad); }
 </style>
