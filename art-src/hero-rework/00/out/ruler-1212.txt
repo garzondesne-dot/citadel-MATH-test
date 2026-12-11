@@ -1,0 +1,13 @@
+hero-sword-v7.webp#row0 1.0✔ · 1.0✔ · 1.0✔ · 1.0✔
+hero-sword-v7.webp#row1 1.0✔ · 0.96△ · 0.98✔ · 0.98✔
+hero-sword-v7.webp#row3 0.98✔
+hero-sword-v7.webp#row4 0.94△ · 0.94△
+hero-sword-v7.webp#row6 0.96△ · 0.84✖
+hero-sword-v7.webp#row9 0.88✖ · 0.94△
+hero-sword-v7.webp#row10 0.96△ · 0.9✖
+hero-sword-v7.webp#row11 0.94△ · 0.98✔
+00_walk_v1r-cells.png 1.02✔ · 1.0✔ · 1.02✔ · 1.0✔ · 1.0✔ · 1.02✔
+00_cheer_v2-cells.png 1.02✔ · 1.0✔ · 1.04△ · 1.0✔
+00_rise_v3-cells.png 0.98✔ · 1.02✔ · 1.0✔
+00_hit_v5-cells.png 0.9✖ · 0.96△ · 0.98✔ · 1.02✔
+00_charge_v1-cells.png 0.96△ · 0.96△ · 0.92✖
