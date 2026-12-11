@@ -100,6 +100,7 @@ def scale_rgba(img: Image.Image, k: float) -> Image.Image:
 
 # 📜 요청 #5: Flow 가 8:1 캔버스로만 뽑으니 칸이 모자란 동작은 더 뽑고 골라 씀 (주문 칸 수 · 받은 칸 수 → 쓸 칸)
 ORDER = {'idle': 8, 'walk': 6, 'attack': 4, 'hit': 2, 'win': 2, 'fall': 2, 'cheer': 4, 'portal': 4, 'sit': 2, 'rise': 3, 'think': 2, 'pant': 2, 'charge': 3, 'emote': 8}  # 📜 12/12 선생님 채택 hit_v6 = 2칸 (젖힘 · 버팀) · 요청 #6 의 4칸은 되돌림
+GROUND = {'fall', 'sit'}
 PICK = {('rise', 4): [0, 1, 2]}  # rise 4번째 = 3번째 자세 그대로 · hit 4칸은 모두 씀
 
 
@@ -146,6 +147,8 @@ def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0, pick=None
     low = max(bbox(np.asarray(im)[..., 3])[3] - round((foot + 1) * k) for im in ims)
     for i, (c, im) in enumerate(zip(raw, ims)):
         dx = round(CELL_W / 2 - cx * k); dy = FOOT_Y - round((foot + 1) * k) - low
+        if mo in GROUND:  # 쓰러짐 · 앉기 = 칸마다 몸 아래 끝을 바닥(135)에 (뛰는 칸 없음 · 무릎 · 누운 몸이 뜨지 않게)
+            dy = FOOT_Y - bbox(np.asarray(im)[..., 3])[3]
         cell = Image.new('RGBA', (CELL_W, CELL_H), (0, 0, 0, 0)); cell.alpha_composite(im, (dx, dy)) if dx >= 0 and dy >= 0 else cell.paste(im, (dx, dy), im)
         a = np.asarray(cell)[..., 3]; b = bbox(a)
         clip = bool(b and (b[0] == 0 or b[1] == 0 or b[2] == CELL_W - 1 or b[3] == CELL_H - 1))

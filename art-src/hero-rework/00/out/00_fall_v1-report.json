@@ -1,0 +1,25 @@
+{
+ "src": "00_fall_v1.png",
+ "got": 2,
+ "pick": null,
+ "reverse": false,
+ "cells": 2,
+ "ref": 0,
+ "scale": 0.5756,
+ "frames": [
+  {
+   "i": 0,
+   "h": 118,
+   "foot": 135,
+   "cx": 126.0,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 88,
+   "foot": 135,
+   "cx": 129.2,
+   "clip": false
+  }
+ ]
+}
