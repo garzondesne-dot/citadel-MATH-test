@@ -1,0 +1,22 @@
+{
+ "src": "00_hit_v2.png",
+ "cells": 2,
+ "ref": 0,
+ "scale": 0.2652,
+ "frames": [
+  {
+   "i": 0,
+   "h": 118,
+   "foot": 135,
+   "cx": 130.0,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 116,
+   "foot": 135,
+   "cx": 124.5,
+   "clip": false
+  }
+ ]
+}

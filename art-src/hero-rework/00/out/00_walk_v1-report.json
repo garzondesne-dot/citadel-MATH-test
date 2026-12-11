@@ -1,0 +1,50 @@
+{
+ "src": "00_walk_v1.png",
+ "cells": 6,
+ "ref": 0,
+ "scale": 0.4097,
+ "frames": [
+  {
+   "i": 0,
+   "h": 118,
+   "foot": 135,
+   "cx": 128.7,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 119,
+   "foot": 135,
+   "cx": 128.0,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 118,
+   "foot": 135,
+   "cx": 125.2,
+   "clip": false
+  },
+  {
+   "i": 3,
+   "h": 118,
+   "foot": 135,
+   "cx": 130.5,
+   "clip": false
+  },
+  {
+   "i": 4,
+   "h": 118,
+   "foot": 135,
+   "cx": 129.4,
+   "clip": false
+  },
+  {
+   "i": 5,
+   "h": 118,
+   "foot": 135,
+   "cx": 125.8,
+   "clip": false
+  }
+ ]
+}

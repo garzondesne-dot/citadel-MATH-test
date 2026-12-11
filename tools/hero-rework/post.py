@@ -98,7 +98,7 @@ def scale_rgba(img: Image.Image, k: float) -> Image.Image:
     return Image.fromarray(out)
 
 
-def strip(path, cells, out_dir, ref=0, colors=0, name=None):
+def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0):
     src = Image.open(path).convert('RGB')
     rgba = key_green(np.asarray(src))
     W, H = src.size; cw = W / cells
@@ -107,14 +107,16 @@ def strip(path, cells, out_dir, ref=0, colors=0, name=None):
     if any(b is None for b in boxes):
         sys.exit(f'빈 칸이 있음: {[i for i, b in enumerate(boxes) if b is None]}')
     ref_h = boxes[ref][3] - boxes[ref][1] + 1
-    k = HEIGHT / ref_h
+    k = scale or HEIGHT / ref_h  # --scale = 같은 캔버스로 뽑은 다른 띠(서 있는 칸이 없는 줄)와 같은 배율
     foot = max(b[3] for b in boxes)  # 띠에서 가장 낮은 발끝 = 바닥 (점프 칸은 위로 뜬 그대로)
     cx = float(np.median([leg_cx(c[..., 3]) for c in raw]))
     sheet = Image.new('RGBA', (CELL_W * cells, CELL_H), (0, 0, 0, 0))
     rep = {'src': os.path.basename(path), 'cells': cells, 'ref': ref, 'scale': round(k, 4), 'frames': []}
-    for i, c in enumerate(raw):
-        im = scale_rgba(Image.fromarray(c), k)
-        dx = round(CELL_W / 2 - cx * k); dy = round(FOOT_Y + 1 - (foot + 1) * k)
+    ims = [scale_rgba(Image.fromarray(c), k) for c in raw]
+    # 줄인 뒤 실제 가장 낮은 발끝이 정확히 135 에 오게 (반올림 ±1 보정)
+    low = max(bbox(np.asarray(im)[..., 3])[3] - round((foot + 1) * k) for im in ims)
+    for i, (c, im) in enumerate(zip(raw, ims)):
+        dx = round(CELL_W / 2 - cx * k); dy = FOOT_Y - round((foot + 1) * k) - low
         cell = Image.new('RGBA', (CELL_W, CELL_H), (0, 0, 0, 0)); cell.alpha_composite(im, (dx, dy)) if dx >= 0 and dy >= 0 else cell.paste(im, (dx, dy), im)
         a = np.asarray(cell)[..., 3]; b = bbox(a)
         clip = bool(b and (b[0] == 0 or b[1] == 0 or b[2] == CELL_W - 1 or b[3] == CELL_H - 1))
@@ -159,8 +161,8 @@ def face(path, out_dir, grid=4, n=13, size=256, name=None):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
-    s = sp.add_parser('strip'); s.add_argument('png'); s.add_argument('--cells', type=int, required=True); s.add_argument('--ref', type=int, default=0, help='키 기준 칸(서 있는 칸)'); s.add_argument('--colors', type=int, default=0); s.add_argument('--out', default='out'); s.add_argument('--name')
+    s = sp.add_parser('strip'); s.add_argument('png'); s.add_argument('--cells', type=int, required=True); s.add_argument('--ref', type=int, default=0, help='키 기준 칸(서 있는 칸)'); s.add_argument('--colors', type=int, default=0); s.add_argument('--scale', type=float, default=0.0, help='배율 직접 (서기 칸 없는 줄 · 같은 캔버스 띠의 배율)'); s.add_argument('--out', default='out'); s.add_argument('--name')
     f = sp.add_parser('face'); f.add_argument('png'); f.add_argument('--grid', type=int, default=4); f.add_argument('--n', type=int, default=13); f.add_argument('--size', type=int, default=256); f.add_argument('--out', default='out'); f.add_argument('--name')
     a = ap.parse_args()
-    r = strip(a.png, a.cells, a.out, a.ref, a.colors, a.name) if a.cmd == 'strip' else face(a.png, a.out, a.grid, a.n, a.size, a.name)
+    r = strip(a.png, a.cells, a.out, a.ref, a.colors, a.name, a.scale) if a.cmd == 'strip' else face(a.png, a.out, a.grid, a.n, a.size, a.name)
     print(json.dumps(r, ensure_ascii=False))
