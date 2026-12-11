@@ -1,0 +1,166 @@
+#!/usr/bin/env python3
+"""🧙 용사 재정비 뒤처리 (📜 요청 #2 · 2026-12-11) — Nano Banana 3 / PixelLab 이 뽑은 초록 바탕 그림 → 게임 칸
+
+  동작 줄(가로 띠 N칸)  →  칸 256 × 144 · 키 118 · 발끝 y=135 · 가운데 · 알파 0/255
+  표정 세트(4 × 4 격자) →  13칸 정사각 초상 (얼굴 가운데 · 크기 같음)
+
+  python3 -I tools/hero-rework/post.py strip 00_walk_v1.png --cells 6 --out out/
+  python3 -I tools/hero-rework/post.py face  19_face_v1.png --out out/
+
+  순서: ① 초록 #00FF00 빼기(초록 쪽으로 치우친 가장자리 번짐도 빼고 남은 초록기 제거)
+        ② 칸 나누기 ③ 칸마다 가장 큰 덩어리 + 거기 붙은 것만 남김(워터마크 ✦ · 먼지 = 떨어진 작은 조각 지움)
+        ④ 띠 전체를 같은 배율로(서기 칸 키 → 118) · 같은 아래 기준(가장 낮은 발끝 → 135) — 점프 칸은 위로 뜬 그대로
+        ⑤ 가운데 = 다리(아래 30%) 가운데를 x=128 에 ⑥ (선택) 색 수 줄이기 --colors 64
+  원본은 바꾸지 않음 · 결과 = <이름>-cells.png + <이름>-report.json + <이름>-check.png(발끝 · 키 선 그린 확인용)
+"""
+import argparse, json, os, sys
+from collections import deque
+import numpy as np
+from PIL import Image
+
+CELL_W, CELL_H, FOOT_Y, HEIGHT = 256, 144, 135, 118
+
+
+def key_green(rgb: np.ndarray) -> np.ndarray:
+    """초록 바탕 → 알파. 초록이 빨강 · 파랑보다 확실히 크면 바탕(번짐 포함) · 남은 칸은 초록기 빼기(despill)."""
+    r, g, b = (rgb[..., i].astype(np.int16) for i in range(3))
+    m = np.maximum(r, b)
+    bg = (g - m > 60) | ((g > 150) & (g - m > 35))
+    out = rgb.copy()
+    spill = (~bg) & (g > m)  # 남은 가장자리 초록기 = 초록을 빨강 · 파랑 큰 값까지 내림
+    out[..., 1] = np.where(spill, m, g).astype(np.uint8)
+    a = np.where(bg, 0, 255).astype(np.uint8)
+    return np.dstack([out, a])
+
+
+def components(mask: np.ndarray):
+    """4-이웃 덩어리 (scipy 없이) → [(크기, [(y, x)…])] 큰 것부터"""
+    h, w = mask.shape
+    seen = np.zeros_like(mask, bool)
+    comps = []
+    ys, xs = np.nonzero(mask)
+    for y0, x0 in zip(ys, xs):
+        if seen[y0, x0]:
+            continue
+        q = deque([(y0, x0)]); seen[y0, x0] = True; pts = []
+        while q:
+            y, x = q.popleft(); pts.append((y, x))
+            for dy, dx in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+                ny, nx = y + dy, x + dx
+                if 0 <= ny < h and 0 <= nx < w and mask[ny, nx] and not seen[ny, nx]:
+                    seen[ny, nx] = True; q.append((ny, nx))
+        comps.append((len(pts), pts))
+    comps.sort(key=lambda c: -c[0])
+    return comps
+
+
+def clean(cell: np.ndarray, gap: int = 6, min_keep: float = 0.004) -> np.ndarray:
+    """가장 큰 덩어리 + 그 상자에서 gap 안에 있는 덩어리만 남김 · 떨어진 작은 조각(워터마크 ✦ · 먼지)은 지움"""
+    a = cell[..., 3] > 0
+    comps = components(a)
+    if not comps:
+        return cell
+    total = a.sum()
+    keep = np.zeros_like(a)
+    pts = np.array(comps[0][1]); y0, x0 = pts.min(0) - gap; y1, x1 = pts.max(0) + gap
+    for n, p in comps:
+        p = np.array(p)
+        py0, px0 = p.min(0); py1, px1 = p.max(0)
+        near = not (py1 < y0 or py0 > y1 or px1 < x0 or px0 > x1)
+        if n == comps[0][0] or (near and n >= max(4, total * min_keep * 0.1)) or n >= total * 0.15:
+            keep[p[:, 0], p[:, 1]] = True
+    out = cell.copy(); out[..., 3] = np.where(keep, 255, 0)
+    return out
+
+
+def bbox(a: np.ndarray):
+    ys, xs = np.nonzero(a > 0)
+    return (xs.min(), ys.min(), xs.max(), ys.max()) if len(xs) else None
+
+
+def leg_cx(a: np.ndarray):
+    b = bbox(a)
+    if not b: return None
+    x0, y0, x1, y1 = b; top = y1 - int((y1 - y0) * 0.3)
+    xs = np.nonzero(a[top:y1 + 1] > 0)[1]
+    return float(xs.mean()) if len(xs) else (x0 + x1) / 2
+
+
+def scale_rgba(img: Image.Image, k: float) -> Image.Image:
+    """줄이기: 색은 premultiplied 로 LANCZOS · 알파는 128 문턱(반투명 없음)"""
+    w, h = max(1, round(img.width * k)), max(1, round(img.height * k))
+    arr = np.asarray(img).astype(np.float32)
+    pm = arr.copy(); pm[..., :3] *= arr[..., 3:4] / 255
+    sm = np.asarray(Image.fromarray(pm.clip(0, 255).astype(np.uint8)).resize((w, h), Image.LANCZOS)).astype(np.float32)
+    al = sm[..., 3:4]
+    rgb = np.where(al > 0, sm[..., :3] * 255 / np.maximum(al, 1), 0)
+    out = np.dstack([rgb, np.where(al[..., 0] >= 128, 255, 0)]).clip(0, 255).astype(np.uint8)
+    return Image.fromarray(out)
+
+
+def strip(path, cells, out_dir, ref=0, colors=0, name=None):
+    src = Image.open(path).convert('RGB')
+    rgba = key_green(np.asarray(src))
+    W, H = src.size; cw = W / cells
+    raw = [clean(rgba[:, round(i * cw):round((i + 1) * cw)]) for i in range(cells)]
+    boxes = [bbox(c[..., 3]) for c in raw]
+    if any(b is None for b in boxes):
+        sys.exit(f'빈 칸이 있음: {[i for i, b in enumerate(boxes) if b is None]}')
+    ref_h = boxes[ref][3] - boxes[ref][1] + 1
+    k = HEIGHT / ref_h
+    foot = max(b[3] for b in boxes)  # 띠에서 가장 낮은 발끝 = 바닥 (점프 칸은 위로 뜬 그대로)
+    cx = float(np.median([leg_cx(c[..., 3]) for c in raw]))
+    sheet = Image.new('RGBA', (CELL_W * cells, CELL_H), (0, 0, 0, 0))
+    rep = {'src': os.path.basename(path), 'cells': cells, 'ref': ref, 'scale': round(k, 4), 'frames': []}
+    for i, c in enumerate(raw):
+        im = scale_rgba(Image.fromarray(c), k)
+        dx = round(CELL_W / 2 - cx * k); dy = round(FOOT_Y + 1 - (foot + 1) * k)
+        cell = Image.new('RGBA', (CELL_W, CELL_H), (0, 0, 0, 0)); cell.alpha_composite(im, (dx, dy)) if dx >= 0 and dy >= 0 else cell.paste(im, (dx, dy), im)
+        a = np.asarray(cell)[..., 3]; b = bbox(a)
+        clip = bool(b and (b[0] == 0 or b[1] == 0 or b[2] == CELL_W - 1 or b[3] == CELL_H - 1))
+        rep['frames'].append({'i': i, 'h': int(b[3] - b[1] + 1), 'foot': int(b[3]), 'cx': round(leg_cx(a), 1), 'clip': clip})
+        sheet.paste(cell, (i * CELL_W, 0))
+    if colors:
+        q = sheet.convert('RGBA').quantize(colors=colors, method=Image.Quantize.FASTOCTREE, dither=Image.Dither.NONE).convert('RGBA')
+        qa = np.asarray(q).copy(); qa[..., 3] = np.asarray(sheet)[..., 3]; sheet = Image.fromarray(qa); rep['colors'] = colors
+    os.makedirs(out_dir, exist_ok=True)
+    base = name or os.path.splitext(os.path.basename(path))[0]
+    sheet.save(os.path.join(out_dir, f'{base}-cells.png'), optimize=True)
+    chk = Image.new('RGBA', sheet.size, (40, 44, 52, 255)); chk.alpha_composite(sheet)
+    px = chk.load()
+    for x in range(sheet.width):
+        px[x, FOOT_Y] = (255, 80, 80, 255); px[x, FOOT_Y - HEIGHT + 1] = (80, 200, 255, 255)
+    chk.resize((chk.width * 2, chk.height * 2), Image.NEAREST).save(os.path.join(out_dir, f'{base}-check.png'))
+    json.dump(rep, open(os.path.join(out_dir, f'{base}-report.json'), 'w'), ensure_ascii=False, indent=1)
+    return rep
+
+
+def face(path, out_dir, grid=4, n=13, size=256, name=None):
+    src = Image.open(path).convert('RGB'); rgba = key_green(np.asarray(src))
+    W, H = src.size; cw, ch = W / grid, H / grid
+    cells = []
+    for i in range(n):
+        r, c = divmod(i, grid)
+        cells.append(clean(rgba[round(r * ch):round((r + 1) * ch), round(c * cw):round((c + 1) * cw)]))
+    boxes = [bbox(c[..., 3]) for c in cells]
+    hmax = max(b[3] - b[1] + 1 for b in boxes if b); wmax = max(b[2] - b[0] + 1 for b in boxes if b); k = min(size * 0.92 / hmax, size * 0.96 / wmax)
+    sheet = Image.new('RGBA', (size * n, size), (0, 0, 0, 0)); rep = {'src': os.path.basename(path), 'n': n, 'scale': round(k, 4), 'faces': []}
+    for i, (c, b) in enumerate(zip(cells, boxes)):
+        if not b: rep['faces'].append({'i': i, 'empty': True}); continue
+        im = scale_rgba(Image.fromarray(c[b[1]:b[3] + 1, b[0]:b[2] + 1]), k)
+        cell = Image.new('RGBA', (size, size), (0, 0, 0, 0)); cell.alpha_composite(im, ((size - im.width) // 2, size - im.height))  # 어깨 = 칸 아래 · 가운데
+        sheet.paste(cell, (i * size, 0)); rep['faces'].append({'i': i, 'w': im.width, 'h': im.height})
+    os.makedirs(out_dir, exist_ok=True); base = name or os.path.splitext(os.path.basename(path))[0]
+    sheet.save(os.path.join(out_dir, f'{base}-faces.png'), optimize=True)
+    json.dump(rep, open(os.path.join(out_dir, f'{base}-report.json'), 'w'), ensure_ascii=False, indent=1)
+    return rep
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sp = ap.add_subparsers(dest='cmd', required=True)
+    s = sp.add_parser('strip'); s.add_argument('png'); s.add_argument('--cells', type=int, required=True); s.add_argument('--ref', type=int, default=0, help='키 기준 칸(서 있는 칸)'); s.add_argument('--colors', type=int, default=0); s.add_argument('--out', default='out'); s.add_argument('--name')
+    f = sp.add_parser('face'); f.add_argument('png'); f.add_argument('--grid', type=int, default=4); f.add_argument('--n', type=int, default=13); f.add_argument('--size', type=int, default=256); f.add_argument('--out', default='out'); f.add_argument('--name')
+    a = ap.parse_args()
+    r = strip(a.png, a.cells, a.out, a.ref, a.colors, a.name) if a.cmd == 'strip' else face(a.png, a.out, a.grid, a.n, a.size, a.name)
+    print(json.dumps(r, ensure_ascii=False))
