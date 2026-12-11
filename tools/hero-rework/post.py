@@ -99,8 +99,8 @@ def scale_rgba(img: Image.Image, k: float) -> Image.Image:
 
 
 # 📜 요청 #5: Flow 가 8:1 캔버스로만 뽑으니 칸이 모자란 동작은 더 뽑고 골라 씀 (주문 칸 수 · 받은 칸 수 → 쓸 칸)
-ORDER = {'walk': 6, 'cheer': 4, 'rise': 3, 'charge': 3, 'hit': 2, 'emote': 8}
-PICK = {('rise', 4): [0, 1, 2], ('hit', 4): [0, 2]}  # rise 4번째 = 3번째 자세 그대로 · hit = 움찔 · 움찔 · 버팀 · 버팀
+ORDER = {'walk': 6, 'cheer': 4, 'rise': 3, 'charge': 3, 'hit': 4, 'emote': 8}  # 📜 요청 #6 hit = 4칸 (움찔 크게 · 움찔 작게 · 버팀 · 바로 섬)
+PICK = {('rise', 4): [0, 1, 2]}  # rise 4번째 = 3번째 자세 그대로 · hit 4칸은 모두 씀
 
 
 def motion_of(path):
