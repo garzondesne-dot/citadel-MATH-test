@@ -98,11 +98,40 @@ def scale_rgba(img: Image.Image, k: float) -> Image.Image:
     return Image.fromarray(out)
 
 
-def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0):
+# 📜 요청 #5: Flow 가 8:1 캔버스로만 뽑으니 칸이 모자란 동작은 더 뽑고 골라 씀 (주문 칸 수 · 받은 칸 수 → 쓸 칸)
+ORDER = {'walk': 6, 'cheer': 4, 'rise': 3, 'charge': 3, 'hit': 2, 'emote': 8}
+PICK = {('rise', 4): [0, 1, 2], ('hit', 4): [0, 2]}  # rise 4번째 = 3번째 자세 그대로 · hit = 움찔 · 움찔 · 버팀 · 버팀
+
+
+def motion_of(path):
+    b = os.path.basename(path).split('_')
+    return b[1] if len(b) > 2 else ''
+
+
+def distinct_pick(raw, want):
+    """규칙이 없을 때: 바로 옆 칸과 가장 닮은 칸부터 빼서 want 칸 남김 (같은 자세를 두 번 그린 칸 = 버림)"""
+    keep = list(range(len(raw)))
+    def diff(i, j):
+        a, b = raw[i][..., 3] > 0, raw[j][..., 3] > 0
+        return (a ^ b).sum() / max(1, (a | b).sum())
+    while len(keep) > want:
+        d = [diff(keep[k], keep[k - 1]) for k in range(1, len(keep))]
+        keep.pop(1 + int(np.argmin(d)))  # 뒤 칸을 뺌 (앞 칸 = 먼저 그린 자세 유지)
+    return keep
+
+
+def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0, pick=None, reverse=False):
     src = Image.open(path).convert('RGB')
     rgba = key_green(np.asarray(src))
     W, H = src.size; cw = W / cells
     raw = [clean(rgba[:, round(i * cw):round((i + 1) * cw)]) for i in range(cells)]
+    got, mo = cells, motion_of(path)
+    if pick is None and ORDER.get(mo, cells) < cells:
+        pick = PICK.get((mo, cells)) or distinct_pick(raw, ORDER[mo])
+    if pick:
+        raw = [raw[i] for i in pick]; cells = len(raw)
+    if reverse:
+        raw = raw[::-1]
     boxes = [bbox(c[..., 3]) for c in raw]
     if any(b is None for b in boxes):
         sys.exit(f'빈 칸이 있음: {[i for i, b in enumerate(boxes) if b is None]}')
@@ -111,7 +140,7 @@ def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0):
     foot = max(b[3] for b in boxes)  # 띠에서 가장 낮은 발끝 = 바닥 (점프 칸은 위로 뜬 그대로)
     cx = float(np.median([leg_cx(c[..., 3]) for c in raw]))
     sheet = Image.new('RGBA', (CELL_W * cells, CELL_H), (0, 0, 0, 0))
-    rep = {'src': os.path.basename(path), 'cells': cells, 'ref': ref, 'scale': round(k, 4), 'frames': []}
+    rep = {'src': os.path.basename(path), 'got': got, 'pick': pick, 'reverse': reverse, 'cells': cells, 'ref': ref, 'scale': round(k, 4), 'frames': []}
     ims = [scale_rgba(Image.fromarray(c), k) for c in raw]
     # 줄인 뒤 실제 가장 낮은 발끝이 정확히 135 에 오게 (반올림 ±1 보정)
     low = max(bbox(np.asarray(im)[..., 3])[3] - round((foot + 1) * k) for im in ims)
@@ -161,8 +190,8 @@ def face(path, out_dir, grid=4, n=13, size=256, name=None):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sp = ap.add_subparsers(dest='cmd', required=True)
-    s = sp.add_parser('strip'); s.add_argument('png'); s.add_argument('--cells', type=int, required=True); s.add_argument('--ref', type=int, default=0, help='키 기준 칸(서 있는 칸)'); s.add_argument('--colors', type=int, default=0); s.add_argument('--scale', type=float, default=0.0, help='배율 직접 (서기 칸 없는 줄 · 같은 캔버스 띠의 배율)'); s.add_argument('--out', default='out'); s.add_argument('--name')
+    s = sp.add_parser('strip'); s.add_argument('png'); s.add_argument('--cells', type=int, required=True); s.add_argument('--ref', type=int, default=0, help='키 기준 칸(서 있는 칸)'); s.add_argument('--colors', type=int, default=0); s.add_argument('--scale', type=float, default=0.0, help='배율 직접 (서기 칸 없는 줄 · 같은 캔버스 띠의 배율)'); s.add_argument('--out', default='out'); s.add_argument('--name'); s.add_argument('--pick', help='쓸 칸 번호 (예: 0,2) · 없으면 PICK 규칙 → 닮은 칸 빼기'); s.add_argument('--reverse', action='store_true', help='칸 순서 거꾸로 (뒤로 걷는 걷기)')
     f = sp.add_parser('face'); f.add_argument('png'); f.add_argument('--grid', type=int, default=4); f.add_argument('--n', type=int, default=13); f.add_argument('--size', type=int, default=256); f.add_argument('--out', default='out'); f.add_argument('--name')
     a = ap.parse_args()
-    r = strip(a.png, a.cells, a.out, a.ref, a.colors, a.name, a.scale) if a.cmd == 'strip' else face(a.png, a.out, a.grid, a.n, a.size, a.name)
+    r = strip(a.png, a.cells, a.out, a.ref, a.colors, a.name, a.scale, [int(x) for x in a.pick.split(',')] if a.pick else None, a.reverse) if a.cmd == 'strip' else face(a.png, a.out, a.grid, a.n, a.size, a.name)
     print(json.dumps(r, ensure_ascii=False))

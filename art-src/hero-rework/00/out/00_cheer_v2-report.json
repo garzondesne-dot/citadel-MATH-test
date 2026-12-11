@@ -1,0 +1,39 @@
+{
+ "src": "00_cheer_v2.png",
+ "got": 4,
+ "pick": null,
+ "reverse": false,
+ "cells": 4,
+ "ref": 0,
+ "scale": 0.4111,
+ "frames": [
+  {
+   "i": 0,
+   "h": 118,
+   "foot": 135,
+   "cx": 127.4,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 118,
+   "foot": 135,
+   "cx": 127.5,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 121,
+   "foot": 135,
+   "cx": 127.2,
+   "clip": false
+  },
+  {
+   "i": 3,
+   "h": 118,
+   "foot": 135,
+   "cx": 127.7,
+   "clip": false
+  }
+ ]
+}
