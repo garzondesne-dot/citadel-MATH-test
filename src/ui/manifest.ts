@@ -52,6 +52,8 @@ export const DUNGEONS: Record<string, string> = {
   // 🎲 랜덤 던전 배경 12 (📜 2026-11-14 🎨 「배경화면12종」 · 던전마다 하나 · 원본 1672 × 941 → 정확히 절반)
   ...Object.fromEntries(Array.from({ length: 12 }, (_, i) => { const k = `d${String(i + 1).padStart(2, '0')}`; return [`rd-${k}`, `art/rdun/bg-${k}-v1h.webp`]; })),
 };
+/** 📦 차시 팩 theme 검사 = 화면이 그리는 배경 표(DUNGEONS) 그대로 (🔨 2026-12-12 · rd-d01~12 가 「도감에 없어요」로 막히던 것) · 빈 값 = 기본 배경 */
+export const themeOk = (t?: string) => !t || Object.prototype.hasOwnProperty.call(DUNGEONS, t);
 export const dungeonOf = (theme?: string) => `${import.meta.env.BASE_URL}${DUNGEONS[theme || ''] ?? DUNGEONS['01-burrow']}`;
 
 // 용사 (정식 heroesV2 · 칸 80 × 64 · 4열 × 12줄 · 0줄 = idle · 2줄 = 공격 · 8줄 = 앉기) — b7: 31명 (그림 파일 이름 = hero-data.json sprite)

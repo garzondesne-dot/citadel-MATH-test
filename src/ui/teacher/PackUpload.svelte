@@ -16,7 +16,7 @@
   import { SUBJ } from '../../engine/subject';
   import { optLabel } from '../../engine/input';
   import { ATTACKS } from '../../raid/attacks';
-  import { spriteOf } from '../manifest';
+  import { spriteOf, themeOk } from '../manifest';
   import { CASTLE_PATH, checkCastle, diffRooms, floorName, forgetCastle, spanOf, storeOf, type CastleChecked } from '../../school/castle';
   import { addCastles, castles } from '../../school/castles.svelte';
   import { diffLine, mergePack, sameNo, tally, toTrash } from '../../school/packMerge';
@@ -27,7 +27,7 @@
   const builtIn = new Set(SUBJ.lessons.map((p) => p.id));
   const look = {
     sheet: (r: string) => { try { spriteOf(r); return true; } catch { return false; } },
-    theme: (t: string) => !t || t in SUBJ.themes.dungeons,
+    theme: themeOk,
     attack: (a: string) => a in ATTACKS,
     builtIn: (id: string) => builtIn.has(id) || PACKS.some((p) => p.id === id),
   };

@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { checkMedia, checkUpload, matchCells, spriteName, unpackZip, ZIP_MAX } from '../src/school/packUpload';
+import { themeOk } from '../src/ui/manifest';
 import { zipSync, strToU8 } from 'fflate';
 import { SUBJ } from '../src/engine/subject';
 import { ATTACKS } from '../src/raid/attacks';
@@ -11,7 +12,7 @@ import type { Question } from '../src/model/types';
 const DIR = 'tools/pack-upload/';
 const look = {
   sheet: (r: string) => (r.split(':')[0]!.replace(/@.*$/, '') in SUBJ.themes.sheets),
-  theme: (t: string) => !t || t in SUBJ.themes.dungeons,
+  theme: themeOk, // 화면 배경 표 그대로 (🔨 2026-12-12)
   attack: (a: string) => a in ATTACKS,
   builtIn: (id: string) => SUBJ.lessons.some((p) => p.id === id),
 };
