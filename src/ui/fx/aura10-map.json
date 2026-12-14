@@ -209,5 +209,11 @@
   "cell": 160,
   "scale": 1.0,
   "keep": true
+ },
+ "hero-witch-v12.webp": {
+  "src": "aura10-witch-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.05
  }
 }
