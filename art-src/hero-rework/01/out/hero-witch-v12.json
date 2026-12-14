@@ -1,0 +1,15 @@
+{
+ "idle": "v7 숨쉬기 띠 8칸",
+ "walk": "v7 4칸",
+ "attack": "v7 4칸",
+ "hit": "hit_v1 2칸",
+ "win": "win_v1 2칸",
+ "fall": "fall_v1 2칸",
+ "cheer": "cheer_v1 4칸",
+ "portal": "v7 4칸",
+ "sit": "sit_v1 2칸",
+ "rise": "rise_v1 3칸",
+ "think": "think_v1 2칸",
+ "pant": "pant_v1 8칸",
+ "charge": "charge_v1 3칸"
+}
