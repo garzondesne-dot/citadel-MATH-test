@@ -1,0 +1,39 @@
+{
+ "src": "08_attack_v1.png",
+ "got": 4,
+ "pick": null,
+ "reverse": false,
+ "cells": 4,
+ "ref": 0,
+ "scale": 0.4111,
+ "frames": [
+  {
+   "i": 0,
+   "h": 128,
+   "foot": 135,
+   "cx": 125.7,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 116,
+   "foot": 135,
+   "cx": 140.1,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 119,
+   "foot": 135,
+   "cx": 116.8,
+   "clip": false
+  },
+  {
+   "i": 3,
+   "h": 119,
+   "foot": 135,
+   "cx": 130.5,
+   "clip": false
+  }
+ ]
+}
