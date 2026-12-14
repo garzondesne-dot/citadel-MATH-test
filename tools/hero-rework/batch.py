@@ -35,5 +35,12 @@ for f in files:
         shutil.copy(cells, f'{page}/art/')
         H.setdefault('cands', {})[f'{item}_{ver}'] = [item, f'art/{os.path.basename(cells)}', N[item], SEC[item][0], bool(SEC[item][1]), ver, f"{r['got']}칸", ru]
     res[item] = f"{r['got']}칸 · {ru}"
-if heroes is not None: json.dump(heroes, open(f'{page}/data/heroes.json', 'w'), ensure_ascii=False)
+if heroes is not None:
+    # 🎨 색 맞추기 (옛 숨쉬기 띠 기준) → 고친 칸을 점검실에 다시 복사 · 크게 다르면 표시
+    ref = f"{page}/{H['idle8']}" if H.get('idle8') else None
+    if ref and os.path.exists(ref):
+        try: col = json.loads(run(f'{HERE}/colormatch.py', ref, no)); H['color'] = col; res['color'] = col
+        except Exception as e: res['color'] = f'색 맞추기 실패 {e}'
+        for f2 in glob.glob(f'{out}/{no}_*-cells.png') + glob.glob(f'{out}/{no}_face_*-faces.png'): shutil.copy(f2, f'{page}/art/')
+    json.dump(heroes, open(f'{page}/data/heroes.json', 'w'), ensure_ascii=False)
 print(json.dumps({'no': no, 'scale': scale, 'items': res}, ensure_ascii=False, indent=1))
