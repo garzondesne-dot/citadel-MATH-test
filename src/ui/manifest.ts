@@ -69,9 +69,15 @@ export const ANIM: Record<HPose, [number, number, number, boolean?]> = { idle: [
 export type HLayout = { cols: number; rows: number; atkRow: number; sitRow: number; idle: [number, number]; anim: Record<HPose, [number, number, number, boolean?]> };
 const V12: HLayout = { cols: 8, rows: 13, atkRow: 2, sitRow: 8, idle: [8, 1.3], anim: { idle: [0, 8, 1.3], walk: [1, 6, 0.9], attack: [2, 4, 0.48], hit: [3, 2, 0.5], win: [4, 2, 0.7], fall: [5, 2, 0.6, true], heal: [6, 4, 0.8], portal: [7, 4, 0.9, true], sit: [8, 2, 1.6], healed: [0, 8, 1.3], think: [10, 2, 1.4], pant: [11, 8, 0.8] } };
 const V7: HLayout = { cols: HERO.cols, rows: HERO.rows, atkRow: HERO.atkRow, sitRow: HERO.sitRow, idle: [4, 1.28], anim: ANIM };
-export const SHEET_V12 = new Set(['hero-sword-v12.webp']);
+export const SHEET_V12 = new Set(['hero-sword-v12.webp', 'hero-witch-v12.webp']);
+/** 시트마다 다른 칸 수 (옛 v7 줄을 그대로 채택해 칸이 덜 찬 줄) · 📜 2026-12-14 누아 걷기 = 옛 4칸 */
+const V12_OVR: Record<string, Partial<HLayout['anim']>> = { 'hero-witch-v12.webp': { walk: [1, 4, 0.64] } };
+const L12 = new Map<string, HLayout>();
 /** 그 용사 시트의 칸 배치 (id 없음 = 이 기기 출전 용사) */
-export const layoutOf = (id: number = savedLook().hero): HLayout => (SHEET_V12.has(heroOf(id).sprite || '') ? V12 : V7);
+export const layoutOf = (id: number = savedLook().hero): HLayout => {
+  const s = heroOf(id).sprite || ''; if (!SHEET_V12.has(s)) return V7;
+  let L = L12.get(s); if (!L) { L = V12_OVR[s] ? { ...V12, anim: { ...V12.anim, ...V12_OVR[s] } } : V12; L12.set(s, L); } return L;
+};
 /** 그 용사 시트에서 그 동작 = [줄, 칸 수, 한 바퀴 초, 한 번만] */
 export const animOf = (id: number | undefined, p: HPose) => layoutOf(id).anim[p];
 /** CSS background-size (시트 칸 배치대로) */
@@ -83,7 +89,7 @@ import { AWK_HAVE, heroKey } from '../model/hero';
 { // 🌟 #29 금발 시트 = 로안 시트 색만 바꿈 → 칸 상자 · 머리 자리 같음
   const B = BBOX as unknown as { heroes: Record<string, unknown>; heads?: Record<string, unknown> };
   B.heroes['hero-blond-v1.webp'] = B.heroes['hero-sword-v3c.webp']; if (B.heads) B.heads['hero-blond-v1.webp'] = B.heads['hero-sword-v3c.webp'];
-  B.heroes['hero-sword-v12.webp'] = B.heroes['hero-sword-v7.webp']; if (B.heads) B.heads['hero-sword-v12.webp'] = B.heads['hero-sword-v7.webp']; // 🧙 v12 서기 칸 = v7 서기 칸 그대로
+  for (const k of ['sword', 'witch']) { B.heroes[`hero-${k}-v12.webp`] = B.heroes[`hero-${k}-v7.webp`]; if (B.heads) B.heads[`hero-${k}-v12.webp`] = B.heads[`hero-${k}-v7.webp`]; } // 🧙 v12 서기 칸 = v7 서기 칸 그대로
   for (const k of AWK_HAVE.map(heroKey)) for (const a of [`hero-${k}-awk-v7.webp`, `hero-${k}-awk-v8.webp`, `hero-${k}-awk-v9.webp`, `hero-${k}-awk-v10.webp`]) { const o = `hero-${k}-v7.webp`; B.heroes[a] ??= B.heroes[o] ?? B.heroes[o.replace('-v7.', '-v8.')] ?? B.heroes[o.replace('-v7.', '-v11.')]; if (B.heads) B.heads[a] ??= B.heads[o] ?? B.heads[o.replace('-v7.', '-v8.')] ?? B.heads[o.replace('-v7.', '-v11.')]; } // ⚡ #83 각성 시트 = 같은 칸 · 같은 자리
 }
 type Box = [number, number, number, number];
@@ -96,6 +102,7 @@ export const HERO_HD: Record<string, { cw: number; ch: number; k: number; base: 
   // 🧙 #50 용사 세밀화 v4 시트 31명 (tools/hero-hd/cut_v4.py · 칸 256 × 144 · 서 있기 키 118 · 발 = 아래 8) · 11/17 덧: 로안 · 에이라 · 🌟 각성한 로안(unmix = 흰 빛 고리 되돌림) → 33명 + 각성 모두 새 시트
   'hero-sword-v7.webp': { cw: 256, ch: 144, k: 2, base: 8 },
   'hero-sword-v12.webp': { cw: 256, ch: 144, k: 2, base: 8 }, // 🧙 용사 재정비 v12 (8열 × 13줄 · layoutOf)
+  'hero-witch-v12.webp': { cw: 256, ch: 144, k: 2, base: 8 },
   'hero-valkyrie-v7.webp': { cw: 256, ch: 144, k: 2, base: 8 },
   'hero-blond-v7.webp': { cw: 256, ch: 144, k: 2, base: 8 },
   // ⚡ #83 각성 시트 (hero-v2 docs/handoff/assets/hero-awaken · v5 와 같은 칸 · 그림이 온 용사만 · 모습 id = 100 + 용사)
