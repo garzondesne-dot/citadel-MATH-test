@@ -1,0 +1,39 @@
+{
+ "src": "02_portal_v1.png",
+ "got": 4,
+ "pick": null,
+ "reverse": false,
+ "cells": 4,
+ "ref": 0,
+ "scale": 0.4097,
+ "frames": [
+  {
+   "i": 0,
+   "h": 119,
+   "foot": 135,
+   "cx": 128.8,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 120,
+   "foot": 135,
+   "cx": 126.0,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 98,
+   "foot": 135,
+   "cx": 125.8,
+   "clip": false
+  },
+  {
+   "i": 3,
+   "h": 65,
+   "foot": 133,
+   "cx": 131.4,
+   "clip": false
+  }
+ ]
+}

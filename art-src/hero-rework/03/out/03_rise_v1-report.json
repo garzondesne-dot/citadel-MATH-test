@@ -1,0 +1,32 @@
+{
+ "src": "03_rise_v1.png",
+ "got": 3,
+ "pick": null,
+ "reverse": false,
+ "cells": 3,
+ "ref": 0,
+ "scale": 0.4097,
+ "frames": [
+  {
+   "i": 0,
+   "h": 109,
+   "foot": 135,
+   "cx": 127.9,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 115,
+   "foot": 134,
+   "cx": 132.4,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 118,
+   "foot": 134,
+   "cx": 126.2,
+   "clip": false
+  }
+ ]
+}

@@ -1,0 +1,25 @@
+{
+ "src": "03_sit_v1.png",
+ "got": 2,
+ "pick": null,
+ "reverse": false,
+ "cells": 2,
+ "ref": 0,
+ "scale": 0.4097,
+ "frames": [
+  {
+   "i": 0,
+   "h": 116,
+   "foot": 135,
+   "cx": 128.6,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 119,
+   "foot": 135,
+   "cx": 126.5,
+   "clip": false
+  }
+ ]
+}
