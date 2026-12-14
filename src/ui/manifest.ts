@@ -63,6 +63,19 @@ export const HERO = { w: 80, h: 64, cols: 4, rows: 12, idleRow: 0, atkRow: 2, si
 /** 🎞 용사 모션 표 = 정식 assets/manifest.js anims 그대로 (📜 2026-11-14 머리 🔨 「용사 공격할 때 공격 모션으로 안 나가 · 모션 전부 점검」): [줄, 칸 수, 한 바퀴 초, 한 번만] */
 export type HPose = 'idle' | 'walk' | 'attack' | 'hit' | 'win' | 'fall' | 'heal' | 'portal' | 'sit' | 'healed' | 'think' | 'pant';
 export const ANIM: Record<HPose, [number, number, number, boolean?]> = { idle: [0, 4, 1.28], walk: [1, 4, 0.64], attack: [2, 4, 0.48], hit: [3, 1, 0.4], win: [4, 2, 0.7], fall: [5, 2, 0.6, true], heal: [6, 2, 0.7], portal: [7, 4, 0.9, true], sit: [8, 2, 1.6], healed: [9, 2, 0.8], think: [10, 2, 1.4], pant: [11, 2, 0.5] };
+/** 🧙 용사 재정비 v12 시트 (📜 2026-12-14 선생님 「로안 v12 베타에 넣기」 · art-src/hero-rework/STANDARD.md): 8열 × 13줄 · 칸 256 × 144 그대로
+ *  줄 = 0 대기(숨쉬기 8) · 1 걷기 6 · 2 공격 4 · 3 맞음 2 · 4 기쁨 2 · 5 쓰러짐 2 · 6 응원 4(옛 힐 시전 자리) · 7 차원문 4 · 8 앉기 2 · 9 일어서기 3 · 10 생각 2 · 11 헉헉 8 · 12 필살기 모으기 3
+ *  힐 받음(healed)은 없앰 → 대기 줄 · 옛 시트(4열 × 12줄) 용사는 ANIM 그대로 */
+export type HLayout = { cols: number; rows: number; atkRow: number; sitRow: number; idle: [number, number]; anim: Record<HPose, [number, number, number, boolean?]> };
+const V12: HLayout = { cols: 8, rows: 13, atkRow: 2, sitRow: 8, idle: [8, 1.3], anim: { idle: [0, 8, 1.3], walk: [1, 6, 0.9], attack: [2, 4, 0.48], hit: [3, 2, 0.5], win: [4, 2, 0.7], fall: [5, 2, 0.6, true], heal: [6, 4, 0.8], portal: [7, 4, 0.9, true], sit: [8, 2, 1.6], healed: [0, 8, 1.3], think: [10, 2, 1.4], pant: [11, 8, 0.8] } };
+const V7: HLayout = { cols: HERO.cols, rows: HERO.rows, atkRow: HERO.atkRow, sitRow: HERO.sitRow, idle: [4, 1.28], anim: ANIM };
+export const SHEET_V12 = new Set(['hero-sword-v12.webp']);
+/** 그 용사 시트의 칸 배치 (id 없음 = 이 기기 출전 용사) */
+export const layoutOf = (id: number = savedLook().hero): HLayout => (SHEET_V12.has(heroOf(id).sprite || '') ? V12 : V7);
+/** 그 용사 시트에서 그 동작 = [줄, 칸 수, 한 바퀴 초, 한 번만] */
+export const animOf = (id: number | undefined, p: HPose) => layoutOf(id).anim[p];
+/** CSS background-size (시트 칸 배치대로) */
+export const heroBgSize = (id?: number) => { const L = layoutOf(id); return `${L.cols * 100}% ${L.rows * 100}%`; };
 // 🎯 캐릭터 정중앙 (#121): 그림 틀(80 × 64 · 256)이 아니라 보이는 부분(알파 상자 · tools/make-sprite-bbox.py) 가운데를 칸 가운데 · 발을 칸 아래 기준선에
 //   가로 = 서 있는 줄(0) 상자 가운데(공격 줄도 몸이 같은 자리 · 무기가 뻗어도 흔들리지 않게) · 앉기 줄(8)은 그 줄 상자 · 세로 = 그 줄 상자 아래
 import BBOX from './sprite-bbox.json';
@@ -70,6 +83,7 @@ import { AWK_HAVE, heroKey } from '../model/hero';
 { // 🌟 #29 금발 시트 = 로안 시트 색만 바꿈 → 칸 상자 · 머리 자리 같음
   const B = BBOX as unknown as { heroes: Record<string, unknown>; heads?: Record<string, unknown> };
   B.heroes['hero-blond-v1.webp'] = B.heroes['hero-sword-v3c.webp']; if (B.heads) B.heads['hero-blond-v1.webp'] = B.heads['hero-sword-v3c.webp'];
+  B.heroes['hero-sword-v12.webp'] = B.heroes['hero-sword-v7.webp']; if (B.heads) B.heads['hero-sword-v12.webp'] = B.heads['hero-sword-v7.webp']; // 🧙 v12 서기 칸 = v7 서기 칸 그대로
   for (const k of AWK_HAVE.map(heroKey)) for (const a of [`hero-${k}-awk-v7.webp`, `hero-${k}-awk-v8.webp`, `hero-${k}-awk-v9.webp`, `hero-${k}-awk-v10.webp`]) { const o = `hero-${k}-v7.webp`; B.heroes[a] ??= B.heroes[o] ?? B.heroes[o.replace('-v7.', '-v8.')] ?? B.heroes[o.replace('-v7.', '-v11.')]; if (B.heads) B.heads[a] ??= B.heads[o] ?? B.heads[o.replace('-v7.', '-v8.')] ?? B.heads[o.replace('-v7.', '-v11.')]; } // ⚡ #83 각성 시트 = 같은 칸 · 같은 자리
 }
 type Box = [number, number, number, number];
@@ -81,6 +95,7 @@ export const HERO_HD: Record<string, { cw: number; ch: number; k: number; base: 
   'hero-priest-v4a.webp': { cw: 192, ch: 144, k: 2, base: 8 },
   // 🧙 #50 용사 세밀화 v4 시트 31명 (tools/hero-hd/cut_v4.py · 칸 256 × 144 · 서 있기 키 118 · 발 = 아래 8) · 11/17 덧: 로안 · 에이라 · 🌟 각성한 로안(unmix = 흰 빛 고리 되돌림) → 33명 + 각성 모두 새 시트
   'hero-sword-v7.webp': { cw: 256, ch: 144, k: 2, base: 8 },
+  'hero-sword-v12.webp': { cw: 256, ch: 144, k: 2, base: 8 }, // 🧙 용사 재정비 v12 (8열 × 13줄 · layoutOf)
   'hero-valkyrie-v7.webp': { cw: 256, ch: 144, k: 2, base: 8 },
   'hero-blond-v7.webp': { cw: 256, ch: 144, k: 2, base: 8 },
   // ⚡ #83 각성 시트 (hero-v2 docs/handoff/assets/hero-awaken · v5 와 같은 칸 · 그림이 온 용사만 · 모습 id = 100 + 용사)

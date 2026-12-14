@@ -7,7 +7,7 @@ import { GlowFilter, ShockwaveFilter } from 'pixi-filters';
 import { feat } from '../../../school/features.svelte';
 import { arenaBox, partyLayout, TV_FS, TV_FW } from './layout';
 import { SlashLayer, type SlashO } from './slash';
-import { ANIM, type HPose, HERO, heroGeo, poseCol, runeAt, type MonPose, heroNudge, ICE, IDLE8, idle8Of, idle8HdOf, IDLE8_HD, glowOf, GLOW_MS, monBody, monNudge, monVis, spriteOf } from '../../manifest';
+import { animOf, layoutOf, type HPose, HERO, heroGeo, poseCol, runeAt, type MonPose, heroNudge, ICE, IDLE8, idle8Of, idle8HdOf, IDLE8_HD, glowOf, GLOW_MS, monBody, monNudge, monVis, spriteOf } from '../../manifest';
 import { awkFx, heroOf } from '../../../model/hero';
 import OBJ from '../../fx/obj.json';
 
@@ -117,7 +117,7 @@ export async function createArena(host: HTMLElement, font: string): Promise<Aren
     for (const h of heroes.values()) {
       if (h.busy) continue;
       const tp = h.tp && t < h.tu ? h.tp : '', p = tp || h.bp;
-      if (p && p !== 'idle' && h.rows) { const [row, n, dur, once] = ANIM[p], e = (t - (tp ? h.t0 : h.b0)) / (dur * 1000 / n), f = once ? Math.min(n - 1, Math.floor(e)) : Math.floor(e) % n; h.sp.texture = h.rows[row]![Math.max(0, f)]!; h.cur = p; if (h.gl) h.gl.visible = false; continue; }
+      if (p && p !== 'idle' && h.rows) { const [row, n, dur, once] = animOf(Number(h.key.split('|')[0]), p), e = (t - (tp ? h.t0 : h.b0)) / (dur * 1000 / n), f = once ? Math.min(n - 1, Math.floor(e)) : Math.floor(e) % n; h.sp.texture = h.rows[row]![Math.max(0, f)]!; h.cur = p; if (h.gl) h.gl.visible = false; continue; }
       if ((tick || h.cur) && h.tex) { h.cur = ''; h.sp.texture = h.tex[(h.tex.length === 8 ? heroF : Math.floor(heroF / 2)) % h.tex.length]!; }
       if (h.gl) { const on = !!h.gtex && h.tex?.length === 8 && !h.cur; h.gl.visible = on; if (on) { h.gl.texture = h.gtex![heroF % 8]!; h.gl.alpha = 0.5 - 0.5 * Math.cos((t / GLOW_MS) * Math.PI * 2); } } // ✨ 1.2초 주기
     }
@@ -257,7 +257,7 @@ export async function createArena(host: HTMLElement, font: string): Promise<Aren
         if (hd8) void src(hd8).then((so) => { if (v!.key !== hk) return; v!.tex = Array.from({ length: IDLE8.frames }, (_, k) => frame(so, k * g.cw, 0, g.cw, g.ch)); }).catch(() => {});
         const gw = glowOf(hd8); if (v.gl) { v.gl.destroy(); v.gl = undefined; v.gtex = null; } // ✨ 숨쉬기 빛 칸 (같은 자리 · 같은 배율 · 몸 위)
         if (gw) { const gl = new Sprite(); v.gl = gl; gl.visible = false; v.c.addChildAt(gl, v.c.getChildIndex(v.sp) + 1); void src(gw).then((so) => { if (v!.key !== hk || v!.gl !== gl) return; v!.gtex = Array.from({ length: IDLE8.frames }, (_, k) => frame(so, k * g.cw, 0, g.cw, g.ch)); }).catch(() => {}); }
-        void src(url).then((so) => { if (v!.key !== hk) return; if (!i8 && !(hd8 && v!.tex?.length === IDLE8.frames)) v!.tex = Array.from({ length: HERO.cols }, (_, k) => frame(so, k * g.cw, HERO.idleRow * g.ch, g.cw, g.ch)); v!.rows = Array.from({ length: HERO.rows }, (_, r) => Array.from({ length: HERO.cols }, (_, k) => frame(so, k * g.cw, r * g.ch, g.cw, g.ch))); v!.atk = v!.rows[HERO.atkRow]!; if (v!.tex) v!.sp.texture = v!.tex[0]!; });
+        void src(url).then((so) => { if (v!.key !== hk) return; if (!i8 && !(hd8 && v!.tex?.length === IDLE8.frames)) v!.tex = Array.from({ length: layoutOf(hh.hero).idle[0] }, (_, k) => frame(so, k * g.cw, HERO.idleRow * g.ch, g.cw, g.ch)); v!.rows = Array.from({ length: layoutOf(hh.hero).rows }, (_, r) => Array.from({ length: layoutOf(hh.hero).cols }, (_, k) => frame(so, k * g.cw, r * g.ch, g.cw, g.ch))); v!.atk = v!.rows[layoutOf(hh.hero).atkRow]!; /* 🧙 v12 = 시트마다 칸 배치 */ if (v!.tex) v!.sp.texture = v!.tex[0]!; });
         v.sp.anchor.set(0.5, (g.ch - g.base) / g.ch);
         const ix = i8 ? (IDLE8.nd[hh.hero]?.[0] ?? 0) : null, iy = i8 ? (IDLE8.nd[hh.hero]?.[1] ?? 0) : 0; // 대기 8프레임 = 그 칸의 정중앙 값
         v.sp.scale.set((sl.flip ? -sl.s : sl.s) / g.k, sl.s / g.k); v.sp.x = (sl.flip ? -(ix ?? nd.dx) : (ix ?? nd.dx)) * sl.s; v.sp.y = (ix != null ? iy : nd.dy) * sl.s;

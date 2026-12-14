@@ -24,7 +24,7 @@
   import MyHero from './MyHero.svelte';
   import FirstHero from './FirstHero.svelte';
   import { isEnd } from '../../raid/raid';
-  import { ANIM, CAMP, CAMP_BUDDY, CAMP_PORTAL, CAMP_PROPS, GATE_ART, HERO, cellBg, heroGeo, heroNudge, heroUrl, propPos } from '../manifest';
+  import { animOf, layoutOf, CAMP, CAMP_BUDDY, CAMP_PORTAL, CAMP_PROPS, GATE_ART, HERO, cellBg, heroGeo, heroNudge, heroUrl, propPos } from '../manifest';
   import { fly } from 'svelte/transition';
   import CampProp from './CampProp.svelte';
   import { portalOf } from './portal.svelte';
@@ -476,8 +476,8 @@
     hp = { ...hp, pose: 'walk', ms }; await wait(20); hp = { ...hp, left: to.left, bottom: to.bottom }; await wait(ms);
     return tok === walkTok;
   }
-  const heroRow = (p: HP) => (p === 'sit' ? HERO.sitRow : ANIM[p][0]);
-  const heroCol = $derived(hp.pose === 'sit' ? sitF : frame % ANIM[hp.pose][1]);
+  const heroRow = (p: HP) => (p === 'sit' ? layoutOf(lk).sitRow : animOf(lk, p)[0]); // 🧙 v12 = 시트마다 칸 배치
+  const heroCol = () => (hp.pose === 'sit' ? sitF : frame % animOf(lk, hp.pose)[1]); // 🧙 v12 칸 수 = 그 용사 시트 (lk 는 아래에서 정의 · 그릴 때 읽음)
   function arm() { if (idleT) clearTimeout(idleT); if (RM) return; idleT = setTimeout(wander, 8000 + Math.random() * 7000); }
   async function wander() {
     if (sheet || castleGo != null || hp.pose !== 'sit') { arm(); return; }
@@ -629,7 +629,7 @@
     <i class="sp tentfx" class:on={!!poked.tentdeco} style="{propPos(CAMP.tentFx)};aspect-ratio:{CAMP.tentFx.aspect};{cellBg(CAMP.tentFx.src, CAMP.tentFx.cols, tentF)}" aria-hidden="true"></i>
     <i class="sp fire" style="{propPos(CAMP.fire)};aspect-ratio:{CAMP.fire.aspect};background-image:url({CAMP.fire.src});background-size:{CAMP.fire.cols * 100}% {CAMP.fire.rows * 100}%;background-position:{(fireF % CAMP.fire.cols) / (CAMP.fire.cols - 1) * 100}% {Math.floor(fireF / CAMP.fire.cols) * 100}%"></i>
     <!-- 🏕 (📜 2026-11-17 #10 「반전되는 과정이 어색」): 바깥 = 이동만(걷는 시간 동안) · 안 = 좌우 돌아서기만(0.12초 · 그림 가운데 기준) — 예전엔 한 transform 이라 걷는 내내 몸이 얇아졌다 펴짐 -->
-    <span class="hmove" style="left:{CAMP.hero.left}%;bottom:{CAMP.hero.bottom}%;width:{heroGeo(lk).w}px;height:{heroGeo(lk).h}px;transform:translate({((hp.left - SEAT.left) / 100) * stW}px, {(-(hp.bottom - SEAT.bottom) / 100) * stH}px);transition:transform {hp.ms}ms linear">{#if myPet}<button type="button" class="cpet" aria-label="펫 쓰다듬기" data-k="camp-pet" onclick={(e) => { e.stopPropagation(); petHop++; sfx('star', 0.4); }}><PetSprite pet={myPet} size={Math.round(heroGeo(lk).h * 0.42)} hop={petHop} /></button>{/if}<CosAura color={auraColorOf(myCos)} /><i class="sp hero" class:walk={hp.pose === 'walk'} data-k="camp-hero" data-pose={hp.pose} data-flip={hp.flip ? '1' : '0'} style="translate:{heroNudge(lk, heroRow(hp.pose)).dx + heroGeo(lk).dx}px {heroNudge(lk, heroRow(hp.pose)).dy + heroGeo(lk).dy - HERO.h + heroGeo(lk).h}px;left:0;bottom:0;width:{heroGeo(lk).w}px;height:{heroGeo(lk).h}px;transform:scaleX({hp.flip ? -1 : 1});transition:transform {TURN}ms ease-out;background-image:url({heroUrl(lk)});background-size:{HERO.cols * 100}% {HERO.rows * 100}%;background-position:{(heroCol / (HERO.cols - 1)) * 100}% {(heroRow(hp.pose) / (HERO.rows - 1)) * 100}%"></i></span>
+    <span class="hmove" style="left:{CAMP.hero.left}%;bottom:{CAMP.hero.bottom}%;width:{heroGeo(lk).w}px;height:{heroGeo(lk).h}px;transform:translate({((hp.left - SEAT.left) / 100) * stW}px, {(-(hp.bottom - SEAT.bottom) / 100) * stH}px);transition:transform {hp.ms}ms linear">{#if myPet}<button type="button" class="cpet" aria-label="펫 쓰다듬기" data-k="camp-pet" onclick={(e) => { e.stopPropagation(); petHop++; sfx('star', 0.4); }}><PetSprite pet={myPet} size={Math.round(heroGeo(lk).h * 0.42)} hop={petHop} /></button>{/if}<CosAura color={auraColorOf(myCos)} /><i class="sp hero" class:walk={hp.pose === 'walk'} data-k="camp-hero" data-pose={hp.pose} data-flip={hp.flip ? '1' : '0'} style="translate:{heroNudge(lk, heroRow(hp.pose)).dx + heroGeo(lk).dx}px {heroNudge(lk, heroRow(hp.pose)).dy + heroGeo(lk).dy - HERO.h + heroGeo(lk).h}px;left:0;bottom:0;width:{heroGeo(lk).w}px;height:{heroGeo(lk).h}px;transform:scaleX({hp.flip ? -1 : 1});transition:transform {TURN}ms ease-out;background-image:url({heroUrl(lk)});background-size:{layoutOf(lk).cols * 100}% {layoutOf(lk).rows * 100}%;background-position:{(heroCol() / (layoutOf(lk).cols - 1)) * 100}% {(heroRow(hp.pose) / (layoutOf(lk).rows - 1)) * 100}%"></i></span>
     <!-- 🏕 B 모닥불 · 숨은 반응 넷 (나무 · 버섯 · 달 · 반딧불) = 반응만 · 보상 없음 -->
     <button type="button" class="hot tentz" data-hot="tentdeco" data-k="rec-go" aria-label={chalN ? `기록 텐트 · 받을 것 ${chalN}` : '기록 텐트'} style={zoneStyle('tent')} onclick={(e) => go('tentdeco', e)}>{@render tag('tentdeco')}</button>
     {#if feat('hero')}<button type="button" class="wardz" data-hot="wardrobe" data-prop="wardrobe" aria-label="옷장" style="left:{WARD.left}%;bottom:{WARD.bottom}%" onclick={(e) => go('wardrobe', e)}><i aria-hidden="true">🎨</i>{@render tag('wardrobe')}</button><button type="button" class="wardz nestz" data-hot="nest" data-prop="nest" aria-label="둥지" style="left:{NEST.left}%;bottom:{NEST.bottom}%" onclick={(e) => go('nest', e)}><i aria-hidden="true">🪺</i>{@render tag('nest')}</button>{/if}<!-- 🎨 옷장 (📜 2026-11-25 · 그림 오기 전 = 아이콘 · 텐트 옆) -->
