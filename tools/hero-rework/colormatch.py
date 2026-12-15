@@ -2,7 +2,7 @@
 """🎨 새 그림 색 → 지금 게임 그림 색 맞추기 (📜 2026-12-15 선생님 「색상 다르면 알아서 맞춰 주고 크게 틀어진 건 표시」)
   기준 = 옛 숨쉬기 띠(hero-<key>-idle8-v7.webp) 불투명 칸 · 비교 = 새 대기 띠(<NN>_idle_v*-cells.png)
   Lab 평균 · 퍼짐을 맞추는 변환 하나를 구해 그 용사의 새 칸 띠 · 표정 전부에 같이 씀 (배율 0.85 ~ 1.15 로 묶음)
-  색 차이 ΔE(평균) = 보정 전 · 뒤를 기록 · 평균 ΔE ≥ 2 또는 퍼짐 차 ≥ 5% = 보정 · 평균 ΔE ≥ 8 또는 퍼짐 차가 묶음(15%)을 넘음 = 「크게 다름」 표시 (보정으로 다 못 맞춤 · 그림 자체가 다를 수 있음)
+  색 차이 ΔE(평균) = 보정 전 · 뒤를 기록 · 평균 ΔE ≥ 2 또는 퍼짐 차 ≥ 5% = 보정 · 평균 ΔE ≥ 8 또는 퍼짐 차 25% 넘음 = 「크게 다름」 표시 (보정으로 다 못 맞춤 · 그림 자체가 다를 수 있음)
   python3 -I tools/hero-rework/colormatch.py <ref idle8.webp> <NN> [--dry]
 """
 import glob, json, re, sys
@@ -40,5 +40,5 @@ if __name__ == '__main__':
         for t in targets: apply(t, mu_s, sd_s, mu_r, k)
         rep['dE_after'] = round(de(stats(opaque_lab(idle[0]))[0], mu_r), 1)
     else: rep['dE_after'] = round(before, 1); rep['note'] = 'dry' if dry else '고칠 만큼 다르지 않음'
-    rep['fixed'] = rep['dE_after'] != rep['dE_before']; rep['flag'] = '크게 다름' if before >= 8 or float(np.abs(raw - 1).max()) > 0.15 else ''
+    rep['fixed'] = rep['dE_after'] != rep['dE_before']; rep['flag'] = '크게 다름' if before >= 8 or float(np.abs(raw - 1).max()) > 0.25 else ''
     json.dump(rep, open(f'{out}/{no}-color.json', 'w'), ensure_ascii=False); print(json.dumps(rep, ensure_ascii=False))

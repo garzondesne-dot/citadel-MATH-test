@@ -1,0 +1,25 @@
+{
+ "src": "11_think_v1.png",
+ "got": 2,
+ "pick": null,
+ "reverse": false,
+ "cells": 2,
+ "ref": 0,
+ "scale": 0.4104,
+ "frames": [
+  {
+   "i": 0,
+   "h": 118,
+   "foot": 135,
+   "cx": 201.4,
+   "clip": true
+  },
+  {
+   "i": 1,
+   "h": 123,
+   "foot": 135,
+   "cx": 54.7,
+   "clip": false
+  }
+ ]
+}
