@@ -5,21 +5,21 @@
  "reverse": false,
  "cells": 2,
  "ref": 0,
- "scale": 0.4111,
+ "scale": 0.4104,
  "frames": [
   {
    "i": 0,
-   "h": 117,
-   "foot": 133,
-   "cx": 241.5,
-   "clip": true
+   "h": 118,
+   "foot": 135,
+   "cx": 127.5,
+   "clip": false
   },
   {
    "i": 1,
    "h": 114,
    "foot": 135,
-   "cx": 16.3,
-   "clip": true
+   "cx": 128.1,
+   "clip": false
   }
  ]
 }
