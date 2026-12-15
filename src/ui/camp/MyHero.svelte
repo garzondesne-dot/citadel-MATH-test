@@ -45,7 +45,7 @@
   const W = $derived(me.wallet);
   const lv = $derived(L0.enh + P.enh);
   // 🌟 #29 각성한 로안 = 보이는 모습만 (고른 그대로 · 저장 전 미리 보기도 금발) · 조건 3 체크
-  const lkM = $derived(lookId({ hero: look.hero, enh: lv, fx: equipOf(look), title: look.title, had: awkSeen(Number(look.hero) || 0) })); // 📜 11/26 한 번 각성 = 유지
+  const lkM = $derived(lookId({ hero: look.hero, enh: lv, fx: equipOf(look), title: look.title, had: awkSeen(Number(look.hero) || 0), pan: me.pan })); // 📜 모습 판 · 📜 11/26 한 번 각성 = 유지
   // ⚡ #83 고른 용사 카드의 각성 칸 = 그 용사 조건 4 (출전 · +10 · 그 용사 Ⅳ 장착 · 전용 칭호 장착)
   let awkRe = $state<number | null>(null); // ⚡ #94 각성 연출 다시 보기
   const aChecks = $derived(awakenChecks({ hero: look.hero, enh: lv, fx: equipOf({ ...look, hero: pickH }), title: look.title }, pickH));
@@ -190,7 +190,7 @@
       <div class="enhbox">
         <div class="enhrow">
           <span class="esp"><HeroSprite id={lkM} play aura={lv} /><b>+{lv}</b></span>
-          {#if nx}<span class="arrow" aria-hidden="true">→</span><span class="esp next"><HeroSprite id={lookId({ hero: look.hero, enh: lv + 1, fx: equipOf(look), title: look.title })} play aura={lv + 1} /><b>+{lv + 1}</b></span>{/if}
+          {#if nx}<span class="arrow" aria-hidden="true">→</span><span class="esp next"><HeroSprite id={lookId({ hero: look.hero, enh: lv + 1, fx: equipOf(look), title: look.title, pan: me.pan })} play aura={lv + 1} /><b>+{lv + 1}</b></span>{/if}
         </div>
         <p class="aname">{nx ? `다음 오라 · ${AURA_NAMES[lv + 1]}` : `🌈 최고 단계 +${lv} · ${auraName(lv, lkM)}`}</p>
         <p class="muted">가진 용사 모두에게 함께 · 실패 없음{P.enh ? ` · 고름 +${L0.enh} → +${lv}` : ''}</p>

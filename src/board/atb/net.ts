@@ -9,7 +9,7 @@ import type { BotKind } from './bots';
 import { atbStars } from '../goals';
 
 /** 자리 하나 = 학생(uid · 반 · 번호 · 용사) 또는 봇 */
-export type HumanSlot = { uid: string; cls: string; num: number; hero: number; lv: number; enh: number; tier: number; fx?: string; awk?: boolean; nick?: string; /** 🛡 #103 수호자 (글 mem role 'g') */ gd?: boolean };
+export type HumanSlot = { uid: string; cls: string; num: number; hero: number; lv: number; enh: number; tier: number; fx?: string; awk?: boolean; /** 📜 모습 판 id (겉모습만) */ v?: string; nick?: string; /** 🛡 #103 수호자 (글 mem role 'g') */ gd?: boolean };
 export type BotSlot = { bot: BotKind; hero: number; lv?: number; enh?: number; tier?: number; fx?: string };
 export type Slot = HumanSlot | BotSlot;
 export const isBot = (s: Slot): s is BotSlot => 'bot' in s;
@@ -28,7 +28,7 @@ export const NET = { snapMs: 200, hbMs: 3000, lostMs: 10000, evKeep: 40 } as con
 
 /** 판 만들기 (모든 폰이 같은 meta → 같은 첫 상태) */
 export function battleOf(meta: Meta, boss: BossCfg, nameOf: (s: Slot, i: number) => string = (s) => String(s.hero)): State {
-  const party = meta.slots.map((s, i) => statsOf({ hero: s.hero, lv: s.lv ?? 1, enh: s.enh ?? 1, tier: s.tier ?? 1, awk: !isBot(s) && !!s.awk, name: nameOf(s, i) }));
+  const party = meta.slots.map((s, i) => statsOf({ hero: s.hero, lv: s.lv ?? 1, enh: s.enh ?? 1, tier: s.tier ?? 1, awk: !isBot(s) && !!s.awk, ...(!isBot(s) && s.v ? { v: s.v } : {}), name: nameOf(s, i) }));
   const S = newBattle({ boss, diff: meta.diff, party, seed: meta.seed });
   meta.slots.forEach((s, i) => { if (!isBot(s) && s.gd && S.heroes[i]) S.heroes[i]!.gd = true; }); /* 🛡 #103 봇 = 수호자 아님 */
   return S;

@@ -12,7 +12,7 @@ import { famOf } from './atb/heroes';
 export const ATB = 'atb';
 export type { AtbEnd, AtbMeta, AtbSlot };
 /** 🧙 판에 들고 가는 내 용사 (모집 · 합류 때 글 mem/{uid}/g 에 같이 씀 · 손발 #2 net.ts HumanSlot) */
-export interface Grow { h: number; lv: number; enh: number; tier: number; fx?: string; awk?: boolean }
+export interface Grow { h: number; lv: number; enh: number; tier: number; fx?: string; awk?: boolean; /** 📜 모습 판 id (겉모습만) */ v?: string }
 const sum = (o: object | undefined) => Object.values((o || {}) as Record<string, number>).reduce((a, x) => a + (Number(x) || 0), 0);
 /** 서버 판 = 모두 새 전투(ATB) · 🧪 테스트 반(1-6) · 교사 계정도 새 전투 — 기록 · ⭐ · 공적 · 💎 은 saveAtbResult · 화면 쪽에서 막음 (📜 2026-11-21 #65-1) · 이 기기 연습방(memory)만 옛 길 */
 export const atbOnline = (S: Store, _p?: Post) => S.kind !== 'memory';
@@ -33,7 +33,7 @@ export function botHeroes(no: number, taken: number[], free: number[], n: number
 export function startAtb(S: Store, L: LessonPack, p: Post, seed = Math.floor(Math.random() * 2 ** 31)): AtbMeta {
   const ms = membersOf(p), used = new Set(ms.map((m) => m.hero));
   const free = HEROES.map((h) => h.id).filter((h) => !used.has(h));
-  const slots: AtbSlot[] = ms.map((m) => { const g = (m as { g?: Grow }).g; return { uid: m.uid, cls: m.cls, num: m.num, hero: g?.h ?? m.hero, lv: g?.lv ?? 1, enh: g?.enh ?? 0, tier: g?.tier ?? 1, ...(g?.fx ? { fx: g.fx } : {}), ...(g?.awk ? { awk: true } : {}), nick: m.nick, ...(m.role === 'g' ? { gd: true } : {}) }; }); /* 🛡 #103 수호자 표시 */
+  const slots: AtbSlot[] = ms.map((m) => { const g = (m as { g?: Grow }).g; return { uid: m.uid, cls: m.cls, num: m.num, hero: g?.h ?? m.hero, lv: g?.lv ?? 1, enh: g?.enh ?? 0, tier: g?.tier ?? 1, ...(g?.fx ? { fx: g.fx } : {}), ...(g?.awk ? { awk: true } : {}), ...(g?.v ? { v: g.v } : {}), nick: m.nick, ...(m.role === 'g' ? { gd: true } : {}) }; }); /* 🛡 #103 수호자 표시 */
   for (const h of botHeroes(L.no, slots.map((x) => x.hero), free, MAX - slots.length)) slots.push({ bot: 'normal', hero: h });
   const meta: AtbMeta = { v: 1, pid: p.pid, lid: L.id, no: L.no, diff: 'normal', seed, t0: S.now() + 2000, slots };
   S.set(`${ATB}/${p.pid}/meta`, meta);

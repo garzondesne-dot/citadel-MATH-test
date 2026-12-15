@@ -5,6 +5,8 @@
   import { onDestroy } from 'svelte';
   import type { LessonPack } from '../../../model/types';
   import { HEROES, TEACHER_HEROES, heroOf, ladder } from '../../../model/hero';
+  import { NOW, panOf } from '../../../model/looks';
+  import { savedPan } from '../../../store/me.svelte';
   import { PACKS, UPLOADED } from '../../../engine/packs';
   import { atbLessons, atbReady } from '../../../board/atb/lessons';
   import { newBattle, runRecord, tick, type State } from '../../../board/atb/engine';
@@ -50,7 +52,8 @@
     if (!L) return;
     if (seedNew) seed = 1 + Math.floor(Math.random() * 9999); // 📜 요청 #19 덧2 = 연습방 씨앗 기본 「매번 새로」
     const g = GROW[grow], ids = mode === 'play' ? [meHero, ...mates.slice(0, size - 1)] : mates.slice(0, size);
-    const party = ids.map((id) => statsOf({ hero: id, lv: g.lv, enh: g.enh, tier: tierFor(id), name: nameOf(id), awk: grow === 'awk' }));
+    const pan = savedPan();
+    const party = ids.map((id) => statsOf({ hero: id, lv: g.lv, enh: g.enh, tier: tierFor(id), name: nameOf(id), awk: grow === 'awk', ...(panOf(pan, id) !== NOW ? { v: panOf(pan, id) } : {}) /* 📜 모습 판 = 이 기기 고른 판 */ }));
     const art = bossArt(bossOf(L.no), diff, L.theme); bg = art.bg;
     const B = newBattle({ boss: art, diff, party, seed });
     if (start === 'shield' || start === 'one') { B.bossHp = Math.round(B.bossMax * T.shieldAt) - 1; B.shieldUp = true; B.shieldAt = 0; B.cells = shieldOf(B.boss).map((fam) => ({ fam, broken: false })); /* 📜 #95 */ if (start === 'one') B.cells.forEach((c, i) => { if (i > 0) { c.broken = true; c.by = 0; } }); }
