@@ -6,7 +6,7 @@
   import { meBound } from '../../store/meSync';
   import { untrack } from 'svelte';
   import type { Me } from '../../store/me.svelte';
-  import { AWAKEN_T, AWK_NEED, STAT_LABEL, awakenBlocked, awakenChecks, awkId, awkTitle, isAwakened, awkFx, lookId } from '../../model/hero';
+  import { AWAKEN_T, AWK_NEED, STAT_LABEL, awakenBlocked, awakenChecks, awkLookId, awkTitle, isAwakened, awkFx, lookId } from '../../model/hero';
   import AwakenBox from './AwakenBox.svelte';
   import { awakenCut } from '../fx/attack';
   import { AURA_NAMES, CARD_TOTAL, ENH, famOfHero, heroOf, HEROES, TEACHER_HEROES, ladder, level, skillName, SKILL_PRICE, SKILL_SCROLL, STATS, titleOf, TITLES, TN, verdict } from '../../model/hero';
@@ -149,7 +149,7 @@
     // 🔊 2차 🔨 강화 · 🌟 대성공 · 🔓 스킬 해금 (정식 camp.js 같은 순간 · 강화가 있으면 강화 소리만 · 정식 강화는 실패 없음 · +10 각성 소리는 베타에 없음)
     if (P.enh) { if (r.great) sfx('enh-great', 0.85); else sfx('enh-ok', 0.85); } else if (P.sk.length) sfx('skill-unlock', 0.85);
     const wasB = isAwakened({ hero: L0.hero, enh: L0.enh, fx: equipOf(L0), title: L0.title }) && L0.hero === r.look.hero, nowB = isAwakened({ hero: r.look.hero, enh: r.look.enh, fx: equipOf(r.look), title: r.look.title });
-    if (nowB && !wasB) { const h = r.look.hero, key = h === 0 ? 'citadel-v1-blond-seen' : `citadel-v1-awk-seen-${h}`; let seen = false; try { seen = localStorage.getItem(key) === '1'; localStorage.setItem(key, '1'); } catch { /* 없음 */ } if (!seen) setTimeout(() => void awakenCut(awkId(h), equipOf(r.look)), 300); } // ⚡ #83 (옛 🌟 #29) 용사마다 처음 한 번 변신 컷인
+    if (nowB && !wasB) { const h = r.look.hero, key = h === 0 ? 'citadel-v1-blond-seen' : `citadel-v1-awk-seen-${h}`; let seen = false; try { seen = localStorage.getItem(key) === '1'; localStorage.setItem(key, '1'); } catch { /* 없음 */ } if (!seen) setTimeout(() => void awakenCut(awkLookId(h, me.pan), equipOf(r.look)), 300); } // ⚡ #83 (옛 🌟 #29) 용사마다 처음 한 번 변신 컷인
     me.wallet = r.wallet; me.hero = r.look.hero; me.enh = r.look.enh; me.socket = r.look.socket; me.title = r.look.title; me.titles = r.look.titles;
     persist();
     L0 = { ...r.look, socket: { ...r.look.socket }, titles: { ...(r.look.titles || {}) } }; look = { ...r.look, socket: { ...r.look.socket }, titles: { ...(r.look.titles || {}) } }; P = emptyPlan();
@@ -251,7 +251,7 @@
     <!-- 🧙 용사 소개 카드 (몽타주 · 이름 · 직업 · 근접/원거리 · 속성 · 별명 · 이야기 · 스킬 단계 · 잠김 = 흐림 + 열림 조건) -->
     <div class="swtop"><!-- 🐞 #120 위 = 소개 카드 · ⚡ 각성 칸 = 자리가 모자라면 여기만 줄고 넘김 · 격자는 늘 1줄 반 이상 보임 -->
     <HeroIntro id={pickH} prog={progOf(pickH)} owned={ownsPick} lv={ownsPick ? lv : 0} stage={ownedSk(pickH).filter(Boolean).length} />
-    {#if awkTitle(pickH)}<AwakenBox hero={pickH} checks={aChecks} blocked={awakenBlocked(pickH)} prog={pickH === 0 ? `🏆 업적 ${UN?.seals ?? 0} / 3` : aProg} />{#if !awakenBlocked(pickH) && aChecks.every((c) => c.ok)}<button type="button" class="awkre" data-k="awaken-replay" onclick={() => (awkRe = pickH)}>▶ 각성 연출 다시 보기</button>{/if}{/if}
+    {#if awkTitle(pickH)}<AwakenBox hero={pickH} pan={me.pan} checks={aChecks} blocked={awakenBlocked(pickH)} prog={pickH === 0 ? `🏆 업적 ${UN?.seals ?? 0} / 3` : aProg} />{#if !awakenBlocked(pickH) && aChecks.every((c) => c.ok)}<button type="button" class="awkre" data-k="awaken-replay" onclick={() => (awkRe = pickH)}>▶ 각성 연출 다시 보기</button>{/if}{/if}
     </div>
     <div class="swg">
       {#each allHeroes as h (h.id)}
@@ -314,7 +314,7 @@
   </div>
 {/if}
 
-{#if awkRe !== null}<AwakenPop hero={awkRe} onclose={() => (awkRe = null)} />{/if}
+{#if awkRe !== null}<AwakenPop hero={awkRe} pan={me.pan} onclose={() => (awkRe = null)} />{/if}
 <style>
   .awkre { width: 100%; min-height: 44px; margin-top: 8px; border: 1px solid var(--accent); border-radius: var(--r); background: var(--surface); color: var(--text); font: 700 14px var(--font); }
   .mh { position: fixed; inset: 0; z-index: 15; max-width: 430px; margin: 0 auto; background: var(--bg); display: flex; flex-direction: column; }

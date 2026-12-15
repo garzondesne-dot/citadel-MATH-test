@@ -1,12 +1,12 @@
 <script lang="ts">
   import { onDestroy, untrack } from 'svelte';
   import HeroSprite from './HeroSprite.svelte';
-  import { awkId, awkTitle, famOfHero, heroOf, skillName, titleOf } from '../../model/hero';
+  import { awkLookId, awkTitle, famOfHero, heroOf, skillName, titleOf } from '../../model/hero';
   import { sfx } from '../sound.svelte';
   // ⚡ #94 각성 해금 연출 (📜 선생님 「각성 용사 해금 시 각성 해금 연출 보여 줘!」 · DECISIONS 맨 아래 줄)
   //   약 4초 · 건너뛰기: 어두워짐 + 기본 모습 크게 → 발밑 금빛 빛기둥 · 조각 모여듦 1.5초 → 번쩍(한 번) → 각성 모습 + 「⚡ 각성 해금!」 · 「각성한 ○○ · 「칭호」」 · 각성 필살기 이름 · 소리 → 「확인」
   //   움직임 줄이기 = 정지 화면(바로 마지막 장면) · 새 그림 없음(있는 시트 · 오라 재사용)
-  const { hero, onclose }: { hero: number; onclose: () => void } = $props();
+  const { hero, onclose, pan = null }: { hero: number; onclose: () => void; /** 📜 모습 판 (고른 판의 각성 그림) */ pan?: Record<string, string> | null } = $props();
   const RM = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
   let phase = $state(RM ? 2 : 0);
   const h0 = untrack(() => hero), base = heroOf(h0), t = awkTitle(h0), tName = (t && titleOf(t)?.name) || '', ult = skillName(String(famOfHero(h0).ids[3] ?? ''));
@@ -21,7 +21,7 @@
   <div class="stage">
     <i class="pillar" aria-hidden="true"></i>
     {#if phase < 2}{#each Array.from({ length: 12 }) as _, i (i)}<i class="bit" style="--a:{i * 30}deg;--d:{(i % 4) * 0.12}s" aria-hidden="true"></i>{/each}{/if}
-    <div class="hero">{#if phase < 2}<HeroSprite id={hero} scale={3} />{:else}<HeroSprite id={awkId(hero)} scale={3} aura={10} play />{/if}</div>
+    <div class="hero">{#if phase < 2}<HeroSprite id={hero} scale={3} />{:else}<HeroSprite id={awkLookId(hero, pan)} scale={3} aura={10} play />{/if}</div>
   </div>
   {#if phase === 1}<i class="flash" aria-hidden="true"></i>{/if}
   {#if phase === 2}

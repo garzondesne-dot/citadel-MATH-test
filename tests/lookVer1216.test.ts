@@ -4,8 +4,8 @@ import { readFileSync, existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import DATA from '../src/model/hero-data.json';
 import BBOX from '../src/ui/sprite-bbox.json';
-import { attrOf, awkFx, awkId, awkTitle, AWAKEN_T, baseOf, famOfHero, heroOf, isAwkId, ladder, lookId } from '../src/model/hero';
-import { LOOK_VERS, NOW, panClean, panOf, POSE_SUB, verById, verLookId, verOfLook } from '../src/model/looks';
+import { attrOf, awkFx, awkId, awkLookId, awkTitle, AWAKEN_T, baseOf, famOfHero, heroOf, isAwkId, ladder, lookId } from '../src/model/hero';
+import { LOOK_VERS, NOW, verHeroes, panClean, panOf, POSE_SUB, verById, verLookId, verOfLook } from '../src/model/looks';
 import { ANIM, animOf, HERO, heroGeo, heroHead, heroNudge, layoutOf, type HPose } from '../src/ui/manifest';
 import { lookOfStats, statsOf } from '../src/board/atb/heroes';
 
@@ -90,5 +90,34 @@ describe('📜 화면 키 · 발 자리 = 지금 용사와 같음', () => {
       const mid = g.dx + ((box[0]! + box[2]!) / 2) / g.k + nd.dx; expect(mid).toBeCloseTo(HERO.w / 2, 5); // 보이는 가운데 = 칸 가운데
       const hd = heroHead(verLookId(id, 'pre1')); expect(hd[1]).toBeGreaterThan(30); expect(hd[1]).toBeLessThan(59);
     }
+  });
+});
+
+// 📜 12/16 선생님: 세밀화 전 판 각성 로안 = 옛 금발 검사 (hero-blond-v2-2c · 새 이름으로 더함)
+describe('세밀화 전 판 · 각성 로안 옛 금발', () => {
+  it('판 고른 각성 로안 = 250 · 금발 v2-2c · 각성 · 로안 수치', () => {
+    const id = awkLookId(0, { 0: 'pre1' });
+    expect(id).toBe(250);
+    expect(heroOf(id).sprite).toBe('hero-blond-v2-2c.webp');
+    expect(existsSync('public/art/heroes/hero-blond-v2-2c.webp')).toBe(true);
+    expect(isAwkId(id)).toBe(true);
+    expect(baseOf(id)).toBe(0);
+    expect(attrOf(id)).toBe(attrOf(16));
+    expect(heroOf(id).name).toBe(heroOf(16).name);
+  });
+  it('판 안 고름 = 지금 각성(16) · 다른 용사 = 지금 각성', () => {
+    expect(awkLookId(0, null)).toBe(16);
+    expect(awkLookId(1, { 1: 'pre1' })).toBe(awkLookId(1, null));
+  });
+  it('보이는 모습 · 게시판 판', () => {
+    expect(lookId({ hero: 0, had: true, pan: { 0: 'pre1' } })).toBe(isAwkId(lookId({ hero: 0, had: true })) ? 250 : 200);
+    expect(lookOfStats({ hero: 0, awk: true, v: 'pre1' } as never)).toBe(250);
+    expect(lookOfStats({ hero: 0, awk: true } as never)).toBe(16);
+  });
+  it('오라 = 판과 상관없이 같음 (각성 로안 옛 금발 = 지금 각성 로안 오라)', async () => {
+    const { aura10Of, auraName } = await import('../src/ui/fx/aura');
+    expect(aura10Of(250)).toEqual(aura10Of(16));
+    expect(auraName(10, 250)).toBe(auraName(10, 16));
+    for (const h of verHeroes('pre1')) expect(aura10Of(200 + h)).toEqual(aura10Of(h));
   });
 });

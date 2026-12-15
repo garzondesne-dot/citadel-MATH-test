@@ -1,7 +1,7 @@
 // 🧙 게시판 던전 ATB — 용사 → 역할 · 계열 · 전투 수치 (📜 용사수치-초안.md 0절 로그 식 · 결정 V2 · V3 · W1-b)
 //   강화 · 레벨 = 계정 하나(용사를 바꿔도 같음) · 용사마다 다른 것 = 역할 · 계열 · 장착 스킬 등급
 import { awkId, heroOf, isAwkId, ladder } from '../../model/hero';
-import { verLookId } from '../../model/looks';
+import { verAwkId, verLookId } from '../../model/looks';
 import { FAM_OF_ATTR, G, roleOfName, T, type Fam, type Role } from './tune';
 
 export interface HeroIn { hero: number; lv: number; enh: number; tier: number; grit?: number; focus?: number; name?: string; /** ✨ 각성 상태 (#83) */ awk?: boolean; /** 📜 모습 판 id (겉모습만 · 수치 같음) */ v?: string }
@@ -29,7 +29,7 @@ export function statsOf(h: HeroIn): Stats {
   };
 }
 /** 👀 보이는 모습 id (📜 요청 #15 · 캠프 · 레이드와 같은 규칙): 각성 상태 + 각성 그림이 있는 용사 = 각성 모습(awkId) · 아니면 그대로(각성 연출 = 오라 · 이름 금빛) */
-export const lookOfStats = (s: Pick<Stats, 'hero' | 'awk' | 'v'>) => (s.awk && isAwkId(awkId(s.hero)) ? awkId(s.hero) : verLookId(s.hero, s.v)); // 📜 모습 판 = 각성 아닐 때
+export const lookOfStats = (s: Pick<Stats, 'hero' | 'awk' | 'v'>) => (s.awk && isAwkId(awkId(s.hero)) ? verAwkId(s.hero, s.v) ?? awkId(s.hero) : verLookId(s.hero, s.v)); // 📜 모습 판 = 각성 아닐 때
 /** 고르는 창 숫자 줄 (선생님 W1-b 「여기서만 용사 수치」) · 방어 0 = 「0%」 */
 /** 📊 고르는 창 수치 (📜 요청 #43 · #46): 배율 대신 실제 숫자 = 전투 피해 숫자와 같은 단위(치명 · 약점 · 덧효과 빼고 기본 한 방) · 배율은 옆에 작게(sub) */
 export const statRows = (s: Stats): { k: string; label: string; v: string; sub?: string }[] => {

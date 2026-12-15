@@ -1,17 +1,17 @@
 <script lang="ts">
-  import { awkId, heroOf } from '../../model/hero';
+  import { awkLookId, heroOf } from '../../model/hero';
   import HeroSprite from './HeroSprite.svelte';
   // ⚡ 용사 카드 안 각성 칸 (📜 2026-11-20 선생님 · 메타인지 8 🔨 #83) — 조건 4칸 ✔ / ✕ · 다 맞기 전엔 실루엣 · 이 판에서 못 얻는 칭호 = 「이 판에서는 각성 없음」
   //   쓰는 곳 = 내 용사 「용사 바꾸기」 고른 용사 소개 카드 바로 아래 (옛 「???」 각성한 로안 칸을 로안 카드 안으로 옮김)
-  const { hero, checks, blocked = false, prog = '' }: { hero: number; checks: { k: string; t: string; ok: boolean }[]; blocked?: boolean; /** 칭호 기록 진행 「👑 용기 3 / 7」 */ prog?: string } = $props();
+  const { hero, checks, blocked = false, prog = '', pan = null }: { hero: number; /** 📜 모습 판 (고른 판의 각성 그림) */ pan?: Record<string, string> | null; checks: { k: string; t: string; ok: boolean }[]; blocked?: boolean; /** 칭호 기록 진행 「👑 용기 3 / 7」 */ prog?: string } = $props();
   const all = $derived(!blocked && checks.every((c) => c.ok));
   const n = $derived(checks.filter((c) => c.ok).length);
 </script>
 
 <section class="awk" class:all class:off={blocked} data-k="awaken-box" data-hero={hero} aria-label="⚡ 각성 · 조건 {n} / {checks.length}">
-  <span class="pic" class:sil={!all} aria-hidden="true"><HeroSprite id={awkId(hero)} play={all} /></span>
+  <span class="pic" class:sil={!all} aria-hidden="true"><HeroSprite id={awkLookId(hero, pan)} play={all} /></span>
   <div class="tx">
-    <b class="t">⚡ 각성 <span class:gold={all}>{all ? heroOf(awkId(hero)).name : '???'}</span> <small>{blocked ? '' : `${n} / ${checks.length}`}</small></b>
+    <b class="t">⚡ 각성 <span class:gold={all}>{all ? heroOf(awkLookId(hero, pan)).name : '???'}</span> <small>{blocked ? '' : `${n} / ${checks.length}`}</small></b>
     {#if blocked}
       <p class="off" data-k="awaken-off">이 판에서는 각성 없음 <small>(칭호를 얻는 ⚒ 모루가 꺼져 있어요)</small></p>
     {:else}

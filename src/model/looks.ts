@@ -11,6 +11,7 @@ export interface LookVer {
   /** 용사 번호 → 시트 파일 (public/art/heroes · 없는 용사 = 이 판 없음) */ sheets: Record<number, string>;
   /** 화면 키 맞춤: 그림 키 ÷ 지금 용사 키 (옛 80 × 64 칸 · 1 = 그대로) */ k?: number;
   /** 시트에 없는 동작 → 대신할 동작 (「억지로라도」 · 없으면 그대로) */ sub?: Partial<Record<HPose, HPose>>;
+  /** 각성 모습 시트 (용사 번호 → 파일 · 모습 id = off + 50 + 용사 번호 · 없는 용사 = 각성 중엔 지금 각성 그림) */ awk?: Record<number, string>;
 }
 /** 지금 판 (기본) */
 export const NOW = 'now';
@@ -26,7 +27,9 @@ const PRE1: Record<number, string> = Object.fromEntries(([
 export const LOOK_VERS: LookVer[] = [
   { id: NOW, name: '지금(기본)', made: '', why: '', off: 0, sheets: {} },
   // 옛 시트 서기 키 50 · 지금 용사 서기 키 59 (화면 px) → 같은 키로 키움
-  { id: 'pre1', name: '세밀화 전 판', made: '2026-11-03', why: '옛 엔진 도트 그림 · 이게 더 좋았다는 학생이 있어 다시 고를 수 있게', off: 200, sheets: PRE1, k: 50 / 59 },
+  { id: 'pre1', name: '세밀화 전 판', made: '2026-11-03', why: '옛 엔진 도트 그림 · 이게 더 좋았다는 학생이 있어 다시 고를 수 있게', off: 200, sheets: PRE1, k: 50 / 59,
+    // 📜 12/16 선생님: 각성한 로안 = 옛 금발 검사 (정식 hero-v2 assets/art/hero-blond-v2-2c.webp 그대로 · 새 이름으로 더함)
+    awk: { 0: 'hero-blond-v2-2c.webp' } },
 ];
 /** 「억지로라도」 기본 대신 표 (그 동작 줄이 없는 시트) — 공격 · 기쁨 · 걷기 말고는 서기 */
 export const POSE_SUB: Record<HPose, HPose> = { idle: 'idle', walk: 'walk', attack: 'attack', win: 'win', portal: 'win', hit: 'idle', fall: 'idle', heal: 'idle', healed: 'idle', sit: 'idle', think: 'idle', pant: 'idle' };
@@ -50,3 +53,10 @@ export function panClean(raw: unknown): Record<string, string> {
 export const panOf = (pan: Record<string, string> | null | undefined, hero: number) => { const v = pan?.[String(hero)]; return v && hasVer(hero, v) ? v : NOW; };
 /** 판 목록에 쓸 용사 (그 판 그림이 있는 용사 · 번호 순) */
 export const verHeroes = (v: string) => Object.keys(verById(v)?.sheets ?? {}).map(Number).sort((a, b) => a - b);
+/** 📜 각성 모습 판: 그 판에 그 용사 각성 그림이 있으면 모습 id (off + 50 + 용사) · 없으면 null (= 지금 각성 그림) */
+export const verAwkId = (hero: number, v?: string | null) => { const V = verById(v); return V && V.awk?.[hero] ? V.off + 50 + hero : null; };
+/** 모습 id → 각성 모습 판 · 원래 용사 (아니면 null) */
+export function verAwkOf(id: number): { ver: LookVer; hero: number; sheet: string } | null {
+  for (const V of LOOK_VERS) { const h = id - V.off - 50; if (V.off > 0 && V.awk && h >= 0 && h < 50 && V.awk[h]) return { ver: V, hero: h, sheet: V.awk[h] as string }; }
+  return null;
+}

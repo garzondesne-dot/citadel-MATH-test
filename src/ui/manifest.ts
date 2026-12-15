@@ -60,7 +60,7 @@ export const dungeonOf = (theme?: string) => `${import.meta.env.BASE_URL}${DUNGE
 import { baseOf, heroOf, PORTRAITS } from '../model/hero';
 import { LOOK_VERS, verOfLook } from '../model/looks';
 /** 📜 모습 판 옛 80 × 64 시트 → 화면 키 맞춤 k (그림 키 ÷ 지금 용사 키) · 파일 이름 = 판 표(model/looks.ts) */
-export const PRE_K: Record<string, number> = Object.fromEntries(LOOK_VERS.flatMap((V) => (V.k && V.k !== 1 ? Object.values(V.sheets).map((f) => [f, V.k as number]) : [])));
+export const PRE_K: Record<string, number> = Object.fromEntries(LOOK_VERS.flatMap((V) => (V.k && V.k !== 1 ? [...Object.values(V.sheets), ...Object.values(V.awk ?? {})].map((f) => [f, V.k as number]) : [])));
 import { savedLook } from '../store/me.svelte';
 export const HERO = { w: 80, h: 64, cols: 4, rows: 12, idleRow: 0, atkRow: 2, sitRow: 8 };
 /** 🎞 용사 모션 표 = 정식 assets/manifest.js anims 그대로 (📜 2026-11-14 머리 🔨 「용사 공격할 때 공격 모션으로 안 나가 · 모션 전부 점검」): [줄, 칸 수, 한 바퀴 초, 한 번만] */
@@ -91,7 +91,7 @@ import BBOX from './sprite-bbox.json';
 import { AWK_HAVE, heroKey } from '../model/hero';
 { // 🌟 #29 금발 시트 = 로안 시트 색만 바꿈 → 칸 상자 · 머리 자리 같음
   const B = BBOX as unknown as { heroes: Record<string, unknown>; heads?: Record<string, unknown> };
-  B.heroes['hero-blond-v1.webp'] = B.heroes['hero-sword-v3c.webp']; if (B.heads) B.heads['hero-blond-v1.webp'] = B.heads['hero-sword-v3c.webp'];
+  for (const b of ['hero-blond-v1.webp', 'hero-blond-v2-2c.webp']) { B.heroes[b] = B.heroes['hero-sword-v3c.webp']; if (B.heads) B.heads[b] = B.heads['hero-sword-v3c.webp']; } // 📜 옛 금발 v2-2c = 세밀화 전 판 각성 로안 (칸 상자 거의 같음)
   for (const k of ['sword', 'witch']) { B.heroes[`hero-${k}-v12.webp`] = B.heroes[`hero-${k}-v7.webp`]; if (B.heads) B.heads[`hero-${k}-v12.webp`] = B.heads[`hero-${k}-v7.webp`]; } // 🧙 v12 서기 칸 = v7 서기 칸 그대로
   for (const k of AWK_HAVE.map(heroKey)) for (const a of [`hero-${k}-awk-v7.webp`, `hero-${k}-awk-v8.webp`, `hero-${k}-awk-v9.webp`, `hero-${k}-awk-v10.webp`]) { const o = `hero-${k}-v7.webp`; B.heroes[a] ??= B.heroes[o] ?? B.heroes[o.replace('-v7.', '-v8.')] ?? B.heroes[o.replace('-v7.', '-v11.')]; if (B.heads) B.heads[a] ??= B.heads[o] ?? B.heads[o.replace('-v7.', '-v8.')] ?? B.heads[o.replace('-v7.', '-v11.')]; } // ⚡ #83 각성 시트 = 같은 칸 · 같은 자리
 }

@@ -722,7 +722,7 @@
 
 {#if mockGo}<div class="mxkeep" hidden={mockAway}><MockExam {S} packs={PACKS} reach={pupil ? doneNo(S, pupil.cls) : 99} base={realStu && pupil ? bonusBase(pupil.cls, pupil.num) : null} cls={pupil && !fromMe0 ? pupil.cls : ''} num={pupil && !fromMe0 ? pupil.num : 0} {me} save={M.save} onclose={() => (mockGo = false)} onreview={(lid) => { mockAway = true; reviewFocus = lid; sheet = 'review'; }} oncastle={(pk) => { mockAway = true; castleGo = pk; }} /></div>{/if}<!-- 📄 모의 시험지 (📜 11/25) -->
 {#if exCut && exDate && !(hero0 && !me.seen['hero0'] && !fromMe0)}<ExamCutin date={exDate} ondone={() => { markCut(exWho, exDate); exCut = false; }} />{/if}<!-- ⚔ 출정 컷인 (📜 11/25) · 첫 용사 고르기가 끝난 뒤에 (화면 점검 #6) -->
-{#if awkPop !== null}<AwakenPop hero={awkPop} onclose={() => { markAwkSeen(awkPop!, S); awkPop = null; }} />{/if}
+{#if awkPop !== null}<AwakenPop hero={awkPop} pan={me.pan} onclose={() => { markAwkSeen(awkPop!, S); awkPop = null; }} />{/if}
 {#if achQ.length}<AchievePop list={achQ} more={achMore} claim={achClaim} ondone={() => { achQ = []; achMore = 0; }} />{/if}<!-- 🏆 #73 -->
 {#if replay}<GateReplay onclose={() => (replay = false)} />{/if}
 {#if gateGo}<GateEnergy {S} {me} save={M.save} uid={castleWho.uid} num={castleWho.num} cls={gateCls} onclose={() => (gateGo = false)} />{/if}<!-- 🌀 마왕성 차원문 ⚡ (📜 11/28) -->
