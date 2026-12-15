@@ -1,3 +1,4 @@
+import { panOf, verLookId, verOfLook } from './looks';
 import { SUBJ } from '../engine/subject';
 // 🧙 용사 · 스킬 사다리 · 강화 · 레벨 · 호칭 — 정식 값 그대로
 //   표 = hero-data.json (tools/make-hero-data.cjs 가 정식 코드에서 뽑음 · 손으로 고치지 않음)
@@ -50,11 +51,11 @@ export const setCraftOn = (f: () => boolean) => { craftOn = f; };
 export const awakenBlocked = (hero: number) => AWAKEN_T[hero]?.[1] === 'craft' && !craftOn();
 export const BLOND = { base: 0, to: 16, enh: 10, fx: 'twin', title: 'slash10k' } as const; // 📜 11/17 옛 🌟 각성한 로안 (모습 id 16 은 그대로)
 export const AWK_ENH = 10;
-export type LookIn = { hero?: number | null; enh?: number | null; fx?: string | null; title?: string | null; /** 📜 11/26 이 용사로 각성한 적 있음(accounts/…/awk/{용사}) = 호칭 · 스킬을 바꿔도 각성 유지 */ had?: boolean | null };
+export type LookIn = { hero?: number | null; enh?: number | null; fx?: string | null; title?: string | null; /** 📜 11/26 이 용사로 각성한 적 있음(accounts/…/awk/{용사}) = 호칭 · 스킬을 바꿔도 각성 유지 */ had?: boolean | null; /** 📜 모습 판 (용사 번호 → 판 id · accounts/…/pan) */ pan?: Record<string, string> | null };
 /** 각성 모습 id (그 용사가 각성했을 때) */
 export const awkId = (hero: number) => (hero === 0 ? BLOND.to : 100 + hero);
 /** 모습 id → 원래 용사 (각성 아니면 그대로) */
-export const baseOf = (id: number) => (id === BLOND.to ? 0 : id >= 100 && AWAKEN_T[id - 100] ? id - 100 : id);
+export const baseOf = (id: number) => (id === BLOND.to ? 0 : id >= 100 && AWAKEN_T[id - 100] ? id - 100 : verOfLook(id)?.hero ?? id); // 📜 모습 판 id (200 + 용사 …) = 원래 용사
 export const isAwkId = (id: number) => id === BLOND.to || (AWK_ALL && id >= 100 && !!AWAKEN_T[id - 100]);
 /** ⚡ 새 각성 연출(A1 컷인 · A2 ✦ · A3)을 이 모습에 줄까 */
 export const awkFx = (id: number) => isAwkId(id) && (AWK_ALL || ROAN_NEW);
@@ -73,7 +74,9 @@ export const isAwakened = (p: LookIn) => { const h = Number(p.hero) || 0; return
 export const blondChecks = (p: LookIn) => awakenChecks(p, 0);
 export const isBlond = (p: LookIn) => Number(p.hero) === 0 && isAwakened(p);
 /** 보이는 모습 id (조건이 맞으면 각성 id · 아니면 고른 용사) */
-export const lookId = (p: LookIn) => { const h = Number(p.hero) || 0; return isAwakened(p) ? awkId(h) : h; };
+export const lookId = (p: LookIn) => { const h = Number(p.hero) || 0; return isAwakened(p) ? awkId(h) : verLookId(h, panOf(p.pan, h)); }; // 📜 모습 판 = 각성이 아닐 때만 (각성 중 = 각성 그림)
+/** 📜 모습 판 모습 id 인가 (각성과 다른 것 · 「보이는 모습 ≠ 고른 용사」 로 각성을 재면 안 됨 → isAwkId 로) */
+export const isVerId = (id: number) => !!verOfLook(id);
 const AWK_INFO = new Map<number, HeroInfo>();
 function awkInfo(id: number): HeroInfo {
   let v = AWK_INFO.get(id);
@@ -84,7 +87,15 @@ function awkInfo(id: number): HeroInfo {
   }
   return v;
 }
-export const heroOf = (id: number): HeroInfo => (isAwkId(id) ? awkInfo(id) : DATA.heroes.find((h) => h.id === id) ?? (HEROES[0] as HeroInfo));
+const VER_INFO = new Map<number, HeroInfo>();
+/** 📜 모습 판 모습 = 원래 용사 그대로 (이름 · 속성 · 값) + 그 판 시트 */
+function verInfo(id: number): HeroInfo | null {
+  const o = verOfLook(id); if (!o) return null;
+  let v = VER_INFO.get(id);
+  if (!v) { const r = DATA.heroes.find((h) => h.id === o.hero) as HeroInfo; v = { ...r, id, sprite: o.ver.sheets[o.hero] } as unknown as HeroInfo; VER_INFO.set(id, v); }
+  return v;
+}
+export const heroOf = (id: number): HeroInfo => (isAwkId(id) ? awkInfo(id) : DATA.heroes.find((h) => h.id === id) ?? verInfo(id) ?? (HEROES[0] as HeroInfo));
 export const TIER_NAMES = ['Ⅰ 기본', 'Ⅱ 숙련', 'Ⅲ 화려', 'Ⅳ 전설'];
 export const TN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'];
 export const FAMS: { id: string; name: string; ids: string[] }[] = DATA.fams;

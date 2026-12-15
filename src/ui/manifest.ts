@@ -58,6 +58,9 @@ export const dungeonOf = (theme?: string) => `${import.meta.env.BASE_URL}${DUNGE
 
 // 용사 (정식 heroesV2 · 칸 80 × 64 · 4열 × 12줄 · 0줄 = idle · 2줄 = 공격 · 8줄 = 앉기) — b7: 31명 (그림 파일 이름 = hero-data.json sprite)
 import { baseOf, heroOf, PORTRAITS } from '../model/hero';
+import { LOOK_VERS, verOfLook } from '../model/looks';
+/** 📜 모습 판 옛 80 × 64 시트 → 화면 키 맞춤 k (그림 키 ÷ 지금 용사 키) · 파일 이름 = 판 표(model/looks.ts) */
+export const PRE_K: Record<string, number> = Object.fromEntries(LOOK_VERS.flatMap((V) => (V.k && V.k !== 1 ? Object.values(V.sheets).map((f) => [f, V.k as number]) : [])));
 import { savedLook } from '../store/me.svelte';
 export const HERO = { w: 80, h: 64, cols: 4, rows: 12, idleRow: 0, atkRow: 2, sitRow: 8 };
 /** 🎞 용사 모션 표 = 정식 assets/manifest.js anims 그대로 (📜 2026-11-14 머리 🔨 「용사 공격할 때 공격 모션으로 안 나가 · 모션 전부 점검」): [줄, 칸 수, 한 바퀴 초, 한 번만] */
@@ -79,7 +82,7 @@ export const layoutOf = (id: number = savedLook().hero): HLayout => {
   let L = L12.get(s); if (!L) { L = V12_OVR[s] ? { ...V12, anim: { ...V12.anim, ...V12_OVR[s] } } : V12; L12.set(s, L); } return L;
 };
 /** 그 용사 시트에서 그 동작 = [줄, 칸 수, 한 바퀴 초, 한 번만] */
-export const animOf = (id: number | undefined, p: HPose) => layoutOf(id).anim[p];
+export const animOf = (id: number | undefined, p: HPose) => layoutOf(id).anim[(id != null && verOfLook(id)?.ver.sub?.[p]) || p]; // 📜 모습 판 = 시트에 없는 동작은 대신할 동작 (「억지로라도」)
 /** CSS background-size (시트 칸 배치대로) */
 export const heroBgSize = (id?: number) => { const L = layoutOf(id); return `${L.cols * 100}% ${L.rows * 100}%`; };
 // 🎯 캐릭터 정중앙 (#121): 그림 틀(80 × 64 · 256)이 아니라 보이는 부분(알파 상자 · tools/make-sprite-bbox.py) 가운데를 칸 가운데 · 발을 칸 아래 기준선에
@@ -165,7 +168,9 @@ export function idle8HdReady(url: string): Promise<boolean> {
 //   🐞 #97 hd8 = 지금 그리는 세밀화 숨쉬기 띠 주소 → 그 띠 첫 칸 머리 (각성 · 원래 용사 따로 · 화면 그대로 잰 값)
 export function heroHead(id: number, idle8 = false, hd8?: string | null): [number, number] {
   const H = (BBOX as unknown as { heads?: Record<string, [number, number]> }).heads ?? {}, f = hd8?.split('/').pop();
-  return (f && H[`hd8:${f}`]) || H[idle8 && idle8Of(id) ? `idle8:${id}` : heroOf(id).sprite || 'hero-sword-v3c.webp'] || [0, 37];
+  const sp = heroOf(id).sprite || 'hero-sword-v3c.webp', k = PRE_K[sp]; // 📜 모습 판 옛 시트 = 키운 만큼
+  if (k && !(f && H[`hd8:${f}`])) { const h = H[sp] || [0, 37]; return [h[0] / k, h[1] / k]; }
+  return (f && H[`hd8:${f}`]) || H[idle8 && idle8Of(id) ? `idle8:${id}` : sp] || [0, 37];
 }
 /** 🫁 #97 숨쉬기 띠 8칸마다 머리가 첫 칸보다 내려간 만큼(화면 px · 배율 1 · 아래 +) → 후광 · 빛살이 같은 박자로 따라감 · 없으면 null */
 export function heroBreath(hd8?: string | null): number[] | null {
@@ -177,7 +182,7 @@ export function lockBeat(el: Element | null | undefined) { if (!el?.getAnimation
 /** 그리는 칸: cw · ch = 그림 칸 · w · h = 화면 칸 · dx · dy = 옛 80 × 64 칸 왼쪽 위에서 그릴 상자까지(배율 1 기준) */
 export function heroGeo(id: number) {
   const f = heroOf(id).sprite || 'hero-sword-v3c.webp', hd = HERO_HD[f];
-  if (!hd) return { hd: false, cw: HERO.w, ch: HERO.h, k: 1, w: HERO.w, h: HERO.h, dx: 0, dy: 0, base: 0 };
+  if (!hd) { const k = PRE_K[f] ?? 1, w = HERO.w / k, h = HERO.h / k; return { hd: false, cw: HERO.w, ch: HERO.h, k, w, h, dx: (HERO.w - w) / 2, dy: HERO.h - h, base: 0 }; } // 📜 모습 판 옛 시트 = 발 그대로 · 키만 맞춰 키움 (k = 1 이면 예전 그대로)
   const w = hd.cw / hd.k, h = hd.ch / hd.k;
   return { hd: true, cw: hd.cw, ch: hd.ch, k: hd.k, w, h, dx: (HERO.w - w) / 2, dy: HERO.h - h + hd.base / hd.k, base: hd.base };
 }
@@ -187,7 +192,8 @@ export function heroNudge(id: number, row: number): { dx: number; dy: number } {
   const rows = (BBOX.heroes as unknown as Record<string, Record<string, Box>>)[f];
   const base = rows?.[row === HERO.sitRow ? '8' : '0'], own = rows?.[String(row)] ?? base;
   if (!base || !own) return { dx: 0, dy: 0 };
-  return { dx: HERO.w / 2 - (base[0] + base[2]) / 2, dy: HERO.h - own[3] };
+  const k = PRE_K[f] ?? 1; // 📜 모습 판 = 키운 만큼 옮김
+  return { dx: (HERO.w / 2 - (base[0] + base[2]) / 2) / k, dy: (HERO.h - own[3]) / k };
 }
 /** 몬스터 칸(줄 · 자세 열)의 보이는 부분 → 가운데 · 발 맞춤 (칸 크기 기준 비율) */
 /** 몬스터 칸 상자 (2배 구운 시트 = 원본 상자 × 2) */
