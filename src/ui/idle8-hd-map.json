@@ -1,5 +1,6 @@
 {
  "hero-sword-v7.webp": "hero-sword-idle8-v7.webp",
+ "hero-sword-v12.webp": "hero-sword-idle8-v7.webp",
  "hero-witch-v7.webp": "hero-witch-idle8-v7.webp",
  "hero-elf-v11.webp": "hero-elf-idle8-v7.webp",
  "hero-ninja-v11.webp": "hero-ninja-idle8-v7.webp",
@@ -61,5 +62,6 @@
  "hero-merchant-awk-v9.webp": "hero-merchant-awk-idle8-v9.webp",
  "hero-drone-awk-v9.webp": "hero-drone-awk-idle8-v9.webp",
  "hero-valkyrie-awk-v10.webp": "hero-valkyrie-awk-idle8-v9.webp",
- "hero-astro-awk-v9.webp": "hero-astro-awk-idle8-v9.webp"
+ "hero-astro-awk-v9.webp": "hero-astro-awk-idle8-v9.webp",
+ "hero-witch-v12.webp": "hero-witch-idle8-v7.webp"
 }

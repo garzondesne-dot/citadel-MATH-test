@@ -28,7 +28,7 @@
   import { cutin, ultFor } from '../fx/attack';
   import { place } from '../fx/fx';
   import { guard } from '../fx/aura';
-  import { HERO, heroBreath, heroHead, heroUrl, idle8HdOf, monBody, type HPose } from '../manifest';
+  import { HERO, heroBgSize, heroBreath, heroHead, heroUrl, idle8HdOf, monBody, type HPose } from '../manifest';
   import { rowAnim } from '../fx/heroRow';
   import { monVis, spriteOf, MHIT, mhitOf, type MhitKind } from '../manifest';
   import MonHit from '../battle/MonHit.svelte';
@@ -157,7 +157,7 @@
       const w = HERO.w * sl.s, hgt = HERO.h * sl.s, hb = document.createElement('div'); hb.className = 'tvh';
       hb.style.cssText = `position:absolute;left:${sl.x - w / 2}px;top:${sl.y - hgt}px;width:${w}px;height:${hgt}px`;
       art = document.createElement('i'); art.className = `art hero${sl.flip ? ' flip' : ''}`;
-      art.style.cssText = `position:absolute;inset:0;background:url(${heroUrl(hero)}) 0 0/${HERO.cols * 100}% ${HERO.rows * 100}% no-repeat;image-rendering:pixelated;${sl.flip ? 'transform:scaleX(-1);' : ''}`;
+      art.style.cssText = `position:absolute;inset:0;background:url(${heroUrl(hero)}) 0 0/${heroBgSize(hero)} no-repeat;image-rendering:pixelated;${sl.flip ? 'transform:scaleX(-1);' : ''}`;
       hb.appendChild(art); lay.appendChild(hb); tmp.push(hb); heroBox = hb; A.heroVisible(h.u, false);
     } else {
       const el = host.querySelector(`.hr[data-u="${CSS.escape(h.u)}"] .art`) as HTMLElement | null; if (!el) { tmp.forEach((e) => e.remove()); return false; }
@@ -165,12 +165,12 @@
     }
     // 🎞 공격 대역 = 정식 anims 줄을 돌림(걷기 4 · 공격 4 · 기쁨 · 생각) · DOM 장면 = 그 용사 그림 칸(.hs i) 그대로
     const rowEl = art ?? (heroBox.querySelector('.hs > i:not(.i8)') as HTMLElement | null);
-    const pose = (q: Pose) => rowAnim(rowEl, q);
+    const pose = (q: Pose) => rowAnim(rowEl, q, hero);
     if (h.kind !== 'hit') setTimeout(() => { if (A) A.monHit(0, h.kind); else { const b = arenaBox(W, H, boss, split); if (h.kind === 'practice') domPop('연습', b.mon.cx, b.mon.top + b.mon.size * 0.4, 'miss'); } }, 420);
     const custom = NEWFX && A && famIdOf(fxk) ? (B: { cx: number; cy: number; w: number; h: number }, dir: number, q: { ult: boolean }) => !!A?.slash({ x: B.cx, y: B.cy, w: B.w, h: B.h, dir, tier: q.ult || fxk === 'twin' ? 3 : Math.min(2, tierIdx(fxk)), fam: 'cut', seed: (k + 1) * 97, skill: NEW_SKILLS.includes(fxk) && !q.ult ? fxk : undefined }, () => void place(lay, fxk, { body: { x0: B.cx - B.w / 2, y0: B.cy - B.h / 2, x1: B.cx + B.w / 2, y1: B.cy + B.h / 2, ...B }, dir })) : undefined;
     busyU.add(h.u);
     void attack(lay, { hue: fxHueOf(cosClean((p as { cos?: unknown } | undefined)?.cos)), who: whoOf(h.u), custom, tint: (c, ms) => A?.monTint(c, ms), suck: A ? () => A?.monSuck() : undefined, heroBox, monBox, hero, fx: fxk, miss: h.kind === 'miss', noDmg: true, rest: 'idle', hits: h.kind === 'practice' ? 1 : Math.max(1, h.dmg), ultimate: ult, pose,
-      heroArt: (id) => `<i class="art hero" style="position:absolute;inset:0;background:url(${heroUrl(id)}) 0 0/${HERO.cols * 100}% ${HERO.rows * 100}% no-repeat;image-rendering:pixelated"></i>`,
+      heroArt: (id) => `<i class="art hero" style="position:absolute;inset:0;background:url(${heroUrl(id)}) 0 0/${heroBgSize(id)} no-repeat;image-rendering:pixelated"></i>`,
       onHit: (q) => { if (h.kind !== 'hit') return; const last = !q || q.k === q.n - 1; if (last && !quiet) tvHurt(); /* 🔊 #43 맞는 순간 */ if (A) A.monHit(last ? h.dmg : 0, 'hit', { perfect: last && (h.perfect || ult), ult: last && ult }); else if (last) { const b = arenaBox(W, H, boss, split); domPop(`-${h.dmg}`, b.mon.cx, b.mon.top + b.mon.size * 0.4, 'dmg'); } } })
       .finally(() => { busyU.delete(h.u); tmp.forEach((e) => e.remove()); A?.heroVisible(h.u, true); heroBox.style.translate = ''; if (!art && rowEl) { for (const an of rowEl.getAnimations()) if (an.id === 'hrow') an.cancel(); rowEl.style.backgroundPositionX = ''; rowEl.style.backgroundPositionY = ''; } if (h.kind === 'miss') tvPose(h.u, 'hit', 500); });
     return true;
@@ -190,11 +190,11 @@
     mb.style.cssText = `position:absolute;left:${box.mon.cx - box.mon.size / 2}px;top:${box.mon.top}px;width:${box.mon.size}px;height:${box.mon.size}px`; mb.dataset.bb = bb; lay.appendChild(mb);
     const s0 = Math.max(1.6, (H / 1080) * 2.2), w = HERO.w * s0, hgt = HERO.h * s0, hb = document.createElement('div');
     hb.style.cssText = `position:absolute;left:${W * 0.04}px;top:${H * 0.62 - hgt}px;width:${w}px;height:${hgt}px`; hb.dataset.k = 'tstrike';
-    const art = document.createElement('i'); art.className = 'art hero'; art.style.cssText = `position:absolute;inset:0;background:url(${heroUrl(t.hero)}) 0 0/${HERO.cols * 100}% ${HERO.rows * 100}% no-repeat;image-rendering:pixelated`;
+    const art = document.createElement('i'); art.className = 'art hero'; art.style.cssText = `position:absolute;inset:0;background:url(${heroUrl(t.hero)}) 0 0/${heroBgSize(t.hero)} no-repeat;image-rendering:pixelated`;
     hb.appendChild(art); lay.appendChild(hb);
     const tag = (text: string, cls: string) => { const e = document.createElement('b'); e.className = `ttag ${cls}`; e.dataset.k = 'ttag'; e.textContent = text; e.style.left = `${box.mon.cx}px`; e.style.top = `${box.mon.top + box.mon.size * 0.3}px`; lay.appendChild(e); setTimeout(() => e.remove(), 1600); };
-    await attack(lay, { heroBox: hb, monBox: mb, hero: t.hero, fx: t.fx, miss: false, noDmg: true, rest: 'idle', hits: 1, ultimate: t.ult, pose: (q: Pose) => rowAnim(art, q),
-      heroArt: (id) => `<i class="art hero" style="position:absolute;inset:0;background:url(${heroUrl(id)}) 0 0/${HERO.cols * 100}% ${HERO.rows * 100}% no-repeat;image-rendering:pixelated"></i>`,
+    await attack(lay, { heroBox: hb, monBox: mb, hero: t.hero, fx: t.fx, miss: false, noDmg: true, rest: 'idle', hits: 1, ultimate: t.ult, pose: (q: Pose) => rowAnim(art, q, t.hero),
+      heroArt: (id) => `<i class="art hero" style="position:absolute;inset:0;background:url(${heroUrl(id)}) 0 0/${heroBgSize(id)} no-repeat;image-rendering:pixelated"></i>`,
       onHit: (q) => {
         const last = !q || q.k === q.n - 1; if (!last) return;
         A?.monHit(0, 'hit', { perfect: true, ult: t.ult });
@@ -249,7 +249,7 @@
       const k = ids.indexOf(u), sl = slots[k]; if (!sl) return;
       if (A) {
         const w = HERO.w * sl.s, hgt = HERO.h * sl.s, hb = document.createElement('div'); hb.style.cssText = `position:absolute;left:${sl.x - w / 2}px;top:${sl.y - hgt}px;width:${w}px;height:${hgt}px`;
-        const art = document.createElement('i'); art.className = 'art hero'; art.style.cssText = `position:absolute;inset:0;background:url(${heroUrl(R.players?.[u]?.hero ?? 0)}) 0 0/${HERO.cols * 100}% ${HERO.rows * 100}% no-repeat;image-rendering:pixelated`;
+        const art = document.createElement('i'); art.className = 'art hero'; art.style.cssText = `position:absolute;inset:0;background:url(${heroUrl(R.players?.[u]?.hero ?? 0)}) 0 0/${heroBgSize(R.players?.[u]?.hero ?? 0)} no-repeat;image-rendering:pixelated`;
         hb.appendChild(art); lay.appendChild(hb); A.heroVisible(u, false); const mb = document.createElement('div'); mb.style.cssText = `position:absolute;left:${box.mon.cx - box.mon.size / 2}px;top:${box.mon.top}px;width:${box.mon.size}px;height:${box.mon.size}px`; lay.appendChild(mb); setTimeout(() => mb.remove(), 2650); guard(hb, undefined, 0, mb); setTimeout(() => { hb.remove(); A?.heroVisible(u, true); }, 2650);
       } else { const el = host.querySelector(`.hr[data-u="${CSS.escape(u)}"]`) as HTMLElement | null; if (el) guard(el, undefined, 0, host.querySelector('.mon')); }
     });

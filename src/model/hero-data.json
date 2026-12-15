@@ -33,7 +33,7 @@
    "chal": null,
    "open": true,
    "cond": "",
-   "sprite": "hero-sword-v7.webp"
+   "sprite": "hero-sword-v12.webp"
   },
   {
    "id": 1,
@@ -51,7 +51,7 @@
    "chal": null,
    "open": true,
    "cond": "",
-   "sprite": "hero-witch-v7.webp"
+   "sprite": "hero-witch-v12.webp"
   },
   {
    "id": 2,

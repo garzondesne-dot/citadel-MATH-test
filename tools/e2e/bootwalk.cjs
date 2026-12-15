@@ -9,7 +9,7 @@ const SHOTS = process.argv[2] || '.', B = process.argv[3] || 'http://localhost:4
     await p.route('**/assets/*.js', async (r) => { await new Promise((z) => setTimeout(z, 9500)); r.continue(); });
     await p.goto(B, { waitUntil: 'commit' }); await p.waitForTimeout(900);
     const bg = await p.$eval('[data-k=boot-walk]', (e) => getComputedStyle(e).backgroundImage);
-    ok('처음 연 폰 = 로안 걷기', /hero-sword-v7\.webp/.test(bg), bg.slice(-40));
+    ok('처음 연 폰 = 로안 걷기', /hero-sword-v(7|12)\.webp/.test(bg), bg.slice(-40));
     const wz = await p.$eval('[data-k=boot-walk]', (e) => { const c = getComputedStyle(e); return `${c.width} ${c.height} ${c.backgroundSize}`; }); ok('세밀 시트 칸 = 256 × 144 (#50)', /^256px 144px 1024px 1728px/.test(wz), wz);
     const t1 = await p.textContent('[data-k=boot-tip]'); ok('팁 = 늘 맞는 팁(1 · 6 · 12)', /학습지에 먼저|빈칸을 다 채웠는지|몬스터는 문제/.test(t1), t1);
     await p.screenshot({ path: `${SHOTS}/boot-roan.png` });
