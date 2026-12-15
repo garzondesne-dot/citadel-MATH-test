@@ -1,0 +1,32 @@
+{
+ "src": "15_rise_v1.png",
+ "got": 3,
+ "pick": null,
+ "reverse": false,
+ "cells": 3,
+ "ref": 0,
+ "scale": 0.4104,
+ "frames": [
+  {
+   "i": 0,
+   "h": 111,
+   "foot": 135,
+   "cx": 128.1,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 122,
+   "foot": 135,
+   "cx": 121.7,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 118,
+   "foot": 135,
+   "cx": 126.6,
+   "clip": false
+  }
+ ]
+}
