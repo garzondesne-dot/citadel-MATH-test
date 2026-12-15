@@ -21,13 +21,40 @@ from PIL import Image
 CELL_W, CELL_H, FOOT_Y, HEIGHT = 256, 144, 135, 118
 
 
+def _grow(mask: np.ndarray, n: int) -> np.ndarray:
+    """4-이웃으로 n 칸 넓히기"""
+    m = mask.copy()
+    for _ in range(n):
+        g = m.copy(); g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]; m = g
+    return m
+
+
+def _flood(seed: np.ndarray, allow: np.ndarray) -> np.ndarray:
+    """seed 에서 allow 안으로만 번지는 4-이웃 채우기"""
+    m = seed & allow
+    while True:
+        g = m.copy(); g[1:] |= m[:-1]; g[:-1] |= m[1:]; g[:, 1:] |= m[:, :-1]; g[:, :-1] |= m[:, 1:]; g &= allow
+        if (g == m).all(): return m
+        m = g
+
+
 def key_green(rgb: np.ndarray) -> np.ndarray:
-    """초록 바탕 → 알파. 초록이 빨강 · 파랑보다 확실히 크면 바탕(번짐 포함) · 남은 칸은 초록기 빼기(despill)."""
+    """초록 바탕 → 알파 (📜 2026-12-15 고침: 용사 몸의 초록 = 리라 모자 · 리아넬 망토 · 루멘 리본은 지키기)
+    ① 바탕 = 거의 순수한 #00FF00 (초록이 빨강 · 파랑보다 100 넘게 큼) 중 그림 테두리에서 이어진 것
+    ② 가장자리 번짐 = ① 에서 2px 안쪽의 「초록 쪽으로 치우친」 칸만 바탕으로 · 몸 안 초록은 손대지 않음
+    ③ 초록기 빼기(despill) = 바탕과 맞닿은 2px 테두리에만"""
     r, g, b = (rgb[..., i].astype(np.int16) for i in range(3))
     m = np.maximum(r, b)
-    bg = (g - m > 60) | ((g > 150) & (g - m > 35))
+    strict = (g - m > 100) & (g > 160)
+    edge = np.zeros_like(strict); edge[0, :] = edge[-1, :] = True; edge[:, 0] = edge[:, -1] = True
+    bg = _flood(edge | strict, strict)  # 테두리에 이어진 순수 초록 = 바탕 (몸 안에 갇힌 순수 초록 틈도 바탕과 이어지면 같이)
+    # 몸 안에 갇힌 순수 #00FF00 구멍(팔 사이 등)도 바탕: 아주 순수한 것만
+    bg |= (g - m > 150) & (g > 200)
+    loose = (g - m > 45) | ((g > 150) & (g - m > 30))
+    bg |= loose & _grow(bg, 2)
     out = rgb.copy()
-    spill = (~bg) & (g > m)  # 남은 가장자리 초록기 = 초록을 빨강 · 파랑 큰 값까지 내림
+    ring = _grow(bg, 2) & ~bg
+    spill = ring & (g > m)
     out[..., 1] = np.where(spill, m, g).astype(np.uint8)
     a = np.where(bg, 0, 255).astype(np.uint8)
     return np.dstack([out, a])
@@ -121,11 +148,28 @@ def distinct_pick(raw, want):
     return keep
 
 
+def figure_cuts(alpha, n):
+    """그림 덩어리 위치로 칸 경계 찾기 (📜 2026-12-15 Flow 가 칸 간격에 안 맞춰 그림 → 똑같이 나누면 한 장면이 잘림)
+    세로로 비어 있는 틈(12px 이상)으로 덩어리를 나누고 · 작은 덩어리(워터마크 ✦ · 먼지)는 버림 · 덩어리 수 = n 이면 덩어리 사이 가운데를 경계로 · 아니면 None"""
+    col = (alpha > 0).sum(0); on = col > 2; runs = []; i = 0; W = len(on)
+    while i < W:
+        if on[i]:
+            j = i
+            while j < W and (on[j] or (j + 12 < W and on[j:j + 12].any())): j += 1
+            runs.append([i, j, int(col[i:j].sum())]); i = j
+        else: i += 1
+    if not runs: return None
+    big = max(r[2] for r in runs); runs = [r for r in runs if r[2] >= big * 0.15]
+    if len(runs) != n: return None
+    return [0] + [(runs[k][1] + runs[k + 1][0]) // 2 for k in range(n - 1)] + [W]
+
+
 def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0, pick=None, reverse=False):
     src = Image.open(path).convert('RGB')
     rgba = key_green(np.asarray(src))
     W, H = src.size; cw = W / cells
-    raw = [clean(rgba[:, round(i * cw):round((i + 1) * cw)]) for i in range(cells)]
+    fc = figure_cuts(rgba[..., 3], cells); cuts = fc or [round(i * cw) for i in range(cells + 1)]
+    raw = [clean(rgba[:, cuts[i]:cuts[i + 1]]) for i in range(cells)]
     got, mo = cells, motion_of(path)
     if pick is None and ORDER.get(mo, cells) < cells:
         pick = PICK.get((mo, cells)) or distinct_pick(raw, ORDER[mo])
@@ -139,14 +183,14 @@ def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0, pick=None
     ref_h = boxes[ref][3] - boxes[ref][1] + 1
     k = scale or HEIGHT / ref_h  # --scale = 같은 캔버스로 뽑은 다른 띠(서 있는 칸이 없는 줄)와 같은 배율
     foot = max(b[3] for b in boxes)  # 띠에서 가장 낮은 발끝 = 바닥 (점프 칸은 위로 뜬 그대로)
-    cx = float(np.median([leg_cx(c[..., 3]) for c in raw]))
+    cxs = [leg_cx(c[..., 3]) for c in raw]; cx = float(np.median(cxs))  # 덩어리로 자른 띠 = 칸마다 자기 다리 가운데
     sheet = Image.new('RGBA', (CELL_W * cells, CELL_H), (0, 0, 0, 0))
     rep = {'src': os.path.basename(path), 'got': got, 'pick': pick, 'reverse': reverse, 'cells': cells, 'ref': ref, 'scale': round(k, 4), 'frames': []}
     ims = [scale_rgba(Image.fromarray(c), k) for c in raw]
     # 줄인 뒤 실제 가장 낮은 발끝이 정확히 135 에 오게 (반올림 ±1 보정)
     low = max(bbox(np.asarray(im)[..., 3])[3] - round((foot + 1) * k) for im in ims)
     for i, (c, im) in enumerate(zip(raw, ims)):
-        dx = round(CELL_W / 2 - cx * k); dy = FOOT_Y - round((foot + 1) * k) - low
+        dx = round(CELL_W / 2 - (cxs[i] if fc else cx) * k); dy = FOOT_Y - round((foot + 1) * k) - low
         if mo in GROUND:  # 쓰러짐 · 앉기 = 칸마다 몸 아래 끝을 바닥(135)에 (뛰는 칸 없음 · 무릎 · 누운 몸이 뜨지 않게)
             dy = FOOT_Y - bbox(np.asarray(im)[..., 3])[3]
         cell = Image.new('RGBA', (CELL_W, CELL_H), (0, 0, 0, 0)); cell.alpha_composite(im, (dx, dy)) if dx >= 0 and dy >= 0 else cell.paste(im, (dx, dy), im)
