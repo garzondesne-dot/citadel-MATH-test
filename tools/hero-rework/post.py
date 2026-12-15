@@ -164,6 +164,34 @@ def figure_cuts(alpha, n):
     return [0] + [(runs[k][1] + runs[k + 1][0]) // 2 for k in range(n - 1)] + [W]
 
 
+def _foot_prof(im: Image.Image) -> np.ndarray:
+    """발 쪽(몸 아래 35%) 세로 합 = 칸 안 좌우 자리 맞추기용"""
+    a = np.asarray(im)[..., 3] > 0; bb = bbox(a)
+    if not bb: return np.zeros(im.width)
+    y0 = bb[3] - int((bb[3] - bb[1]) * 0.35)
+    return a[y0:bb[3] + 1].sum(0).astype(float)
+
+
+def steady_dx(ims, cxs, k, mo):
+    """칸마다 좌우 자리 (📜 2026-12-15 「이리저리 움직이는 경우」 고침)
+    첫 칸 = 다리 가운데를 x=128 · 나머지 칸 = 발 쪽 모양을 첫 칸에 가장 잘 겹치는 자리(±40px) · 쓰러짐 · 앉기는 칸마다 다리 가운데"""
+    dx0 = [round(CELL_W / 2 - c * k) for c in cxs]
+    if mo in GROUND or len(ims) < 2: return dx0
+    P = 64; W = CELL_W + 2 * P
+    def place(pr, dx):
+        v = np.zeros(W); x = dx + P; lo, hi = max(0, x), min(W, x + len(pr))
+        if hi > lo: v[lo:hi] = pr[lo - x:hi - x]
+        return v
+    ref = place(_foot_prof(ims[0]), dx0[0]); out = [dx0[0]]
+    for im, d in zip(ims[1:], dx0[1:]):
+        pr = _foot_prof(im); best, bs = d, -1.0
+        for sft in range(-40, 41):
+            sc = float((place(pr, d + sft) * ref).sum())
+            if sc > bs: bs, best = sc, d + sft
+        out.append(best)
+    return out
+
+
 def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0, pick=None, reverse=False):
     src = Image.open(path).convert('RGB')
     rgba = key_green(np.asarray(src))
@@ -189,8 +217,9 @@ def strip(path, cells, out_dir, ref=0, colors=0, name=None, scale=0.0, pick=None
     ims = [scale_rgba(Image.fromarray(c), k) for c in raw]
     # 줄인 뒤 실제 가장 낮은 발끝이 정확히 135 에 오게 (반올림 ±1 보정)
     low = max(bbox(np.asarray(im)[..., 3])[3] - round((foot + 1) * k) for im in ims)
+    dxs = steady_dx(ims, cxs, k, mo)
     for i, (c, im) in enumerate(zip(raw, ims)):
-        dx = round(CELL_W / 2 - (cxs[i] if fc else cx) * k); dy = FOOT_Y - round((foot + 1) * k) - low
+        dx = dxs[i]; dy = FOOT_Y - round((foot + 1) * k) - low
         if mo in GROUND:  # 쓰러짐 · 앉기 = 칸마다 몸 아래 끝을 바닥(135)에 (뛰는 칸 없음 · 무릎 · 누운 몸이 뜨지 않게)
             dy = FOOT_Y - bbox(np.asarray(im)[..., 3])[3]
         cell = Image.new('RGBA', (CELL_W, CELL_H), (0, 0, 0, 0)); cell.alpha_composite(im, (dx, dy)) if dx >= 0 and dy >= 0 else cell.paste(im, (dx, dy), im)
