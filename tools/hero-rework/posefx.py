@@ -14,6 +14,7 @@ ICON = {
  'spark': ["...o...", "...o...", "..owo..", "oowwwoo", "..owo..", "...o...", "...o..."],
  'anger': ["..o...o..", ".oo...oo.", "oo.....oo", ".........", ".........", ".........", "oo.....oo", ".oo...oo.", "..o...o.."],
  'sweat': ["..o..", ".ooo.", ".ooo.", "ooooo", "owooo", "ooooo", ".ooo."],
+ 'cross': ["..ooo..", "..owo..", "ooowooo", "owwwwwo", "ooowooo", "..owo..", "..ooo.."],
  'star': ["..o..", ".ooo.", "ooooo", ".ooo.", "o...o"],
 }
 def blank(): return Image.new('RGBA', (CW, CH), (0, 0, 0, 0))
@@ -63,9 +64,18 @@ def charge(i, n, b, f):
         sq(d, FX + x * (1 - p * .5), FY - 6 - p * 112, c, 255 * (1 - p) ** .6, 6)
     if i % 4 < 2: icon(f, 'spark', 176, 22, 2, PALE, 230)
 def cheer(i, n, b, f):
-    for name, x, col, st in (('note', 84, SKY, 0), ('heart', 172, PINK, 3)):
+    """응원 = 힐 주는 동작 → 초록 십자(✚)가 손 위에서 피어올라 위로 퍼짐 + 반짝이 (📜 2026-12-15 선생님 「하트 말고 힐 준다 느낌」)"""
+    HEAL, HEAL2 = (90, 230, 120), (180, 255, 190)
+    for x, st, sz in ((178, 0, 4), (80, 2, 3), (200, 4, 3)):
         k = (i - st) % n
-        if k < 4: icon(f, name, x + (k % 2) * 3, 34 - k * 7, 4, col, [200, 255, 255, 140][k])
+        if k < 4: icon(f, 'cross', x + (k % 2) * 2, 52 - k * 11, [sz - 1, sz, sz, sz - 1][k], HEAL, [190, 255, 240, 130][k], hl=HEAL2)
+    for x, y, st in ((122, 30, 1), (170, 14, 3), (88, 22, 5)):
+        k = (i - st) % n
+        if k < 2: icon(f, 'spark', x, y, [1, 2][k], HEAL2, [220, 160][k], hl=(255, 255, 255))
+    d = ImageDraw.Draw(b); r = 34 + 6 * math.sin(i / n * 2 * math.pi)
+    ring(d, FX, FY - 2, r, r * .26, HEAL, 120, True, 3); ring(ImageDraw.Draw(f), FX, FY - 2, r, r * .26, HEAL, 150, False, 3)
+
+
 def win(i, n, b, f):
     for x, y, st, s in ((70, 40, 0, 3), (190, 56, 2, 3), (100, 10, 4, 2), (170, 16, 1, 2)):
         k = (i - st) % n
