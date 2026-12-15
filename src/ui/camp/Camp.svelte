@@ -15,10 +15,12 @@
   import { onDestroy, onMount, untrack } from 'svelte';
   import type { LessonPack, Room, Store } from '../../model/types';
   import { PROFILES } from '../../model/profiles';
-  import { AURA_NAMES, famOfHero, HERO_NAMES, awkFx, ladder, level, rungs, TIER_NAMES, titleOf } from '../../model/hero';
+  import { AURA_NAMES, famOfHero, HERO_NAMES, awkFx, isAwkId, ladder, level, rungs, TIER_NAMES, titleOf } from '../../model/hero';
   import '../fx/fx.css'; // ⚡ #83 A2 각성 표시(.awk-name · .awk-shine)
   import { emptyPlan, equipOf, ownsSkill } from '../../model/draft';
   import HeroSprite from './HeroSprite.svelte';
+  import LookVerSheet from './LookVerSheet.svelte';
+  import { NOW, panOf, verById } from '../../model/looks';
   import { SUBJ } from '../../engine/subject';
   const wishLeft: (w: Record<string, true> | undefined, m: Record<string, true> | undefined) => number = SUBJ.cards?.wishLeft ?? (() => 0);
   import MyHero from './MyHero.svelte';
@@ -155,7 +157,7 @@
   const me = M.me;
   // ⚡ #94 각성 해금 연출: 고른 용사의 각성 조건이 처음 다 채워지는 순간(강화 · 스킬 · 칭호 · 출전 바꿈 어느 화면이든 캠프 위에서) · 놓쳤으면 다음 앱 열 때 · 용사마다 한 번
   let awkPop = $state<number | null>(null);
-  $effect(() => { const h = Number(me.hero) || 0; if (meLookId(me) === h) return; /* 각성 = 보이는 모습이 각성 id (장착 스킬은 socket → fx 로 바꿔 셈) */ untrack(() => { if (awkPop === null && !awkSeen(h)) awkPop = h; }); });
+  $effect(() => { const h = Number(me.hero) || 0; if (!isAwkId(meLookId(me))) return; /* 📜 모습 판 id 는 각성 아님 · 각성 = 보이는 모습이 각성 id (장착 스킬은 socket → fx 로 바꿔 셈) */ untrack(() => { if (awkPop === null && !awkSeen(h)) awkPop = h; }); });
   // 👩‍🏫 체험판: 이름 = 첫 화면에 적은 이름 · 첫 차시를 끝내면 한 번 💎 620 · 📜 9 (10강 🛡 홀리 방패 + Ⅳ 🌟 진필살기를 써 볼 만큼 · 원래 수업은 풀어서 벌고 하루 한도 100)
   { const tr = untrack(() => trial); if (tr) { let ch = false; if (me.nick !== tr.nick) { me.nick = tr.nick; ch = true; } if (tr.grant && !me.seen['trial-grant']) { me.seen['trial-grant'] = true; me.wallet.gem = Math.max(me.wallet.gem, TRIAL_GEM[1]); me.wallet.scroll = Math.max(me.wallet.scroll, TRIAL_SCROLL); ch = true; } if (ch) M.save(); } }
   // 🎨 테마 (#144): 서버 accounts 에 고른 테마가 있으면(다른 폰에서 고름) 이 폰도 그 테마로
@@ -761,6 +763,9 @@
     <ThemePicker now={theme} feats={null} basic onpick={pickTheme} paper sub />{/if}
     <span class="slab">🔊 소리</span>
     <SoundToggles />
+    <!-- 🗂 모습 판 (📜 2026-12-16 「옛 판 보존과 선택」 · 겉모습만) -->
+    <span class="slab">🗂 모습 판</span>
+    <button type="button" class="fsw" data-k="look-ver-open" onclick={() => (sheet = 'pan')}><span>🧍</span><b>용사 옛 그림 고르기</b><span class="st">{panOf(me.pan, Number(me.hero) || 0) === NOW ? '지금(기본)' : verById(panOf(me.pan, Number(me.hero) || 0))?.name}</span><span class="st" aria-hidden="true">›</span></button>
     {#if pupil && meBound()}{@const off = !!S.get(`accounts/${pupil.cls}/${pupil.num}/feedOff`)}
       <!-- 📣 게시판 「최근 전투」에 내 판 공개 (📜 DECISIONS 2026-11-14 · 기본 켬 · 꺼도 내 기록 · 랭킹은 남음) -->
       <span class="slab">📋 게시판 던전</span>
@@ -774,6 +779,8 @@
     <p class="build">판 {BUILD}{REV ? ` · ${REV}` : ""}{(S as Store & { auth?: unknown }).auth ? (BETA ? ' · 시험 서버' : ' · 서버') : ' · 이 기기'}</p>
     {#if showCredit}<p class="build" data-k="credit">만든 이 · {CREDIT_NAME}</p>{/if}
   </Sheet>
+{:else if sheet === 'pan'}
+  <LookVerSheet {me} teacher={fromMe0} onsave={M.save} onclose={() => (sheet = 'set')} />
 {:else if sheet === 'pw' && pupil}
   <!-- 🔑 비밀번호 바꾸기 (📜 2026-11-16 · 학생 스스로 · 잊었으면 선생님 🔑 0000) -->
   <Sheet onclose={() => (sheet = 'set')} mainText={pwBusy ? '바꾸는 중…' : '바꾸기'} mainDisabled={pwBusy || pwCur.length !== 4 || pwNew.length !== 4 || pwNew2.length !== 4} why={pwNew && pwNew2 && pwNew !== pwNew2 ? '새 비밀번호 두 번이 달라요' : ''} onmain={pwGo}>
