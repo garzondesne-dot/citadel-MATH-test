@@ -16,6 +16,7 @@ scale = None
 idle = [f for f in files if re.search(rf'/{no}_idle_v\d+\.png$', f)]
 if idle:
     r = json.loads(run(f'{HERE}/post.py', 'strip', idle[0], '--cells', '8', '--out', out + '/')); scale = r['scale']
+else: scale = 0.4104  # 📜 10장 판(대기 없음) · 8:1 캔버스(2816 × 352)에서 02~10 대기 배율 0.4097 ~ 0.4111 의 가운데
 heroes = page = None
 if a.page:
     page = a.page; heroes = json.load(open(f'{page}/data/heroes.json')); H = next(h for h in heroes if h['id'] == int(no)); sheet = f"{page}/{H['sheet']}"

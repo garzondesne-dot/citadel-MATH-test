@@ -29,7 +29,7 @@ def apply(path, mu_s, sd_s, mu_r, k):
     Image.fromarray(a).save(path, optimize=True)
 if __name__ == '__main__':
     ref, no, dry = sys.argv[1], sys.argv[2], '--dry' in sys.argv
-    out = f'art-src/hero-rework/{no}/out'; idle = sorted(glob.glob(f'{out}/{no}_idle_v*-cells.png'))
+    out = f'art-src/hero-rework/{no}/out'; idle = sorted(glob.glob(f'{out}/{no}_idle_v*-cells.png')) or sorted(glob.glob(f'{out}/{no}_think_v*-cells.png'))  # 10장 판 = 대기 없음 → 서 있는 생각 띠로 비교
     if not idle: print(json.dumps({'no': no, 'skip': '대기 띠 없음'})); sys.exit()
     mu_r, sd_r = stats(opaque_lab(ref)); mu_s, sd_s = stats(opaque_lab(idle[0])); before = de(mu_s, mu_r)
     raw = sd_r / sd_s; k = np.clip(raw, 0.85, 1.15); after_mu = (mu_s - mu_s) * k + mu_r
