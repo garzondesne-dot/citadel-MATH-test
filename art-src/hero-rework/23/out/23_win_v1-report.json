@@ -1,0 +1,25 @@
+{
+ "src": "23_win_v1.png",
+ "got": 2,
+ "pick": null,
+ "reverse": false,
+ "cells": 2,
+ "ref": 0,
+ "scale": 0.4104,
+ "frames": [
+  {
+   "i": 0,
+   "h": 118,
+   "foot": 135,
+   "cx": 127.4,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 125,
+   "foot": 133,
+   "cx": 128.7,
+   "clip": false
+  }
+ ]
+}
