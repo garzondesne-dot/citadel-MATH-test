@@ -1,0 +1,32 @@
+{
+ "src": "30_charge_v1.png",
+ "got": 3,
+ "pick": null,
+ "reverse": false,
+ "cells": 3,
+ "ref": 0,
+ "scale": 0.4104,
+ "frames": [
+  {
+   "i": 0,
+   "h": 118,
+   "foot": 135,
+   "cx": 128.5,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 116,
+   "foot": 135,
+   "cx": 128.2,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 117,
+   "foot": 135,
+   "cx": 129.1,
+   "clip": false
+  }
+ ]
+}
