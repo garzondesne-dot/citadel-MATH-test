@@ -8,7 +8,7 @@ import argparse, glob, json, os, re, shutil, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 N = {'idle': 8, 'walk': 6, 'attack': 4, 'hit': 2, 'win': 2, 'fall': 2, 'cheer': 4, 'portal': 4, 'sit': 2, 'rise': 3, 'think': 2, 'pant': 8, 'charge': 3}
 SEC = {'idle': (1.3, 0), 'walk': (0.9, 0), 'attack': (0.48, 0), 'hit': (0.5, 0), 'win': (0.7, 0), 'fall': (0.6, 1), 'cheer': (0.8, 0), 'portal': (0.9, 1), 'sit': (1.6, 0), 'rise': (0.9, 1), 'think': (1.4, 0), 'pant': (0.8, 0), 'charge': (0.6, 0)}
-ap = argparse.ArgumentParser(); ap.add_argument('no'); ap.add_argument('--page'); a = ap.parse_args()
+ap = argparse.ArgumentParser(); ap.add_argument('no'); ap.add_argument('--page'); ap.add_argument('--scale', type=float, help='대기 띠 없을 때 기본 배율 0.4104 대신 (등신 자가 ✖일 때)'); a = ap.parse_args()
 no = a.no; base = f'art-src/hero-rework/{no}'; src, out = f'{base}/src', f'{base}/out'; os.makedirs(out, exist_ok=True)
 def run(*c): r = subprocess.run([sys.executable, '-I', *c], capture_output=True, text=True); return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-300:]
 files = sorted(glob.glob(f'{src}/{no}_*_v*.png')); res = {}
@@ -16,7 +16,7 @@ scale = None; BASE_W = 2816
 idle = [f for f in files if re.search(rf'/{no}_idle_v\d+\.png$', f)]
 if idle:
     r = json.loads(run(f'{HERE}/post.py', 'strip', idle[0], '--cells', '8', '--out', out + '/')); scale = r['scale']; from PIL import Image as _I; BASE_W = _I.open(idle[0]).width
-else: scale = 0.4104  # 📜 10장 판(대기 없음) · 8:1 캔버스(2816 × 352)에서 02~10 대기 배율 0.4097 ~ 0.4111 의 가운데
+else: scale = a.scale or 0.4104  # 📜 10장 판(대기 없음) · 8:1 캔버스(2816 × 352)에서 02~10 대기 배율 0.4097 ~ 0.4111 의 가운데
 heroes = page = None
 if a.page:
     page = a.page; heroes = json.load(open(f'{page}/data/heroes.json')); H = next(h for h in heroes if h['id'] == int(no)); sheet = f"{page}/{H['sheet']}"
