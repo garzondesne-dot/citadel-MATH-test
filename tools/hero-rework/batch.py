@@ -12,10 +12,10 @@ ap = argparse.ArgumentParser(); ap.add_argument('no'); ap.add_argument('--page')
 no = a.no; base = f'art-src/hero-rework/{no}'; src, out = f'{base}/src', f'{base}/out'; os.makedirs(out, exist_ok=True)
 def run(*c): r = subprocess.run([sys.executable, '-I', *c], capture_output=True, text=True); return r.stdout.strip().splitlines()[-1] if r.stdout.strip() else r.stderr.strip()[-300:]
 files = sorted(glob.glob(f'{src}/{no}_*_v*.png')); res = {}
-scale = None
+scale = None; BASE_W = 2816
 idle = [f for f in files if re.search(rf'/{no}_idle_v\d+\.png$', f)]
 if idle:
-    r = json.loads(run(f'{HERE}/post.py', 'strip', idle[0], '--cells', '8', '--out', out + '/')); scale = r['scale']
+    r = json.loads(run(f'{HERE}/post.py', 'strip', idle[0], '--cells', '8', '--out', out + '/')); scale = r['scale']; from PIL import Image as _I; BASE_W = _I.open(idle[0]).width
 else: scale = 0.4104  # 📜 10장 판(대기 없음) · 8:1 캔버스(2816 × 352)에서 02~10 대기 배율 0.4097 ~ 0.4111 의 가운데
 heroes = page = None
 if a.page:
@@ -27,7 +27,9 @@ for f in files:
         if heroes is not None: shutil.copy(f'{out}/{no}_face_{ver}-faces.png', f'{page}/art/'); H['face'] = f'art/{no}_face_{ver}-faces.png'
         continue
     if item not in N: res[item] = '모르는 항목'; continue
-    args = [f'{HERE}/post.py', 'strip', f, '--cells', str(N[item]), '--out', out + '/'] + (['--scale', str(scale)] if scale else [])
+    from PIL import Image as _I
+    sc = scale * BASE_W / _I.open(f).width if scale else 0  # 캔버스 폭이 다르면(2000 × 250 등) 그만큼 배율 맞춤
+    args = [f'{HERE}/post.py', 'strip', f, '--cells', str(N[item]), '--out', out + '/'] + (['--scale', str(round(sc, 4))] if sc else [])
     try: r = json.loads(run(*args))
     except Exception as e: res[item] = f'자르기 실패 {e}'; continue
     cells = f'{out}/{no}_{item}_{ver}-cells.png'; ru = ''
