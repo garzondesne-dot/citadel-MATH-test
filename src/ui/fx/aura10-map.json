@@ -395,5 +395,11 @@
   "frames": 8,
   "cell": 160,
   "scale": 1.1
+ },
+ "hero-astro-v12.webp": {
+  "src": "aura10-astro-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.0
  }
 }
