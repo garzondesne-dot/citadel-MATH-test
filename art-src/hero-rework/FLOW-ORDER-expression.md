@@ -3,6 +3,8 @@
 > 출처 = 아티팩트 「용사 표정 Flow 프롬프트표」(교과서 방 결정본). 프롬프트 글은 그대로 두고 **뽑는 방법만** 거절 · 한도에 덜 걸리게 바꿨다.
 > 도구 빌더에 아래 「주문」 전체를 붙여 넣는다. 「모두의 던전 용사」(동작 10장 판) 도구와는 **따로** 새 도구로 만든다.
 > 지난 표정 13칸 세트(face 4×4)는 폐기. 이 도구가 대신한다.
+> 📜 2026-12-18 선생님: ① 무기 안 나오게 ② 그림체 기준 = 서기 칸 도트 ✗ → 게임 상반신 몽타주(hero-portraits-v2)
+> 무기 · 손에 드는 물건은 외모에서 뺌 · 몸에 붙은 것(모자 · 고글 · 헤드폰)과 떠 있는 동료(아기 용 · 정령 · 드론 · 수정 · 별)는 남김
 
 ---
 
@@ -15,9 +17,10 @@
 
 ### 1. 고르기 (화면 맨 위)
 1. **용사** — 아래 「5. 용사 표」의 33명 중 하나 (번호 · 이름 표시, 16번은 없음)
-2. **판** — `A 도트`(기본) / `B 일러스트`
+2. **판** — `A 몽타주 도트`(기본 · 게임 상반신 그림체) / `B 일러스트`
 3. **첨부**
-   - 참조 1 = 그 용사의 참조 도트 한 장 (드라이브 20_모두의던전 › 22_에셋원본 › 용사 표정 참조 › `hero-NN-이름-xK.png`). 다른 그림은 넣지 않는다.
+   - 참조 1 = 그 용사의 **게임 상반신 몽타주** 한 장 (`hero-NN-이름-상반신.png` · 1024 × 1024 · 게임 hero-portraits-v2에서 잘라냄). 서기 칸 도트 · 다른 그림은 넣지 않는다.
+  - 몽타주에는 무기가 보이지만 프롬프트가 「무기 없음」을 정하므로 그대로 쓴다.
    - 참조 2 = 「0번 고르기」에서 고른 0번 그림 (1~13번을 뽑을 때만 자동으로 붙음)
 
 ### 2. 버튼 3개
@@ -52,23 +55,23 @@
 ### 5. 프롬프트 조립 (글자 그대로 · { }만 바꿈)
 
 **[참조 문장 REF]**
-- A: `Use the attached pixel-art sprite as the character reference and keep the same design.`
+- A: `Use the attached pixel-art bust portrait as the style and character reference: keep exactly the same art style, pixel density, outline, shading, palette and face design.`
 - B: `Use the attached pixel-art sprite only as a design reference for the hair, colors, costume and props; redraw it as a smooth illustration.`
 - 참조 2(0번 그림)가 붙은 1~13번은 REF 뒤에 한 문장 더: `Also keep the same face, hairstyle and art style as the second attached portrait.`
 
 **[판 문장 STY]**
-- A: `Crisp retro 16-bit pixel art with visible square pixels, clean dark outline, limited palette matching the reference sprite, cute chibi-leaning proportions with large expressive eyes.`
+- A: `Detailed high-resolution pixel art in the same style as the reference bust portrait, clean dark outline, soft pixel shading, large expressive eyes, same proportions as the reference.`
 - B: `Clean anime-style digital illustration, crisp line art, soft cel shading with gentle highlights, friendly youthful proportions with large expressive eyes, clear and readable at small size, keep the exact colors of the reference.`
 
 **[구도 FRAME — 0~12번 공통]**
-`Bust portrait, head and shoulders (chest up), three-quarter view facing slightly to the right, centered, the head filling the upper two thirds, identical framing and size in every image. Flat plain light lavender-gray background (#ECE8F4), soft even front lighting. Square 1:1. No text, no letters, no speech bubble, no border, no extra characters.`
+`Bust portrait, head and shoulders (chest up), three-quarter view facing slightly to the right, centered, the head filling the upper two thirds, identical framing and size in every image. No weapons and no held items: no sword, staff, spear, bow and arrows, shield or tool in the hands; hands empty or out of frame. Flat plain light lavender-gray background (#ECE8F4), soft even front lighting. Square 1:1. No text, no letters, no speech bubble, no border, no extra characters.`
 
 **[0~12번 틀]**
 `{REF} Character: {외모}. Expression: {표정 말}.{덧말} {FRAME} {STY}`
 - 0번의 {표정 말} = 용사 표의 「기본값」 · 1~12번 = 아래 표정 표
 
 **[13번 틀 — 필살기 눈빛 · 16:9]**
-`{REF} Character: {외모}. Extreme close-up special-move cut: a wide horizontal crop across only the eyes and eyebrows, {눈} with an intense piercing glare, sharp catchlight reflections in the pupils, dramatic side rim light of {빛}, the rest of the face falling into deep shadow, dark background. {13 판 문장} Wide 16:9. No text, no letters, no border.`
+`{REF} Character: {외모}. No weapons in view. Extreme close-up special-move cut: a wide horizontal crop across only the eyes and eyebrows, {눈} with an intense piercing glare, sharp catchlight reflections in the pupils, dramatic side rim light of {빛}, the rest of the face falling into deep shadow, dark background. {13 판 문장} Wide 16:9. No text, no letters, no border.`
 - {눈} = `{눈 색} eyes` (18 녹스만 `the glowing red eye slits of the closed black helmet visor`)
 - {13 판 문장} A: `Large chunky pixel art where every pixel is clearly visible, limited palette matching the reference.` · B: `High-contrast anime illustration, glowing irises, fine eyelash detail.`
 
@@ -94,38 +97,38 @@
 
 | 번호 | 이름 | 기본값 (0번 표정 말) | 외모 | 눈 색 | 빛 (13번) |
 |---|---|---|---|---|---|
-| 00 | 로안 | a steady, quiet half-smile, calm earnest eyes looking straight ahead, humble and unshakable | spiky messy brown hair, blue eyes, blue tunic with gold trim, silver shoulder pauldron, red cape, plain steel sword | blue | cold white steel gleam |
-| 01 | 누아 | a confident grin with a hint of nervousness, one eye slightly squinting, a tiny sweat bead | long violet hair, purple eyes, big purple witch hat with a gold star and gold band, purple robe with a gold bow, staff topped with a purple orb | purple | violet arcane glow |
-| 02 | 리아넬 | bright curious eyes gazing far into the distance, lips slightly parted in wonder | messy orange-brown hair, pointed elf ears, teal-green eyes, green hooded cloak, green tunic with brown belt, wooden recurve bow, quiver of white-feathered arrows | teal-green | green wind streaks |
-| 03 | 시엔 | mischievous eyes smiling above the face mask, one finger raised to the mask in a shush gesture | dark purple-black hair in a high ponytail with a red hair tie, red eyes, red scarf mask covering nose and mouth, dark red ninja outfit, twin daggers | red | crimson shadow glint |
-| 04 | 루멘 | a gentle warm smile, soft kind eyes, head slightly tilted as if offering a helping hand | long lavender hair in a loose braid, teal eyes, white hood with a gold cross, mint-green ribbons, white and mint-green priest robe with a gold cross, golden ring staff with a green gem | teal | warm golden holy light |
-| 05 | 하스타 | a protective confident look with a slight smirk, steady eyes, as if saying stay behind me | dark blue hair in a high ponytail with a big yellow ribbon bow, blue eyes, blue coat with gold buttons, white shoulder guards, long silver spear | blue | sharp blue spear-tip flash |
-| 06 | 보르간 | a hearty booming laugh, eyes crinkled shut, big beard bristling | short stout adult dwarf, bright orange hair, huge braided orange beard, bushy brows, blue eyes, bronze-gold plate armor, large steel war hammer | blue | orange forge embers |
-| 07 | 올드윈 | a knowing faint smile, eyes gently narrowed behind round glasses, serene and a little mysterious | elderly sage, wild pale pink-white hair, white beard and mustache, round glasses, cream and gold layered robes, tall golden staff with a ring top and a faded white feather tied at the tip | brown | pale gold starlight |
-| 08 | 발도르 | a steady reliable look, chin slightly raised, calm brave eyes, ready to take the first hit | spiky dark indigo hair, blue eyes, white and blue paladin armor with gold trim, yellow scarf, blue kite shield with a gold cross, steel sword | blue | radiant gold shield light |
-| 09 | 바루 | an energetic toothy grin, fist raised, cheerful and a little hungry | spiky brown hair, brown eyes, red headband with long trailing tails, white martial-arts gi with red trim, red wrist wraps, bare fists | brown | red fighting aura |
-| 10 | 셰라 | a lively open-mouthed smile, one eye winking, swaying to a rhythm | long red hair with a big yellow flower, red eyes, gold earrings, orange and red dancer dress, two golden folding fans | red | orange-gold fan sparks |
-| 11 | 리라 | an amused delighted smile, eyes sparkling with interest, like watching a great show to sing about later | brown hair, brown eyes, wide green hat with a white feather and gold buckle, green cape, wooden lute | brown | yellow sound-wave sparks |
-| 12 | 파셀 | an excited grin, eyes shining with enthusiasm, a small smudge of soot on one cheek | messy orange hair, amber eyes, brass goggles pushed up on the forehead, orange-brown coat, holding a bubbling green potion flask | amber | green-orange alchemical flare |
-| 13 | 바르코 | a cocky toothy grin, one eyebrow raised, chin up with swagger | black hair, dark eyes, big red pirate tricorn hat with gold trim and a white plume, red coat with gold buttons, red sash, curved cutlass | dark brown | sea-blue wave glint |
-| 14 | 글라세 | a composed cool expression, eyes half closed, quietly counting to three to stay calm | long icy pale-blue hair, blue eyes, white fluffy hat with a snowflake emblem and a pom-pom, white and blue robe, ice-crystal staff | icy blue | frosty cyan glow |
-| 15 | 타미 | warm wide-eyed fondness and a soft smile, like spotting a cute creature | brown hair, green eyes, brown wide-brim hat with a leaf and a feather, green scarf, beige tunic, coiled leather whip | green | soft blue-green beast-bond glow |
-| 17 | 공식 | a calm patient teacher's smile, gentle encouraging eyes | adult, neat swept-back black hair, dark blue eyes, navy suit jacket with gold trim, yellow tie, large golden drafting compass, a red quill pen in the breast pocket | dark blue | chalk-white glowing equations |
-| 18 | 녹스 | a silent stoic presence, helmet visor eye slits glowing softly red, head slightly lowered | full black spiked plate armor and closed helmet, face never visible, glowing red eye slits, tattered red cape, dark red greatsword | red glowing slits | deep crimson visor glare ⚑ |
-| 19 | 한수 | a thoughtful serious face, pushing up glasses with one finger, slight frown of focus | Korean high-school boy, messy dark purple-black hair, pencil tucked behind the ear, rectangular glasses, blue eyes, navy school blazer, white shirt, blue tie, golden drafting compass | blue | cyan grid lines locking onto a weak point |
-| 20 | 미지 | a calm gentle smile, patient encouraging eyes behind glasses | Korean high-school girl, long dark purple hair in a high ponytail with a gold hair band, round glasses, violet eyes, navy school blazer with a ribbon, pleated skirt, green triangle ruler | violet | violet line-by-line glowing proof |
-| 21 | 볼트 | a curious eager look, mouth slightly open, eyes fixed on something to take apart | spiky orange hair, blue eyes, big goggles on the head, orange overalls over a beige shirt, steel wrench, backpack with a mechanical arm | blue | orange welding sparks |
-| 22 | 핑 | a sly little smirk, half-lidded clever eyes glancing sideways | dark hair under a dark gray hood, green eyes, lime-green headphones, dark hoodie, glowing green tablet | green | lime-green code reflections |
-| 23 | 이그니 | a warm resolute smile, eyes glancing toward the baby dragon on the shoulder | blonde hair, blue eyes, red and gold dragon-horned helmet, red-gold armor with a heart emblem, red cape, lance, small red baby dragon perched on the shoulder | blue | dragon-fire red-orange |
-| 24 | 케라운 | a relaxed confident half-smile, one eyebrow up, unbothered | spiky lavender hair, blue eyes, purple and gold armor, purple cape, sword in one hand, glowing violet lightning magic circle in the other | blue | violet lightning |
-| 25 | 칼시 | a bright cheerful bossy smile, like a class captain taking roll call | silver-white hair, purple eyes, big purple hood with a skull emblem, purple robe, skull-topped horned staff | purple | pale green ghost-fire |
-| 26 | 아르발 | quiet focused calm, steady narrowed eyes, slow breath | brown hair, brown eyes, brown wide-brim hat with a white feather and gold buckle, green cloak, wooden crossbow | brown | green aiming reticle glint |
-| 27 | 아바쿠 | a meticulous careful look, slight squint, lips pressed together, double-checking | brown hair in a top bun with a teal ribbon, blue eyes, teal and cream robe, wooden abacus | blue | golden abacus-bead light |
-| 28 | 콤파 | a bright confident smile, sparkling eyes reflecting floating crystals | spiky golden-blonde hair, blue eyes, white and blue robe with gold trim, staff with a blue crystal, floating blue geometric crystals (triangle, cube, octahedron) | blue | blue geometric light lines |
-| 29 | 마진 | a sly merchant grin, one eye winking, already calculating | brown hair, teal eyes, green cap with a gold coin and a white wing, green cloak, brown vest, golden balance scales, coin pouch | teal | gold coin glint |
-| 30 | 호버 | eager excited eyes looking up at the drones, small open smile | brown hair, blue eyes, white pilot helmet with orange goggles and headphones, blue jacket, handheld remote controller, small white quadcopter drones | blue | blue HUD target lines |
-| 31 | 에이라 | a bright open delighted smile, wide sparkling eyes, amazed at everything up close | long blonde braided hair, blue eyes, silver winged helmet with a blue gem, white and gold armor, white feathered wings, spear | blue | white-gold sky light |
-| 32 | 칸델 | a slightly pouty annoyed face, cheek puffed, side-glance at the little spirits | long red-brown hair with a white flower and leaves, green eyes, orange and yellow outfit, tiny fire spirit and water spirit floating above, staff with a green spiral orb | green | fire and water spirit glow |
+| 00 | 로안 | a steady, quiet half-smile, calm earnest eyes looking straight ahead, humble and unshakable | spiky messy brown hair, blue eyes, blue tunic with gold trim, silver shoulder pauldron, red cape | blue | cold white steel gleam |
+| 01 | 누아 | a confident grin with a hint of nervousness, one eye slightly squinting, a tiny sweat bead | long violet hair, purple eyes, big purple witch hat with a gold star and gold band, purple robe with a gold bow | purple | violet arcane glow |
+| 02 | 리아넬 | bright curious eyes gazing far into the distance, lips slightly parted in wonder | messy orange-brown hair, pointed elf ears, teal-green eyes, green hooded cloak, green tunic with brown belt | teal-green | green wind streaks |
+| 03 | 시엔 | mischievous eyes smiling above the face mask, one finger raised to the mask in a shush gesture | dark purple-black hair in a high ponytail with a red hair tie, red eyes, red scarf mask covering nose and mouth, dark red ninja outfit | red | crimson shadow glint |
+| 04 | 루멘 | a gentle warm smile, soft kind eyes, head slightly tilted as if offering a helping hand | long lavender hair in a loose braid, teal eyes, white hood with a gold cross, mint-green ribbons, white and mint-green priest robe with a gold cross | teal | warm golden holy light |
+| 05 | 하스타 | a protective confident look with a slight smirk, steady eyes, as if saying stay behind me | dark blue hair in a high ponytail with a big yellow ribbon bow, blue eyes, blue coat with gold buttons, white shoulder guards | blue | sharp blue spear-tip flash |
+| 06 | 보르간 | a hearty booming laugh, eyes crinkled shut, big beard bristling | short stout adult dwarf, bright orange hair, huge braided orange beard, bushy brows, blue eyes, bronze-gold plate armor | blue | orange forge embers |
+| 07 | 올드윈 | a knowing faint smile, eyes gently narrowed behind round glasses, serene and a little mysterious | elderly sage, wild pale pink-white hair, white beard and mustache, round glasses, cream and gold layered robes | brown | pale gold starlight |
+| 08 | 발도르 | a steady reliable look, chin slightly raised, calm brave eyes, ready to take the first hit | spiky dark indigo hair, blue eyes, white and blue paladin armor with gold trim, yellow scarf | blue | radiant gold shield light |
+| 09 | 바루 | an energetic toothy grin, cheerful and a little hungry | spiky brown hair, brown eyes, red headband with long trailing tails, white martial-arts gi with red trim, red wrist wraps | brown | red fighting aura |
+| 10 | 셰라 | a lively open-mouthed smile, one eye winking, swaying to a rhythm | long red hair with a big yellow flower, red eyes, gold earrings, orange and red dancer dress | red | orange-gold fan sparks |
+| 11 | 리라 | an amused delighted smile, eyes sparkling with interest, like watching a great show to sing about later | brown hair, brown eyes, wide green hat with a white feather and gold buckle, green cape | brown | yellow sound-wave sparks |
+| 12 | 파셀 | an excited grin, eyes shining with enthusiasm, a small smudge of soot on one cheek | messy orange hair, amber eyes, brass goggles pushed up on the forehead, orange-brown coat | amber | green-orange alchemical flare |
+| 13 | 바르코 | a cocky toothy grin, one eyebrow raised, chin up with swagger | black hair, dark eyes, big red pirate tricorn hat with gold trim and a white plume, red coat with gold buttons, red sash | dark brown | sea-blue wave glint |
+| 14 | 글라세 | a composed cool expression, eyes half closed, quietly counting to three to stay calm | long icy pale-blue hair, blue eyes, white fluffy hat with a snowflake emblem and a pom-pom, white and blue robe | icy blue | frosty cyan glow |
+| 15 | 타미 | warm wide-eyed fondness and a soft smile, like spotting a cute creature | brown hair, green eyes, brown wide-brim hat with a leaf and a feather, green scarf, beige tunic | green | soft blue-green beast-bond glow |
+| 17 | 공식 | a calm patient teacher's smile, gentle encouraging eyes | adult, neat swept-back black hair, dark blue eyes, navy suit jacket with gold trim, yellow tie, a red quill pen in the breast pocket | dark blue | chalk-white glowing equations |
+| 18 | 녹스 | a silent stoic presence, helmet visor eye slits glowing softly red, head slightly lowered | full black spiked plate armor and closed helmet, face never visible, glowing red eye slits, tattered red cape | red glowing slits | deep crimson visor glare ⚑ |
+| 19 | 한수 | a thoughtful serious face, pushing up glasses with one finger, slight frown of focus | Korean high-school boy, messy dark purple-black hair, pencil tucked behind the ear, rectangular glasses, blue eyes, navy school blazer, white shirt, blue tie | blue | cyan grid lines locking onto a weak point |
+| 20 | 미지 | a calm gentle smile, patient encouraging eyes behind glasses | Korean high-school girl, long dark purple hair in a high ponytail with a gold hair band, round glasses, violet eyes, navy school blazer with a ribbon, pleated skirt | violet | violet line-by-line glowing proof |
+| 21 | 볼트 | a curious eager look, mouth slightly open, eyes fixed on something to take apart | spiky orange hair, blue eyes, big goggles on the head, orange overalls over a beige shirt, backpack with a mechanical arm | blue | orange welding sparks |
+| 22 | 핑 | a sly little smirk, half-lidded clever eyes glancing sideways | dark hair under a dark gray hood, green eyes, lime-green headphones, dark hoodie | green | lime-green code reflections |
+| 23 | 이그니 | a warm resolute smile, eyes glancing toward the baby dragon on the shoulder | blonde hair, blue eyes, red and gold dragon-horned helmet, red-gold armor with a heart emblem, red cape, small red baby dragon perched on the shoulder | blue | dragon-fire red-orange |
+| 24 | 케라운 | a relaxed confident half-smile, one eyebrow up, unbothered | spiky lavender hair, blue eyes, purple and gold armor, purple cape | blue | violet lightning |
+| 25 | 칼시 | a bright cheerful bossy smile, like a class captain taking roll call | silver-white hair, purple eyes, big purple hood with a skull emblem, purple robe | purple | pale green ghost-fire |
+| 26 | 아르발 | quiet focused calm, steady narrowed eyes, slow breath | brown hair, brown eyes, brown wide-brim hat with a white feather and gold buckle, green cloak | brown | green aiming reticle glint |
+| 27 | 아바쿠 | a meticulous careful look, slight squint, lips pressed together, double-checking | brown hair in a top bun with a teal ribbon, blue eyes, teal and cream robe | blue | golden abacus-bead light |
+| 28 | 콤파 | a bright confident smile, sparkling eyes reflecting floating crystals | spiky golden-blonde hair, blue eyes, white and blue robe with gold trim, floating blue geometric crystals (triangle, cube, octahedron) | blue | blue geometric light lines |
+| 29 | 마진 | a sly merchant grin, one eye winking, already calculating | brown hair, teal eyes, green cap with a gold coin and a white wing, green cloak, brown vest, coin pouch on the belt | teal | gold coin glint |
+| 30 | 호버 | eager excited eyes looking up at the drones, small open smile | brown hair, blue eyes, white pilot helmet with orange goggles and headphones, blue jacket, small white quadcopter drones hovering nearby | blue | blue HUD target lines |
+| 31 | 에이라 | a bright open delighted smile, wide sparkling eyes, amazed at everything up close | long blonde braided hair, blue eyes, silver winged helmet with a blue gem, white and gold armor, white feathered wings | blue | white-gold sky light |
+| 32 | 칸델 | a slightly pouty annoyed face, cheek puffed, side-glance at the little spirits | long red-brown hair with a white flower and leaves, green eyes, orange and yellow outfit, tiny fire spirit and water spirit floating above | green | fire and water spirit glow |
 | 33 | 폴라 | a calm unbothered smile, eyes glancing up at the stars, ready to read again | long silver-white hair, violet eyes, navy witch hat with a gold crescent moon and stars, navy robe with gold stars, floating gold sparkle stars | violet | golden starlight |
 
 **덧말** (표정 말 바로 뒤에 붙임)
@@ -137,12 +140,12 @@
 - 03 시엔: 웃음(02) · 붉힘(12)은 복면 살짝 내린 그림도 허용
 - 06 보르간 · 17 공식 · 18 녹스: 어른 → 12 붉힘은 「칭찬받아 쑥스러움」으로만
 - 07 올드윈: 미래의 공식(비밀) — 공식과 눈매를 은근히 닮게, 정체 드러나는 연출 금지
-- 17 공식: 소품 = 빨간 깃펜 + 금빛 컴퍼스
+- 17 공식: 소품 = 빨간 깃펜(가슴 주머니)만 · 컴퍼스는 무기라 뺌
 - 19 한수 · 20 미지: 13번 눈동자 속에 겨눔 표시
 
 ### 7. 순서
 📜 2026-12-18 선생님 결정: 「▶ 5명 시안」은 쓰지 않음 → **로안 한 명으로 A · B 14장씩 비교**한 뒤 판을 정한다.
-1. 00 로안 · 참조 1 = `hero-00-로안-x7.png`
+1. 00 로안 · 참조 1 = `hero-00-로안-상반신.png`
 2. 판 A → 「▶ 0번 후보」 → 한 장 고름 → 「▶ 1~13번 차례로」 (A 14장)
 3. 판 B → 같은 순서 (B 14장) · 참조 2는 B에서 고른 0번으로 바뀜
 4. A · B 28장 비교 → 판 결정
