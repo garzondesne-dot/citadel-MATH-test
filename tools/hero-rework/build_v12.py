@@ -15,14 +15,18 @@ V7_N = {'idle': 4, 'walk': 4, 'attack': 4, 'hit': 1, 'win': 2, 'fall': 2, 'cheer
 
 key, no, pick = sys.argv[1], sys.argv[2], json.load(open(sys.argv[3]))
 H = 'public/art/heroes'
-v7 = Image.open(f'{H}/hero-{key}-v7.webp').convert('RGBA')
+# 📜 2026-12-17 점검: 11명은 지금 게임 시트가 v7 이 아님(v11 · v8) → 지금 게임 시트 · 숨쉬기 띠를 그대로 씀 (4열 × 12줄 같은 배치)
+_D = json.load(open('src/model/hero-data.json')); _M = json.load(open('src/ui/idle8-hd-map.json'))
+_S = next((h['sprite'] for h in _D['heroes'] if str(h['id']).zfill(2) == no), f'hero-{key}-v7.webp')
+if _S.endswith('-v12.webp'): _S = f'hero-{key}-v7.webp'
+v7 = Image.open(f'{H}/{_S}').convert('RGBA'); IDLE8 = _M.get(_S, f'hero-{key}-idle8-v7.webp')
 sheet = Image.new('RGBA', (CW * 8, CH * 13), (0, 0, 0, 0)); rep = {}
 for r, m in enumerate(ROWS):
     src = pick.get(m)
     if src is None: rep[m] = '비어 있음'; continue
     if src == 'v7':
         if m == 'idle':
-            strip = Image.open(f'{H}/hero-{key}-idle8-v7.webp').convert('RGBA'); n = strip.width // CW
+            strip = Image.open(f'{H}/{IDLE8}').convert('RGBA'); n = strip.width // CW
             sheet.paste(strip, (0, r * CH)); rep[m] = f'v7 숨쉬기 띠 {n}칸'; continue
         n = V7_N[m]
         for i in range(n): sheet.paste(v7.crop((i * CW, V7_ROW[m] * CH, (i + 1) * CW, (V7_ROW[m] + 1) * CH)), (i * CW, r * CH))
