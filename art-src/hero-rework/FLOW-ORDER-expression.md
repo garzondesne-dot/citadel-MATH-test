@@ -22,6 +22,8 @@
    - 참조 1 = 그 용사의 **게임 상반신 몽타주** 한 장 (`hero-NN-이름-상반신.png` · 1024 × 1024 · 게임 hero-portraits-v2에서 잘라냄). 서기 칸 도트 · 다른 그림은 넣지 않는다.
   - 몽타주에는 무기가 보이지만 프롬프트가 「무기 없음」을 정하므로 그대로 쓴다.
    - 참조 2 = 「0번 고르기」에서 고른 0번 그림 (1~13번을 뽑을 때만 자동으로 붙음)
+   - 참조 3 = **게임 눈빛 컷** `hero-NN-이름-눈빛.png` (1024 × 512 · 게임 hero-faces-v3에서 잘라냄) · **13번만** 붙음
+     - 00 ~ 23만 있음. 24 ~ 33은 원본 눈빛 그림이 배경 지울 때 망가져서(흰 구멍) 빼 둠 → 참조 3 없이 참조 1 · 2만으로 뽑음
 
 ### 2. 버튼 3개
 #### 「▶ 5명 시안」 (맨 처음 한 번만)
@@ -73,7 +75,9 @@
 **[13번 틀 — 필살기 눈빛 · 16:9]**
 `{REF} Character: {외모}. No weapons in view. Extreme close-up special-move cut: a wide horizontal crop across only the eyes and eyebrows, {눈} with an intense piercing glare, sharp catchlight reflections in the pupils, dramatic side rim light of {빛}, the rest of the face falling into deep shadow, dark background. {13 판 문장} Wide 16:9. No text, no letters, no border.`
 - {눈} = `{눈 색} eyes` (18 녹스만 `the glowing red eye slits of the closed black helmet visor`)
-- {13 판 문장} A: `Large chunky pixel art where every pixel is clearly visible, limited palette matching the reference.` · B: `High-contrast anime illustration, glowing irises, fine eyelash detail.`
+- 참조 3(눈빛 컷)이 있으면 {REF} 뒤에 한 문장 더: `Match the crop, eye angle, glare and art style of the third attached eye close-up image.`
+- 16:9로 뽑고 게임 눈빛 컷과 같은 2:1로 가운데를 잘라 씀 (Flow에 2:1이 없을 때)
+- {13 판 문장} A: `Detailed high-resolution pixel art in the same style as the reference eye close-up, crisp dark outline, sharp pixel highlights in the eyes.` · B: `High-contrast anime illustration, glowing irises, fine eyelash detail.`
 
 **[표정 표 1~12]**
 | 번호 | 표정 | 표정 말 |
