@@ -70,11 +70,13 @@ export const ANIM: Record<HPose, [number, number, number, boolean?]> = { idle: [
  *  줄 = 0 대기(숨쉬기 8) · 1 걷기 6 · 2 공격 4 · 3 맞음 2 · 4 기쁨 2 · 5 쓰러짐 2 · 6 응원 4(옛 힐 시전 자리) · 7 차원문 4 · 8 앉기 2 · 9 일어서기 3 · 10 생각 2 · 11 헉헉 8 · 12 필살기 모으기 3
  *  힐 받음(healed)은 없앰 → 대기 줄 · 옛 시트(4열 × 12줄) 용사는 ANIM 그대로 */
 export type HLayout = { cols: number; rows: number; atkRow: number; sitRow: number; idle: [number, number]; anim: Record<HPose, [number, number, number, boolean?]> };
-const V12: HLayout = { cols: 8, rows: 13, atkRow: 2, sitRow: 8, idle: [8, 1.3], anim: { idle: [0, 8, 1.3], walk: [1, 6, 0.9], attack: [2, 4, 0.48], hit: [3, 2, 0.5], win: [4, 2, 0.7], fall: [5, 2, 0.6, true], heal: [6, 4, 0.8], portal: [7, 4, 0.9, true], sit: [8, 2, 1.6], healed: [0, 8, 1.3], think: [10, 2, 1.4], pant: [11, 8, 0.8] } };
+const V12: HLayout = { cols: 8, rows: 13, atkRow: 2, sitRow: 8, idle: [8, 1.3], anim: { idle: [0, 8, 1.3], walk: [1, 4, 0.64], attack: [2, 4, 0.48], hit: [3, 2, 0.5], win: [4, 2, 0.7], fall: [5, 2, 0.6, true], heal: [6, 4, 0.8], portal: [7, 4, 0.9, true], sit: [8, 2, 1.6], healed: [0, 8, 1.3], think: [10, 2, 1.4], pant: [11, 8, 0.8] } };
 const V7: HLayout = { cols: HERO.cols, rows: HERO.rows, atkRow: HERO.atkRow, sitRow: HERO.sitRow, idle: [4, 1.28], anim: ANIM };
-export const SHEET_V12 = new Set(['hero-sword-v12.webp', 'hero-witch-v12.webp']);
-/** 시트마다 다른 칸 수 (옛 v7 줄을 그대로 채택해 칸이 덜 찬 줄) · 📜 2026-12-14 누아 걷기 = 옛 4칸 */
-const V12_OVR: Record<string, Partial<HLayout['anim']>> = { 'hero-witch-v12.webp': { walk: [1, 4, 0.64] } };
+/** v12 시트 → 그 전 시트(v7 · v11 · v8) · 📜 2026-12-17 「31명 시트 베타에 넣기」 · 칸 상자 · 숨쉬기 · 오라는 그 전 시트 것을 그대로 */
+export const V12_FROM = V12_FROM_JSON as Record<string, string>;
+export const SHEET_V12 = new Set(Object.keys(V12_FROM));
+/** 시트마다 다른 칸 수 · 걷기 = 거의 다 옛 4칸(점검실 채택) → 기본 4칸 · 로안만 새 6칸 */
+const V12_OVR: Record<string, Partial<HLayout['anim']>> = { 'hero-sword-v12.webp': { walk: [1, 6, 0.9] } };
 const L12 = new Map<string, HLayout>();
 /** 그 용사 시트의 칸 배치 (id 없음 = 이 기기 출전 용사) */
 export const layoutOf = (id: number = savedLook().hero): HLayout => {
@@ -88,11 +90,12 @@ export const heroBgSize = (id?: number) => { const L = layoutOf(id); return `${L
 // 🎯 캐릭터 정중앙 (#121): 그림 틀(80 × 64 · 256)이 아니라 보이는 부분(알파 상자 · tools/make-sprite-bbox.py) 가운데를 칸 가운데 · 발을 칸 아래 기준선에
 //   가로 = 서 있는 줄(0) 상자 가운데(공격 줄도 몸이 같은 자리 · 무기가 뻗어도 흔들리지 않게) · 앉기 줄(8)은 그 줄 상자 · 세로 = 그 줄 상자 아래
 import BBOX from './sprite-bbox.json';
+import V12_FROM_JSON from './hero-v12-from.json';
 import { AWK_HAVE, heroKey } from '../model/hero';
 { // 🌟 #29 금발 시트 = 로안 시트 색만 바꿈 → 칸 상자 · 머리 자리 같음
   const B = BBOX as unknown as { heroes: Record<string, unknown>; heads?: Record<string, unknown> };
   for (const b of ['hero-blond-v1.webp', 'hero-blond-v2-2c.webp']) { B.heroes[b] = B.heroes['hero-sword-v3c.webp']; if (B.heads) B.heads[b] = B.heads['hero-sword-v3c.webp']; } // 📜 옛 금발 v2-2c = 세밀화 전 판 각성 로안 (칸 상자 거의 같음)
-  for (const k of ['sword', 'witch']) { B.heroes[`hero-${k}-v12.webp`] = B.heroes[`hero-${k}-v7.webp`]; if (B.heads) B.heads[`hero-${k}-v12.webp`] = B.heads[`hero-${k}-v7.webp`]; } // 🧙 v12 서기 칸 = v7 서기 칸 그대로
+  for (const [n, o] of Object.entries(V12_FROM_JSON as Record<string, string>)) { B.heroes[n] = B.heroes[o]; if (B.heads) B.heads[n] = B.heads[o]; } // 🧙 v12 서기 칸 = 그 전 시트 서기 칸 그대로
   for (const k of AWK_HAVE.map(heroKey)) for (const a of [`hero-${k}-awk-v7.webp`, `hero-${k}-awk-v8.webp`, `hero-${k}-awk-v9.webp`, `hero-${k}-awk-v10.webp`]) { const o = `hero-${k}-v7.webp`; B.heroes[a] ??= B.heroes[o] ?? B.heroes[o.replace('-v7.', '-v8.')] ?? B.heroes[o.replace('-v7.', '-v11.')]; if (B.heads) B.heads[a] ??= B.heads[o] ?? B.heads[o.replace('-v7.', '-v8.')] ?? B.heads[o.replace('-v7.', '-v11.')]; } // ⚡ #83 각성 시트 = 같은 칸 · 같은 자리
 }
 type Box = [number, number, number, number];
@@ -143,6 +146,7 @@ export const HERO_HD: Record<string, { cw: number; ch: number; k: number; base: 
   'hero-astro-v7.webp': { cw: 256, ch: 144, k: 2, base: 8 },
 };
 for (const k of AWK_HAVE.map(heroKey)) for (const v of ['v9', 'v10']) HERO_HD[`hero-${k}-awk-${v}.webp`] ??= { cw: 256, ch: 144, k: 2, base: 8 }; // ⚡ #44 각성 GPT 시트 = 원래 v7 과 같은 칸
+for (const [n, o] of Object.entries(V12_FROM)) HERO_HD[n] ??= HERO_HD[o] ?? { cw: 256, ch: 144, k: 2, base: 8 }; // 🧙 v12 시트 = 그 전 시트와 같은 칸 (256 × 144)
 // 🫁 대기 = PixelLab 숨쉬기 8프레임 · 34명 모두 (#169 시험 → #170 · DECISIONS 「🧍 v1.0 용사 대기 = PixelLab 숨쉬기 34명」) — 되돌리기 = on: false 한 줄 (파일 하나: 줄 = 용사 번호 · 칸 80 × 64 · 8칸)
 //   그 용사 줄에 그림이 있을 때만 · 새 화풍 세밀 시트(HERO_HD) 용사는 그 시트 그대로 · 늘이기 없이 칸만 차례로(약 1.3초에 8장)
 export const IDLE8 = { on: true, src: 'art/heroes/hero-idle8-pl-v4.webp', frames: 8, rows: 34, ms: 1300, has: Array.from({ length: 34 }, (_, i) => i),

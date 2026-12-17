@@ -215,5 +215,185 @@
   "frames": 8,
   "cell": 160,
   "scale": 1.05
+ },
+ "hero-elf-v12.webp": {
+  "src": "aura10-elf-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-ninja-v12.webp": {
+  "src": "aura10-ninja-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-priest-v12.webp": {
+  "src": "aura10-priest-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-lancer-v12.webp": {
+  "src": "aura10-lancer-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-dwarf-v12.webp": {
+  "src": "aura10-dwarf-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.1
+ },
+ "hero-paladin-v12.webp": {
+  "src": "aura10-paladin-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.05
+ },
+ "hero-monk-v12.webp": {
+  "src": "aura10-monk-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-dancer-v12.webp": {
+  "src": "aura10-dancer-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-bard-v12.webp": {
+  "src": "aura10-bard-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-alchemist-v12.webp": {
+  "src": "aura10-alchemist-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.05
+ },
+ "hero-pirate-v12.webp": {
+  "src": "aura10-pirate-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-frost-v12.webp": {
+  "src": "aura10-frost-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-tamer-v12.webp": {
+  "src": "aura10-tamer-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-dknight-v12.webp": {
+  "src": "aura10-dknight-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-mathboy-v12.webp": {
+  "src": "aura10-mathboy-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.0
+ },
+ "hero-mathgirl-v12.webp": {
+  "src": "aura10-mathgirl-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-mechanic-v12.webp": {
+  "src": "aura10-mechanic-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.15
+ },
+ "hero-hacker-v12.webp": {
+  "src": "aura10-hacker-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-dragoon-v12.webp": {
+  "src": "aura10-dragoon-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.0
+ },
+ "hero-spellblade-v12.webp": {
+  "src": "aura10-spellblade-v7.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-bone-v12.webp": {
+  "src": "aura10-bone-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-crossbow-v12.webp": {
+  "src": "aura10-crossbow-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-abacus-v12.webp": {
+  "src": "aura10-abacus-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-geometry-v12.webp": {
+  "src": "aura10-geometry-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.95
+ },
+ "hero-merchant-v12.webp": {
+  "src": "aura10-merchant-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-drone-v12.webp": {
+  "src": "aura10-drone-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 0.9
+ },
+ "hero-valkyrie-v12.webp": {
+  "src": "aura10-valkyrie-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.15
+ },
+ "hero-elemental-v12.webp": {
+  "src": "aura10-elemental-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.1
+ },
+ "hero-sage-v12.webp": {
+  "src": "aura10-sage-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.0
+ },
+ "hero-math-v12.webp": {
+  "src": "aura10-math-v1.webp",
+  "frames": 8,
+  "cell": 160,
+  "scale": 1.1
  }
 }
