@@ -1,0 +1,32 @@
+{
+ "src": "09_charge_v2.png",
+ "got": 3,
+ "pick": null,
+ "reverse": false,
+ "cells": 3,
+ "ref": 0,
+ "scale": 0.4111,
+ "frames": [
+  {
+   "i": 0,
+   "h": 118,
+   "foot": 135,
+   "cx": 128.2,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 114,
+   "foot": 135,
+   "cx": 131.0,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 114,
+   "foot": 135,
+   "cx": 129.9,
+   "clip": false
+  }
+ ]
+}
