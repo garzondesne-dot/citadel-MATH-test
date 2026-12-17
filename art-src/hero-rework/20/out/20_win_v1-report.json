@@ -1,0 +1,25 @@
+{
+ "src": "20_win_v1.png",
+ "got": 2,
+ "pick": null,
+ "reverse": false,
+ "cells": 2,
+ "ref": 0,
+ "scale": 0.4104,
+ "frames": [
+  {
+   "i": 0,
+   "h": 117,
+   "foot": 135,
+   "cx": 127.5,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 124,
+   "foot": 130,
+   "cx": 133.1,
+   "clip": false
+  }
+ ]
+}

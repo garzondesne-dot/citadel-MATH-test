@@ -1,0 +1,67 @@
+{
+ "src": "22_pant_v1.png",
+ "got": 8,
+ "pick": null,
+ "reverse": false,
+ "cells": 8,
+ "ref": 0,
+ "scale": 0.4104,
+ "frames": [
+  {
+   "i": 0,
+   "h": 112,
+   "foot": 135,
+   "cx": 128.2,
+   "clip": false
+  },
+  {
+   "i": 1,
+   "h": 116,
+   "foot": 135,
+   "cx": 127.8,
+   "clip": false
+  },
+  {
+   "i": 2,
+   "h": 123,
+   "foot": 135,
+   "cx": 128.9,
+   "clip": false
+  },
+  {
+   "i": 3,
+   "h": 125,
+   "foot": 135,
+   "cx": 128.5,
+   "clip": false
+  },
+  {
+   "i": 4,
+   "h": 111,
+   "foot": 135,
+   "cx": 128.1,
+   "clip": false
+  },
+  {
+   "i": 5,
+   "h": 118,
+   "foot": 135,
+   "cx": 128.7,
+   "clip": false
+  },
+  {
+   "i": 6,
+   "h": 124,
+   "foot": 135,
+   "cx": 128.3,
+   "clip": false
+  },
+  {
+   "i": 7,
+   "h": 113,
+   "foot": 135,
+   "cx": 128.3,
+   "clip": false
+  }
+ ]
+}
