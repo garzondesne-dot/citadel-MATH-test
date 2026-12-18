@@ -79,7 +79,7 @@
 - 16:9로 뽑고 게임 눈빛 컷과 같은 2:1로 가운데를 잘라 씀 (Flow에 2:1이 없을 때)
 - {13 판 문장} A: `Detailed high-resolution pixel art in the same style as the reference eye close-up, crisp dark outline, sharp pixel highlights in the eyes.` · B: `Ultra-detailed painted illustration, layered glowing irises, individual eyelashes, fine skin and hair rendering, cinematic lighting, absolutely no pixel art.`
 
-**[13번 기준 바꿈 — 📜 2026-12-18 선생님]**
+**[13번 기준 바꿈 — ⏸ 보류 · 📜 2026-12-18 선생님: 지금 방식 유지 · 소품 · 색 조금 달라도 게임적 허용 · 아래는 도구가 망가지지 않을 때만 쓸 예비안]**
 - 구도 · 눈빛 = 참조 3(게임 눈빛 컷) · 얼굴 · 소품 · 옷 색 = 참조 2(고른 0번 표정 그림)가 정본. 둘이 다르면 **참조 2를 따름**
 - 첨부 순서 = ① 참조 2 (먼저) ② 참조 3
 - 13번 프롬프트:
