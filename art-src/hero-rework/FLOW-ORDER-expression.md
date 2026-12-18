@@ -88,6 +88,8 @@
 - 첨부 = 로안 13번 결과 `hero-00-로안-A-13-필살기눈빛_v2.png` 한 장
 - 프롬프트:
 `Redraw the attached image as the plainest possible neutral layout guide. Keep exactly the same framing, crop, camera distance, head angle, and the position and size of the eyes and eyebrows. Turn the character into a generic, featureless mannequin: no hair color or hair detail (only a simple smooth dark-gray hair mass), no accessories, no armor details, no costume, no glow, no sparkles, no rim light, no special effects. Use only flat neutral grays on a plain dark-gray background, soft simple shading, simple plain almond eyes with gray irises and a calm neutral expression. Keep the same clean pixel-art look. No text, no letters, no border. Wide 16:9, same size as the attached image.`
+- 2단계 (📜 선생님: 머리카락도 날리고 대머리 · 눈빛만): 1단계 회색 결과를 첨부하고
+`Edit the attached gray image. Remove all hair completely: make the head totally bald and smooth, with a plain simple skull outline. Keep exactly the same framing, crop, head angle, ear position, and the exact position, size and shape of the eyes and eyebrows. Keep the eyes and eyebrows as the only detailed features. Keep the flat neutral grays, plain dark-gray background and the same clean pixel-art look. No hair, no accessories, no clothing details, no effects. No text, no letters, no border. Wide 16:9, same size as the attached image.`
 - 결과를 `13-구도예시안-로안판.png`로 저장 → 공용 참조 3
 
 **[13번 최종 방식 — 📜 2026-12-18 선생님: 참조 3(용사별 눈빛 컷)이 너무 세서 소품 · 색이 계속 틀어짐]**
