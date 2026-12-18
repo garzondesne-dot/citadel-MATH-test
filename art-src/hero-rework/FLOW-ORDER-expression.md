@@ -84,6 +84,12 @@
 - 16:9로 뽑고 게임 눈빛 컷과 같은 2:1로 가운데를 잘라 씀 (Flow에 2:1이 없을 때)
 - {13 판 문장} A: `Detailed high-resolution pixel art in the same style as the reference eye close-up, crisp dark outline, sharp pixel highlights in the eyes.` · B: `Ultra-detailed painted illustration, layered glowing irises, individual eyelashes, fine skin and hair rendering, cinematic lighting, absolutely no pixel art.`
 
+**[13번 최종 방식 — 📜 2026-12-18 선생님: 참조 3(용사별 눈빛 컷)이 너무 세서 소품 · 색이 계속 틀어짐]**
+- 용사별 눈빛 컷은 쓰지 않음 → **공용 구도 예시안 한 장** `13-구도예시안.png` (회색 마네킹 · 색 · 소품 · 머리 모양 없음 · 1344 × 756)
+- 첨부 순서 = ① 참조 2 (고른 0번 표정 · 정본) ② 구도 예시안
+- 프롬프트:
+`Image 1 is the character master: copy the face, eyes, glasses, hair, accessories, clothing and every color exactly from image 1, in the same pixel-art style as image 1. Image 2 is only a gray placeholder layout sketch: use it only for the framing, camera distance, head angle and eye position. Do not copy anything else from image 2: not its gray colors, flat shapes, hair shape or style. Draw a brand-new extreme close-up special-move cut of the character from image 1: a wide horizontal crop across the eyes and eyebrows, eyes narrowed into an intense piercing glare, irises glowing with {빛}, sharp catchlights, dramatic side rim light, dark background. No weapons in view. No text, no letters, no border. Wide 16:9.`
+
 **[13번 기준 바꿈 — ⏸ 보류 · 📜 2026-12-18 선생님: 지금 방식 유지 · 소품 · 색 조금 달라도 게임적 허용 · 아래는 도구가 망가지지 않을 때만 쓸 예비안]**
 - 구도 · 눈빛 = 참조 3(게임 눈빛 컷) · 얼굴 · 소품 · 옷 색 = 참조 2(고른 0번 표정 그림)가 정본. 둘이 다르면 **참조 2를 따름**
 - 첨부 순서 = ① 참조 2 (먼저) ② 참조 3
