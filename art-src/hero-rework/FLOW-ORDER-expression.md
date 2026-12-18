@@ -17,7 +17,7 @@
 
 ### 1. 고르기 (화면 맨 위)
 1. **용사** — 아래 「5. 용사 표」의 33명 중 하나 (번호 · 이름 표시, 16번은 없음)
-2. **판** — `A 몽타주 도트`(기본 · 게임 상반신 그림체) / `B 일러스트`
+2. **판** — `A 몽타주 도트`(기본 · 게임 상반신 그림체) / `B 초세밀 일러스트`(📜 2026-12-18 선생님: 픽셀 없는 고급 RPG 캐릭터 시트 수준 · 게임 이름은 프롬프트에 안 넣음)
 3. **첨부**
    - 참조 1 = 그 용사의 **게임 상반신 몽타주** 한 장 (`hero-NN-이름-상반신.png` · 1024 × 1024 · 게임 hero-portraits-v2에서 잘라냄). 서기 칸 도트 · 다른 그림은 넣지 않는다.
   - 몽타주에는 무기가 보이지만 프롬프트가 「무기 없음」을 정하므로 그대로 쓴다.
@@ -58,12 +58,12 @@
 
 **[참조 문장 REF]**
 - A: `Use the attached pixel-art bust portrait as the style and character reference: keep exactly the same art style, pixel density, outline, shading, palette and face design.`
-- B: `Use the attached pixel-art sprite only as a design reference for the hair, colors, costume and props; redraw it as a smooth illustration.`
+- B: `Use the attached pixel-art portrait only as a design reference for the hair, eye color, costume colors and details; completely redraw it as a high-end painted illustration with no pixels at all.`
 - 참조 2(0번 그림)가 붙은 1~13번은 REF 뒤에 한 문장 더: `Also keep the same face, hairstyle and art style as the second attached portrait.`
 
 **[판 문장 STY]**
 - A: `Detailed high-resolution pixel art in the same style as the reference bust portrait, clean dark outline, soft pixel shading, large expressive eyes, same proportions as the reference.`
-- B: `Clean anime-style digital illustration, crisp line art, soft cel shading with gentle highlights, friendly youthful proportions with large expressive eyes, clear and readable at small size, keep the exact colors of the reference.`
+- B: `Ultra-detailed premium fantasy RPG character art, official character sheet quality, delicate thin warm-brown line art, soft painterly watercolor-like rendering with rich gradients and subtle texture, intricately detailed costume with fine embroidery, metal engravings, cloth folds and gem highlights, finely rendered hair strands, luminous expressive eyes with layered iris detail, elegant semi-realistic anime proportions, soft natural light, high resolution, smooth edges, absolutely no pixel art.`
 
 **[구도 FRAME — 0~12번 공통]**
 `Bust portrait, head and shoulders (chest up), three-quarter view facing slightly to the right, centered, the head filling the upper two thirds, identical framing and size in every image. No weapons and no held items: no sword, staff, spear, bow and arrows, shield or tool in the hands; hands empty or out of frame. Flat plain light lavender-gray background (#ECE8F4), soft even front lighting. Square 1:1. No text, no letters, no speech bubble, no border, no extra characters.`
@@ -77,7 +77,7 @@
 - {눈} = `{눈 색} eyes` (18 녹스만 `the glowing red eye slits of the closed black helmet visor`)
 - 참조 3(눈빛 컷)이 있으면 {REF} 뒤에 한 문장 더: `Match the crop, eye angle, glare and art style of the third attached eye close-up image.`
 - 16:9로 뽑고 게임 눈빛 컷과 같은 2:1로 가운데를 잘라 씀 (Flow에 2:1이 없을 때)
-- {13 판 문장} A: `Detailed high-resolution pixel art in the same style as the reference eye close-up, crisp dark outline, sharp pixel highlights in the eyes.` · B: `High-contrast anime illustration, glowing irises, fine eyelash detail.`
+- {13 판 문장} A: `Detailed high-resolution pixel art in the same style as the reference eye close-up, crisp dark outline, sharp pixel highlights in the eyes.` · B: `Ultra-detailed painted illustration, layered glowing irises, individual eyelashes, fine skin and hair rendering, cinematic lighting, absolutely no pixel art.`
 
 **[표정 표 1~12]**
 | 번호 | 표정 | 표정 말 |
