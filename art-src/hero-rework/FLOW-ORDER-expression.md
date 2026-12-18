@@ -79,6 +79,12 @@
 - 16:9로 뽑고 게임 눈빛 컷과 같은 2:1로 가운데를 잘라 씀 (Flow에 2:1이 없을 때)
 - {13 판 문장} A: `Detailed high-resolution pixel art in the same style as the reference eye close-up, crisp dark outline, sharp pixel highlights in the eyes.` · B: `Ultra-detailed painted illustration, layered glowing irises, individual eyelashes, fine skin and hair rendering, cinematic lighting, absolutely no pixel art.`
 
+**[13번 기준 바꿈 — 📜 2026-12-18 선생님]**
+- 구도 · 눈빛 = 참조 3(게임 눈빛 컷) · 얼굴 · 소품 · 옷 색 = 참조 2(고른 0번 표정 그림)가 정본. 둘이 다르면 **참조 2를 따름**
+- 첨부 순서 = ① 참조 2 (먼저) ② 참조 3
+- 13번 프롬프트:
+`Image 1 is the character master: copy the face, glasses, hair, accessories, clothing and every color exactly from image 1. Image 2 is only a layout and mood guide: use its crop, camera angle, head position and fierce glare, but do NOT copy any details or colors from image 2. Wherever image 1 and image 2 differ (glasses frame shape or color, hair style, costume color, accessories), always follow image 1. Draw an extreme close-up special-move cut with the same pixel-art style as image 1, eyes narrowed into an intense piercing glare, irises glowing with {빛}, sharp catchlights, dramatic side rim light, dark background. No weapons in view. No text, no letters, no border. Wide 16:9.`
+
 **[표정 표 1~12]**
 | 번호 | 표정 | 표정 말 |
 |---|---|---|
