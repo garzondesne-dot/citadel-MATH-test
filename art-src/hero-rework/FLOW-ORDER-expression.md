@@ -84,6 +84,12 @@
 - 16:9로 뽑고 게임 눈빛 컷과 같은 2:1로 가운데를 잘라 씀 (Flow에 2:1이 없을 때)
 - {13 판 문장} A: `Detailed high-resolution pixel art in the same style as the reference eye close-up, crisp dark outline, sharp pixel highlights in the eyes.` · B: `Ultra-detailed painted illustration, layered glowing irises, individual eyelashes, fine skin and hair rendering, cinematic lighting, absolutely no pixel art.`
 
+**[13번 확정 — 📜 2026-12-19 선생님: 참조 3 = 점선판]**
+- 참조 3 = 공용 `13-구도예시안-로안판-점선.png` (33명 모두 같은 그림 · 용사 바꿔도 고정)
+- 첨부 순서 = ① 참조 2 (고른 0번 표정 · 정본) ② 점선판 · 참조 1은 안 붙임
+- 프롬프트:
+`Image 1 is the character master: copy the face, eyes, glasses, hair, accessories, clothing and every color exactly from image 1, in the same pixel-art style as image 1. Image 2 is only a dotted outline guide: use it only for the framing, camera distance, head angle and eye position. Do not draw any dots, dotted lines or outlines from image 2, and do not copy its bald head shape. Draw a brand-new extreme close-up special-move cut of the character from image 1: a wide horizontal crop across the eyes and eyebrows, eyes narrowed into an intense piercing glare, irises glowing with {빛}, sharp catchlights, dramatic side rim light, dark background. No weapons in view. No text, no letters, no border. Wide 16:9.`
+
 **[13번 구도 예시안 만들기 — Nano Banana 한 번만]** (손으로 그린 회색 예시안 `13-구도예시안.png`은 ✖ 폐기)
 - 첨부 = 로안 13번 결과 `hero-00-로안-A-13-필살기눈빛_v2.png` 한 장
 - 프롬프트:
