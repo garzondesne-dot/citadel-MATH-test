@@ -191,3 +191,21 @@ describe('D ⚠ 못 보낸 줄 = 지우지 않음', () => {
     expect(box.failCount()).toBe(FAIL_MAX);
   });
 });
+
+import { flushBefore, reloadSafe, _resetReload } from '../src/store/flushReload';
+describe('F 🔄 새로 고침 전에 보관함 비우기', () => {
+  it('보관함이 빌 때까지 기다린 뒤 새로 고침 · 최대 시간을 넘으면 그냥 (줄은 남음) · 여러 번 불러도 한 번', async () => {
+    let n = 2; const ob = { count: () => n, flush: async (ms = 8000) => { const end = Date.now() + ms; while (n && Date.now() < end) { await new Promise((r) => setTimeout(r, 5)); n--; } return n; } };
+    const S = { ...memoryStore(), outbox: ob } as never as Store;
+    const order: string[] = []; _resetReload();
+    const a = reloadSafe(S, () => order.push(`reload@${n}`), 200); const b = reloadSafe(S, () => order.push('twice'), 200);
+    await a; await b; expect(order).toEqual(['reload@0']);
+    const stuck = { count: () => 3, flush: () => new Promise<number>(() => {}) };
+    const t0 = Date.now(); expect(await flushBefore({ ...memoryStore(), outbox: stuck } as never as Store, 50)).toBe(3); expect(Date.now() - t0).toBeLessThan(2000);
+    expect(await flushBefore(memoryStore(), 50)).toBe(0); // 🧪 이 기기 · 메모리 = 보관함 없음
+  });
+  it('보관함 persist = 폰 저장 칸에 그대로 (새로 고침 뒤 다시 읽음)', () => {
+    const st = memSt(), box = makeOutbox(st, memSt()); box.put('rooms/X1/bossSub/s1_2_3/0', { 0: 0 }, null, 'u1', 1);
+    st.raw = []; box.persist(); expect(makeOutbox(st).count('u1')).toBe(1);
+  });
+});

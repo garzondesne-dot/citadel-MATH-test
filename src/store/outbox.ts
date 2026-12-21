@@ -83,6 +83,8 @@ export interface Outbox {
   fail(id: string, why: string, now?: number): void;
   failed(who?: string): FailItem[];
   failCount(who?: string): number;
+  /** 🐞 12/21 ⑥ 폰 저장 칸에 다시 씀 (pagehide · 화면 숨김) */
+  persist(): void;
   list(who?: string): OutItem[];
   count(who?: string): number;
   on(fn: () => void): () => void;
@@ -145,6 +147,7 @@ export function makeOutbox(st: OutStorage, fst?: OutStorage): Outbox {
     fail(id, why, now = Date.now()) { const it = items.find((x) => x.id === id); if (!it) return; items = items.filter((x) => x.id !== id); toFail([it], why, now); save(); },
     failed(who) { return fails.filter((x) => !who || x.who === who).map((x) => ({ ...x })); },
     failCount(who) { return fails.filter((x) => !who || x.who === who).length; },
+    persist() { st.save(items); saveF(); },
     list(who) { return items.filter((x) => !who || x.who === who).map((x) => ({ ...x })); },
     count(who) { return items.filter((x) => !who || x.who === who).length; },
     on(fn) { subs.add(fn); return () => subs.delete(fn); },

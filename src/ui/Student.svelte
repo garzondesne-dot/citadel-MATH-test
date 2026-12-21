@@ -50,6 +50,7 @@
   import { carryStates, recBase, recPath, summaryOf } from '../school/records';
   import { notePlayed, playedIn } from '../school/recCatch';
   import SaveStatus from './SaveStatus.svelte';
+  import { reloadSafe } from '../store/flushReload';
   import { carryRecords } from '../school/carry';
   import { rewardOf, settle } from '../school/reward';
   import { SUBJ } from '../engine/subject';
@@ -104,7 +105,7 @@
   onDestroy(() => { live.stop(); stopClock(); });
 
   const R = $derived(live.v.room);
-  $effect(() => { const t = R?.state.reload?.[uid]; if (t && t > loadedAt) location.reload(); });
+  $effect(() => { const t = R?.state.reload?.[uid]; if (t && t > loadedAt) untrack(() => void reloadSafe(S, () => location.reload())); }); // 🔄 🐞 12/21 ⑥ 선생님 「새로 고침 보내기」 = 보관함 먼저 비움(최대 8초)
   // 🎁 수업 중 선생님 선물 = 받은 학생 폰에만 한 줄 (지갑에는 캠프에서 들어감 · #119 덧붙임)
   const gv = untrack(() => liveValue<Record<string, { g: number; at: number; mail?: boolean; fun?: string }>>(S, `gifts/${uid}`));
   onDestroy(gv.stop);

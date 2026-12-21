@@ -96,6 +96,8 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
   };
   const run = makeRunner(box, remote, { who: () => meUid(), ready: () => !admin && net.connected });
   const { sendQ, sendInc, sendTx, replay, flying } = run;
+  // 🐞 12/21 ⑥ 탭 닫기 · 앱 전환 · 새로 고침 직전 = 보관함을 폰 저장 칸에 한 번 더 · 다시 보이면 바로 다시 보내기
+  if (typeof window !== 'undefined' && typeof document !== 'undefined') { const keep = () => box.persist(); window.addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') keep(); else setTimeout(() => void replay(), 800); }); }
   onValue(ref(db, '.info/connected'), (s) => { if (s.val()) setTimeout(() => void replay(), 1500); });
   onAuthStateChanged(auth, (u) => { if (u) setTimeout(() => void replay(), 2500); });
   if (typeof setInterval !== 'undefined') setInterval(() => void replay(), 60000);

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { flushBefore } from './store/flushReload';
   import { swUpdate } from './pwa.svelte';
   import { busy } from './ui/busy.svelte';
   import { bindFeatures, feat } from './school/features.svelte';
@@ -138,7 +139,7 @@
   // 🫥 #162 ① · #172 학생 화면(첫 화면 · 캠프 · 수업 · 게시판)엔 「BETA · 판」 · 「시험 서버」 글자를 숨김 → 캠프 ⚙ 설정 맨 아래 작은 「판」 줄 · 끊김 붉은 띠 · 새 판 ↻ 는 그대로
   const stuScreen = !role || role === 'student' || role === 'camp';
   // 📮 #81 B 폰 보관함 띠 (📜 선생님 2026-11-21): 못 보낸 기록이 5초 넘게 남으면 위 띠 · 교사 대시보드용 accounts/{반}/{번호}/pend = { n, at } (0 = 지움 · 10초에 한 번)
-  type OB = { count(): number; on(fn: () => void): () => void; failCount?(): number };
+  type OB = { count(): number; on(fn: () => void): () => void; failCount?(): number }; // 🔄 🐞 12/21 ⑥ 새 판 새로 고침 = 보관함 먼저 비움(최대 8초 · store/flushReload)
   const ob = (S as Store & { outbox?: OB }).outbox;
   let obN = $state(0), obT: ReturnType<typeof setTimeout> | null = null, pendSent = -1, pendAt = 0;
   function obTick() {
@@ -160,7 +161,7 @@
   let born = $state(Date.now());
   // 🔄 📜 2026-11-20 「새 곡이 안 나와 기존 곡이 나와」: 켜 둔 화면 · 설치 앱을 다시 앞으로 가져오면 = 막 연 것처럼(판 다시 확인 · 옛 판이면 첫 화면 · 캠프에서 한 번 저절로 새로 고침) — 예전엔 처음 연 20초 안에만 저절로 · 그 뒤 = 띠만이라 옛 판(옛 곡)이 계속 돌았음
   if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { born = Date.now(); checkVer(); } });
-  const reloadNew = () => { try { sessionStorage.setItem('citadel-upd', '1'); } catch { /* 사생활 창 */ } (window as { bootShow?: (t: string) => void }).bootShow?.('🔄 새 판 받는 중…'); void swUpdate().then(() => location.replace(`${location.pathname}?${[...new URLSearchParams(location.search)].filter(([k]) => k !== 'v').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).concat(`v=${site}`).join('&')}`)); };
+  const reloadNew = () => { try { sessionStorage.setItem('citadel-upd', '1'); } catch { /* 사생활 창 */ } (window as { bootShow?: (t: string) => void }).bootShow?.('🔄 새 판 받는 중…'); void flushBefore(S, 8000).then(() => swUpdate()).then(() => location.replace(`${location.pathname}?${[...new URLSearchParams(location.search)].filter(([k]) => k !== 'v').map(([k, v]) => `${encodeURIComponent(k)}=${encodeURIComponent(v)}`).concat(`v=${site}`).join('&')}`)); };
   $effect(() => {
     if (!verOld || !(!role || role === 'camp') || busy.n || Date.now() - born > 20e3) return;
     // 🚨 11/19 ⓪ 되풀이 막기 = 같은 판 한 번 + 판 꼴이 달라도(옛 앱 「b227」 ↔ 새 앱 「b227·커밋」) 한 탭에서 10분에 한 번만
