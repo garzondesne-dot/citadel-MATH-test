@@ -48,7 +48,8 @@
   import { ccRan } from '../school/cc';
   import { conceptOf } from '../school/prep';
   import { carryStates, recBase, recPath, summaryOf } from '../school/records';
-  import { notePlayed } from '../school/recCatch';
+  import { notePlayed, playedIn } from '../school/recCatch';
+  import SaveStatus from './SaveStatus.svelte';
   import { carryRecords } from '../school/carry';
   import { rewardOf, settle } from '../school/reward';
   import { SUBJ } from '../engine/subject';
@@ -311,7 +312,7 @@
 {/if}
 <section class="body" class:battle use:keepScroll>
   {#if R?.state.closed && !result}
-    <div class="bcard"><span class="lab acc">수업이 끝났어요</span><p class="muted">캠프로 돌아가요.</p></div>
+    <div class="bcard"><span class="lab acc">수업이 끝났어요</span><p class="muted">캠프로 돌아가요.</p>{#if !board && playedIn(R, uid)}<SaveStatus {S} />{/if}</div>
     <BottomAction href="?" text="🏕 내 캠프로" mainLabel="내 캠프로" />
   {:else if !R}
     <div class="bcard"><span class="lab acc">기다리는 중</span><p class="muted">종합실이 아직 열리지 않았어요. 선생님 화면을 먼저 여세요.</p></div>
@@ -326,6 +327,7 @@
     {#if campArm}<BottomAction href="?" text="🏕 내 캠프로" mainLabel="내 캠프로" />{:else}<BottomAction text="🏁 마무리" why="잠시 뒤 캠프로 갈 수 있어요" />{/if}
   {:else if result}
     <Loot {S} {L} {R} {uid} {code} {nick} {gem} me={meBound()} />
+    {#if !board}<SaveStatus {S} />{/if}<!-- 💾 🐞 12/21 ⑤ 저장 상태 한 줄 -->
     {#if proof || petLine}<div class="bcard">{#if proof}<p class="proof" data-k="proof">{proof}</p>{/if}{#if rewardLine}<p class="rwd" data-k="reward">{rewardLine}</p>{/if}{#if petLine}<p class="rwd" data-k="pet-feed">{petLine}</p>{/if}</div>{/if}
     {#if !R.state.closed}
       <div class="bcard words" data-k="last-words">
@@ -392,6 +394,7 @@
         {#key atk.at}<AttackFx kind={atk.def.id} strong={atk.strong} len={atk.until - atk.at} left={atk.until - gnow} onclear={() => { if (atk) atk = { ...atk, until: gnow }; }} />{/key}
       {/if}
       </div>
+      {#if !board && !cardOnly && playedIn(R, uid)}<SaveStatus {S} />{/if}<!-- 💾 🐞 12/21 ⑤ 낸 뒤에만 · 작은 한 줄 -->
     {/if}
   {/if}
 </section>
