@@ -284,6 +284,8 @@
 | `accounts/{반}/{번호}/theme` | 🎨 테마 | 정식에 없는 칸(새로 더함) |
 | `bonus/{반}/{번호}/review/{차시}/{문제}` | 📕 복습 완료 기록 | ⚠ 정식 꼴과 다름(아래 메모 3) |
 
+- 💾 **새 기록 종류를 더할 때** (#79 · 📜 12/22 CLAUDE.md 「💾 학습 기록은 반드시 남는다」 · CHECKLIST C-기록): 경로 = 공용 함수(`records.ts` `recPath` · `recBase` — 쓰는 쪽 · 읽는 쪽 같은 함수) · 폰 쓰기 = 보관함(`store/outbox.ts` `OUT_ROOTS` 또는 `isRoomRaw` 에 칸 더함 · 서버 확인 뒤 지움 · 못 보냄 = `fail` → 교사 ⚠ n건) · 반 요약 = `summarizeRoom`(서버 확인 뒤 recAt · recSig 바뀌면 다시) · 채울 방 = `school/recQueue.ts` `queueFill` · 표시 = `ui/SaveStatus.svelte` · 새로 고침 전 = `store/flushReload.ts` · 시험 = `tests/recSafe1221.test.ts` 에 「끊김 → 다시 연결 → 한 번만」 · 「쓰는 키 = 읽는 키」 한 쌍 더하기
+
 ## 2-1. 🧙 새 화풍 용사 시트 (#166 · #167) — ⏸ #170 꺼 둠(hero-data 가 옛 시트를 가리킴 · 아래는 다시 켤 때)
 - 칸 = **192 × 144** (34명 모두 같은 칸) · 4칸 × 12줄 · 줄 순서 = 옛 v2c/v3c · 발 = 칸 아래 8px · 화면 = ½(96 × 72) · 레이아웃 칸은 옛 80 × 64 그대로(새 그림은 그 칸 바닥 가운데에 발을 맞춰 위 · 옆으로 넘쳐 그림)
 - 만들기: `python3 tools/hero-hd/cut.py <GPT 시트> public/art/heroes/hero-<직업>-v4a.webp <미리보기.png>` (바깥 마젠타만 빼기 · 발 높이로 줄 묶기 · 이펙트 붙이기 · 서 있는 줄 정중앙 · 256색 무손실 ≈ 170KB · 줄이 12 가 아니면 멈춤)
