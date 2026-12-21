@@ -1,6 +1,7 @@
 <script lang="ts">
   import { refreshTallies } from '../../school/gate';
   import { fillRecords } from '../../school/recFill';
+  import { queueFill } from '../../school/recQueue';
   import { closeWeek } from '../../board/war';
   import { BETA } from '../../channel';
   import { withCarry, carryOfRoom, type Carry } from '../../school/carry';
@@ -90,6 +91,7 @@
   function stopLive() { if (live && liveL) endClass(S, liveL, live.code); closed(); }
   function closed() {
     if (live && liveL) { const R2 = S.get<Room>(roomPath(live.code)); if (R2) (live.test ? setLastTest : setLast)(S, live.cls, { lesson: live.lesson, no: liveL.no, at: S.now(), done: !!R2.state.stop?.done, code: live.code }); } // ⏯ 닫힌 그때 자리 = 방 state.stop
+    if (live && !live.test) { queueFill(S, live.code); const c = live.code; if (S.kind !== 'memory') setTimeout(() => { if (!(S as AS).auth || (S as AS).isAdmin?.()) void fillRecords(S, packs, undefined, [c]).catch(() => 0); }, 3000); } // 🧩 🐞 12/21 종합실 TV 가 닫아 따라 닫힘 = 이 교사 기기가 곧 반 기록 채움 (줄에도 = 놓쳐도 2분마다)
     setLive(S, null); page = 'home';
   }
   let wideDash = $state(false); // 📊 대시보드 펼친 화면이면 교사 폰 기둥(430) 대신 화면 전체

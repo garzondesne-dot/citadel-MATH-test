@@ -8,6 +8,7 @@ import { classRecords } from './records';
 import { withCarry, carryOfRoom } from './carry';
 import { endClass, roomPath } from '../raid/actions';
 import { isLobby } from '../raid/raid';
+import { RECQ, RECQ_KEEP, recqPath } from './recQueue';
 
 /** 이 판부터 연 수업만 저절로 (그 전 수업 = 선생님 말씀 뒤) — 2026-11-26 KST 25:30 */
 export const RECFILL_SINCE = Date.UTC(2026, 10, 26, 16, 30);
@@ -19,7 +20,7 @@ const startOf = (R: Room) => Number((R.meta as { t0?: number }).t0) || Number(R.
 /** 채울 방인가 (닫힘 · 반 수업 · 대기실 아님 · 반 기록 아직 · since 뒤) */
 export function needFill(R: Room | null | undefined, since = RECFILL_SINCE): boolean {
   if (!R?.meta?.cls || !R.state?.closed || isLobby(R)) return false;
-  if ((R.state as { recAt?: number }).recAt) return false;
+  if ((R.state as { recAt?: number }).recAt && !(R.state as { recNeed?: boolean }).recNeed) return false;
   if ((R.meta as { profile?: string }).profile === 'test' || R.meta.cls === 'test') return false;
   return startOf(R) >= since;
 }
@@ -33,19 +34,24 @@ export function isStale(R: Room | null | undefined, now: number, liveCode: strin
 export async function fillRecords(S: Store, packs: readonly LessonPack[], since = RECFILL_SINCE, only?: readonly string[]): Promise<number> {
   if (!isAdm(S)) return 0;
   // 후보 = 반마다 마지막 수업 방(school/last/{반}.code) + 지금 수업(school/live) — 다음 수업을 열기 직전에도 돌아서 바뀌기 전에 채움 · 방 전체를 읽지 않음(무거움)
-  const lastAll = (S.fetch ? await S.fetch<Record<string, { code?: string }>>('school/last').catch(() => null) : S.get<Record<string, { code?: string }>>('school/last')) || {};
+  //   + 🐞 12/21 채울 방 줄(school/recq · 다음 수업을 열기 「전에」 그 자리에서 넣은 앞 방) — 열기와 채우기가 겹쳐도 앞 방을 놓치지 않음
+  const rd = async <T>(p: string) => (S.fetch ? await S.fetch<T>(p).catch(() => null) : S.get<T>(p));
+  const lastAll = (await rd<Record<string, { code?: string }>>('school/last')) || {};
+  const q = only ? {} : (await rd<Record<string, number>>(RECQ)) || {};
   const live = S.get<{ code?: string }>('school/live')?.code ?? null, now = S.now();
-  const codes = only ? [...only] : [...new Set([...Object.values(lastAll).map((v) => v?.code).filter((c): c is string => !!c), ...(live ? [live] : [])])];
+  const codes = only ? [...only] : [...new Set([...Object.values(lastAll).map((v) => v?.code).filter((c): c is string => !!c), ...(live ? [live] : []), ...Object.keys(q)])];
   let n = 0;
   for (const code of codes) {
-    const R0 = (S.fetch ? await S.fetch<Room>(roomPath(code)).catch(() => null) : null) ?? S.get<Room>(roomPath(code)); if (!R0) continue;
+    const R0 = (S.fetch ? await S.fetch<Room>(roomPath(code)).catch(() => null) : null) ?? S.get<Room>(roomPath(code));
+    if (code in q && ((!R0 && now - Number(q[code]) > 3600e3) || (R0 && now - Number(q[code]) > RECQ_KEEP && !needFill(R0, since)))) S.set(recqPath(code), null); // 줄 정리 = 방 없음(1시간 뒤) · 7일 지나고 채울 것 없음
+    if (!R0) continue;
     const base = R0 && packs.find((p) => p.id === R0.meta?.lesson); if (!base) continue;
     const L = withCarry(base, carryOfRoom(S, code), packs as LessonPack[]);
     if (isStale(R0, now, live, code, since)) endClass(S, L, code); // 닫으면서 반 기록도 씀(교사 기기)
     const R = S.get<Room>(roomPath(code)) ?? R0;
     if (!needFill(R, since)) continue;
     const k = await classRecords(S, L, R, code).catch(() => -1);
-    if (k >= 0) { S.set(`${roomPath(code)}/state/recAt`, S.now()); n++; }
+    if (k >= 0) { S.set(`${roomPath(code)}/state/recAt`, S.now()); S.set(`${roomPath(code)}/state/recNeed`, null); n++; }
   }
   return n;
 }

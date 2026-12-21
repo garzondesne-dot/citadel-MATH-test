@@ -151,7 +151,8 @@ export function endClass(S: Store, L: LessonPack, code: string): void {
   if (!R || R.state.closed) return;
   const t0 = S.now(), autoSent = !isLobby(R) && !isEnd(L, R) ? Object.fromEntries(leftSteps(L, R, t0).map((s) => [sentKey(s), t0])) : {}; // 🎯 닫을 때 남은 몬스터 = 저절로 복습으로 (📜 2026-11-16 · A)
   const stop = isLobby(R) && R.meta.resumeFrom != null ? { step: R.meta.resumeFrom, fresh: Object.keys(R.meta.fresh || {})[0] ?? null, done: false } : stopOf(L, R, S.now());
-  S.set(`${roomPath(code)}/state`, { ...R.state, closed: true, focus: false, rest: null, holdAt: null, door: null, stop, ...(Object.keys(autoSent).length ? { sent: { ...autoSent, ...((R.state as { sent?: Record<string, number> }).sent || {}) } } : {}) });
+  const adm0 = S.kind !== 'server' || !!(S as Store & { isAdmin?: () => boolean }).isAdmin?.();
+  S.set(`${roomPath(code)}/state`, { ...R.state, closed: true, focus: false, rest: null, holdAt: null, door: null, stop, ...(!adm0 ? { recNeed: true } : {}) /* 🧩 🐞 12/21 TV 가 닫음 = 반 기록을 못 씀 → 표시 · 교사 기기가 채움(recFill) */, ...(Object.keys(autoSent).length ? { sent: { ...autoSent, ...((R.state as { sent?: Record<string, number> }).sent || {}) } } : {}) });
   if (R.meta.cls && !isLobby(R)) {
     const lv = S.get<{ code?: string; test?: boolean }>('school/live'), test = !!(lv && lv.code === code && lv.test);
     S.set(lastClosePath(R.meta.cls, test), S.now());
