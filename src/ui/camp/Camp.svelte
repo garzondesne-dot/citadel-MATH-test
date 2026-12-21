@@ -32,6 +32,7 @@
   import { portalOf } from './portal.svelte';
   import { meLookId, petCatchUp, setTeacherSink, useMe } from '../../store/me.svelte';
   import { raidCatchUp } from '../../school/rewardCatch';
+  import { recCatchUp } from '../../school/recCatch';
   import { liveRoom, liveValue } from '../room.svelte';
   import { mailLine, type Mail } from '../../school/mail';
   import BottomAction from '../battle/BottomAction.svelte';
@@ -200,6 +201,7 @@
     const t = setTimeout(async () => {
       // 💎 놓친 수업 보상 (📜 11/27 · DECISIONS 266e46a · 끝 화면과 같은 계산 · 같은 받음 칸) → 🐾 놓친 수업 먹이 (181448d) · 그 학생으로 로그인한 폰만
       const b = meBound(), lines: string[] = [];
+      if (b && pupil) await recCatchUp(b.S, b.cls, b.num, pupil.uid, PACKS, S.now()).catch((e) => { console.warn('수업 기록 채우기', e); return 0; }); // 🧩 🐞 12/21 결과 화면을 못 본 닫힌 수업 = 내 기록 먼저 (보상은 아래 같은 받음 칸)
       if (b && pupil) { const r = await raidCatchUp(b.S, b.cls, b.num, { packOf: (id) => PACKS.find((x) => x.id === id) ?? null, lessons: SUBJ.lessonList, uid: pupil.uid, today: kstDay(S.now()), now: S.now() }).catch((e) => { console.warn("수업 보상 채우기", e); return { gem: 0, xp: 0, n: 0 }; }); if (r.gem || r.xp) lines.push(`⚔ 지난 수업 보상${r.gem ? ` +💎 ${r.gem}` : ''}${r.xp ? ` · EXP ${r.xp}` : ''}`); }
       const pf = await petCatchUp().catch(() => 0); if (pf > 0) lines.push(`🐾 지난 수업 펫 먹이 +${pf}`);
       if (lines.length) { giftToast = lines.join(' · '); setTimeout(() => (giftToast = ''), 3200); }

@@ -4,7 +4,8 @@
 //   한 줄 = { id, path, v(쓴 값), base(쓰기 전 거울 값), at, who(로그인 uid) } · 같은 경로 = 한 줄로 합침(처음 base · 마지막 v)
 //   다시 보내기 = 그 경로 서버 값을 받은 뒤에만 (11/20 지갑 덮어쓰기 꼴 막음): 서버 = v → 지움 · 서버 = base(그 뒤 안 바뀜) → v 보냄 ·
 //   서버가 그새 바뀜 → merge3(서버 · base · v): 수 = 서버 + (v − base) · 객체 = 칸마다 · 서버에 없는 칸 = v · 그 밖 글 = 서버 그대로
-//   한도 = 7일 · 500줄 · 약 1MB (넘으면 오래된 것부터 · gem/ · xp/ 는 맨 나중에 버림) · 체험판 · 이 기기 모드 = 안 씀
+//   한도 = 7일 · 500줄 · 약 1MB (넘으면 오래된 것부터 · gem/ · xp/ · 수업 답 칸은 맨 나중에 버림) · 체험판 · 이 기기 모드 = 안 씀
+//   🐞 12/21 ③ 수업 방 답 칸(subs · chain · bossTry · bossSub)도 넣음 → 새로 고침 · 탭 닫기 · 새 판 저절로 새로 고침에도 남음
 export interface OutItem { id: string; path: string; v: unknown; base: unknown; at: number; who: string; /** 🐞 #83-10 더하기 줄 (💎 · EXP total = increment) · 서버에 applied/{id} 표시와 한 번에 → 다시 보낼 때 표시가 있으면 지움 */ inc?: number; /** 🐞 #83-12 합치기 줄 = 등록된 합치기(registerTx)로 서버 값과 합침 (transaction · 몇 번 해도 같음) */ tx?: string }
 export interface OutStorage { load(): OutItem[]; save(list: OutItem[]): void }
 export const OUT_ROOTS = ['gem', 'xp', 'cards', 'records', 'bonus', 'gifts', 'mail', 'surveyDone', 'quest'] as const;
@@ -28,8 +29,11 @@ export const registerTx = (kind: string, fn: (cur: unknown, v: unknown) => unkno
 export const txFn = (kind: string) => TX[kind];
 /** 🐞 #83-10 더하기 줄을 넣는 칸 (gem · xp 의 {반}/{번호} 아래) → 표시 칸 = {root}/{반}/{번호}/applied/{id} */
 export const incMark = (path: string, id: string): string | null => { const p = split(path); return (p[0] === 'gem' || p[0] === 'xp') && p.length >= 4 ? `${p[0]}/${p[1]}/${p[2]}/applied/${id}` : null; };
-/** 보관함에 넣을 경로인가 (학생 자기 칸 · 실시간 방 · 게시판 · 학교 칸은 뺌) */
-export const queued = (path: string) => (OUT_ROOTS as readonly string[]).includes(split(path)[0] ?? '');
+/** 🐞 12/21 ③ 수업 방 답 칸 (학생 답 = 다시 못 만드는 원본) — rooms/{방}/subs|chain/{몬스터}/{나}/{k} · bossTry/{나}/{i}/{a} · bossSub/{나}/{k}
+ *  모두 「새 칸에 한 번 쓰기」(더하기 없음) → 같은 값 다시 쓰기 = 같음 · 서버에 다른 값이 이미 있으면 서버 그대로(합치지 않음) */
+export const isRoomRaw = (path: string) => { const p = split(path); if (p[0] !== 'rooms' || !p[1]) return false; return ((p[2] === 'subs' || p[2] === 'chain' || p[2] === 'bossTry') && p.length === 6) || (p[2] === 'bossSub' && p.length === 5); };
+/** 보관함에 넣을 경로인가 (학생 자기 칸 + 수업 방 답 칸 · 그 밖 실시간 방 · 게시판 · 학교 칸은 뺌) */
+export const queued = (path: string) => (OUT_ROOTS as readonly string[]).includes(split(path)[0] ?? '') || isRoomRaw(path);
 /** 세 갈래 합치기 — 서버가 그새 바뀌었을 때 (s = 지금 서버 · base = 폰이 쓰기 전에 알던 값 · v = 폰이 쓴 값) */
 export function merge3(s: unknown, base: unknown, v: unknown): unknown {
   if (deepEq(s, base)) return v; // 서버가 그대로 = 폰 값
@@ -53,7 +57,7 @@ export function localStorageOut(key = KEY): OutStorage {
 /** 한도 자르기 (오래된 것부터 · 💎 · EXP 줄은 마지막까지 남김) */
 export function trim(list: OutItem[], now: number): OutItem[] {
   let out = list.filter((x) => now - x.at < OUT_LIMIT.days * 86400e3);
-  const keep = (x: OutItem) => /^(gem|xp)\//.test(x.path);
+  const keep = (x: OutItem) => /^(gem|xp)\//.test(x.path) || isRoomRaw(x.path); // 💎 · EXP · 수업 답 = 맨 나중에
   const size = () => JSON.stringify(out).length;
   while (out.length > OUT_LIMIT.items || (out.length > 1 && size() > OUT_LIMIT.bytes)) {
     const i = out.findIndex((x) => !keep(x)); out.splice(i >= 0 ? i : 0, 1);

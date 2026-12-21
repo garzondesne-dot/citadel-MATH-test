@@ -93,3 +93,76 @@ describe('B 🔏 recAt = 서버가 받은 뒤 · 늦은 답 = 다시 셈', () =>
     expect(recPath('1.2', 3, 'set-06')).toBe('records/1_2/3/set-06');
   });
 });
+
+import { makeOutbox, queued, type OutItem, type OutStorage } from '../src/store/outbox';
+import { makeRunner, type Remote } from '../src/store/outboxRun';
+import { recCatchUp, notePlayed } from '../src/school/recCatch';
+const memSt = (): OutStorage & { raw: OutItem[] } => { const o = { raw: [] as OutItem[], load: () => o.raw.map((x) => ({ ...x })), save: (l: OutItem[]) => { o.raw = l.map((x) => ({ ...x })); } }; return o; };
+/** 가짜 서버: online = false 면 쓰기가 끝나지 않음(Firebase 끊김과 같음) · 읽기는 시간 넘김 · deny = 규칙이 막는 경로 */
+function fakeServer() {
+  const tree: Record<string, unknown> = {}, writes: string[] = [];
+  const f = { tree, writes, online: true, deny: [] as string[] };
+  const blocked = (p: string) => f.deny.some((d) => p.startsWith(d));
+  const never = <T,>() => new Promise<T>(() => {});
+  const remote: Remote = {
+    set: (p, v) => { if (!f.online) return never(); if (blocked(p)) return Promise.reject({ code: 'PERMISSION_DENIED' }); writes.push(p); if (v == null) delete tree[p]; else tree[p] = JSON.parse(JSON.stringify(v)); return Promise.resolve(); },
+    get: (p) => (!f.online ? never() : blocked(p) ? Promise.reject({ code: 'PERMISSION_DENIED' }) : Promise.resolve(tree[p] ?? null)),
+    inc: (p, n, mark) => { if (!f.online) return never(); writes.push(p); tree[p] = (Number(tree[p]) || 0) + n; tree[mark] = true; return Promise.resolve(); },
+    tx: (p, fn) => { if (!f.online) return never(); writes.push(p); tree[p] = fn(tree[p] ?? null); return Promise.resolve(true); },
+  };
+  return { f, remote };
+}
+describe('C 📮 수업 답 · 기록 = 보관함 (끊김 · 새로 고침)', () => {
+  it('수업 답 칸 = 보관함에 넣음 (subs · chain · bossTry · bossSub) · 그 밖 방 칸 = 안 넣음', () => {
+    for (const p of ['rooms/123/subs/m1/s1_2_3/0', 'rooms/123/chain/m1/s1_2_3/4', 'rooms/123/bossTry/s1_2_3/0/1', 'rooms/123/bossSub/s1_2_3/0']) expect(queued(p)).toBe(true);
+    for (const p of ['rooms/123/subs', 'rooms/123/players/s1_2_3/seen', 'rooms/123/state', 'rooms/123/hits/s1_2_3/x']) expect(queued(p)).toBe(false);
+  });
+  it('끊김 → 새로 고침(보관함 남음) → 다시 이어짐 → 기록 · 답이 꼭 한 번만 올라감', async () => {
+    const st = memSt(), { f, remote } = fakeServer();
+    f.online = false;
+    const box1 = makeOutbox(st), run1 = makeRunner(box1, remote, { who: () => 'u1', ready: () => f.online, getMs: 20 });
+    const rec = { at: 1, code: 'X1', no: 6, mons: { m1: 'o' }, miss: [], perfects: 1, right: 3, total: 3 };
+    void run1.sendQ(box1.put('records/1-2/3/set-06', rec, null, 'u1', 1), 'records/1-2/3/set-06', rec);
+    void run1.sendQ(box1.put('rooms/X1/subs/m1/s1_2_3/0', [1, 2], null, 'u1', 2), 'rooms/X1/subs/m1/s1_2_3/0', [1, 2]);
+    void run1.sendInc(box1.putInc('gem/1-2/3/total', 5, 'u1', 3), 'gem/1-2/3/total', 5, 'gem/1-2/3/applied/x');
+    expect(st.raw.length).toBe(3); // 폰 저장 칸에 남음
+    // 🔄 새로 고침 (앞 런너는 사라짐) → 다시 연결
+    const box2 = makeOutbox(st); expect(box2.count('u1')).toBe(3);
+    f.online = true;
+    const run2 = makeRunner(box2, remote, { who: () => 'u1', ready: () => f.online, getMs: 20 });
+    await run2.replay(); await run2.replay();
+    expect(box2.count('u1')).toBe(0);
+    expect(f.writes.filter((p) => p === 'records/1-2/3/set-06')).toHaveLength(1);
+    expect(f.writes.filter((p) => p === 'rooms/X1/subs/m1/s1_2_3/0')).toHaveLength(1);
+    expect(f.tree['gem/1-2/3/total']).toBe(5); // 더하기 = 한 번
+    await run2.replay(); expect(f.writes).toHaveLength(3);
+  });
+  it('더하기가 서버에 닿았는데 확인을 못 받음 → 다시 보내도 두 번 안 더함 (applied 표시)', async () => {
+    const st = memSt(), { f, remote } = fakeServer(), box = makeOutbox(st);
+    const id = box.putInc('xp/1-2/3/total', 7, 'u1', 1);
+    f.tree['xp/1-2/3/total'] = 7; f.tree[`xp/1-2/3/applied/${id}`] = true; // 서버엔 들어감 · 폰은 모름
+    await makeRunner(box, remote, { who: () => 'u1', ready: () => true, getMs: 20 }).replay();
+    expect(f.tree['xp/1-2/3/total']).toBe(7); expect(box.count()).toBe(0);
+  });
+  it('답 칸에 다른 값이 이미 있음 = 서버 그대로 (합치지 않음 · 숫자 더하지 않음)', async () => {
+    const st = memSt(), { f, remote } = fakeServer(), box = makeOutbox(st);
+    f.tree['rooms/X1/chain/m1/s1_2_3/2'] = { s: 1, p: 0, g: '3' };
+    box.put('rooms/X1/chain/m1/s1_2_3/2', { s: 2, p: 0, g: '5' }, null, 'u1', 1);
+    await makeRunner(box, remote, { who: () => 'u1', ready: () => true, getMs: 20 }).replay();
+    expect(f.tree['rooms/X1/chain/m1/s1_2_3/2']).toEqual({ s: 1, p: 0, g: '3' }); expect(box.count()).toBe(0);
+  });
+  it('🧩 결과 화면을 못 본 닫힌 수업 = 캠프에서 내 기록 씀 · 두 번째 = 안 씀 · 더 나중 방 기록 = 안 건드림', async () => {
+    const S = mk(RECFILL_SINCE + 1000, false); const L = room(S, 'R1', '1-2', false);
+    const mid = firstMon(L), R0 = S.get<Room>(roomPath('R1'))!, rec = plainRecord(L, R0, mid, 's1_2_3');
+    S.set(`${roomPath('R1')}/subs/${mid}/s1_2_3/${rec.nextAttempt}`, itemsFor(L, R0, mid, 's1_2_3', rec.nextAttempt).map((q) => answerOf(q)));
+    S.set(`${roomPath('R1')}/state/closed`, true); // TV 가 닫음 · 교사 기기 아직
+    const store: Record<string, string> = {}; (globalThis as { localStorage?: unknown }).localStorage = { getItem: (k: string) => store[k] ?? null, setItem: (k: string, v: string) => { store[k] = v; }, removeItem: (k: string) => { delete store[k]; } };
+    notePlayed('1-2', 3, 'R1', S.now());
+    expect(await recCatchUp(S, '1-2', 3, 's1_2_3', PACKS, S.now())).toBe(1);
+    expect(S.get<{ mons: Record<string, string>; code: string }>(recPath('1-2', 3, L.id))).toMatchObject({ code: 'R1', mons: { [mid]: 'o' } });
+    expect(await recCatchUp(S, '1-2', 3, 's1_2_3', PACKS, S.now())).toBe(0);
+    expect(S.get(recPath('1-2', 4, L.id))).toBeNull(); // 다른 학생 칸 = 안 씀
+    S.set(recPath('1-2', 3, L.id), { at: S.now() + 10, code: 'LATER', no: 6, mons: {} });
+    expect(await recCatchUp(S, '1-2', 3, 's1_2_3', PACKS, S.now())).toBe(0);
+  });
+});

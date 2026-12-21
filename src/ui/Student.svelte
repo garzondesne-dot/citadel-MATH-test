@@ -47,7 +47,8 @@
   import ConceptCheckCard from './q/ConceptCheckCard.svelte';
   import { ccRan } from '../school/cc';
   import { conceptOf } from '../school/prep';
-  import { carryStates, summaryOf } from '../school/records';
+  import { carryStates, recBase, recPath, summaryOf } from '../school/records';
+  import { notePlayed } from '../school/recCatch';
   import { carryRecords } from '../school/carry';
   import { rewardOf, settle } from '../school/reward';
   import { SUBJ } from '../engine/subject';
@@ -224,7 +225,9 @@
   const closedMid = $derived(!!R && !!R.state.closed && !isLobby(R) && !isEnd(L, R)); // 🎯 수업을 중간에 닫음 = 기록도 남김(남은 몬스터 = 복습으로 · 📜 2026-11-16)
   // 🐞 11/20 ① 받기 전 빈 값: 내 기록 · 지갑 · EXP · held 칸을 받기 전에 쓰면 = 옛 기록을 null 로 · 받은 보상을 다시 · 💎 total 을 「0 + 보상」으로 덮어씀 → 받은 뒤에 씀
   const gatePack = untrack(() => isGatePack(L)); // 🌀 차원문 차시 = 수업 기록 · 수업 보상 · 펫 먹이 없음 (보상 = 답안지 통과 한 번 · 성채 그대로)
-  $effect(() => { const b = meBound(); if (!(result || closedMid) || !b || board || !R || gatePack) return; const go = () => untrack(() => { if (!R) return; const path = `records/${b.cls}/${b.num}/${L.id}`; const before = b.S.get<Record<string, { code?: string; firstXp?: number } | null>>(`records/${b.cls}/${b.num}`) || {}; b.S.set(path, summaryOf(L, R, uid, code, S.now(), b.S.get(path))); if (L.carryOf) carryRecords(L, carryStates(L, R, uid, S.now()), `records/${b.cls}/${b.num}`, (p) => b.S.get(p), (p, v) => b.S.set(p, v)); feedLesson(); /* 🐾 수업 한 차시 끝까지 = 펫 먹이 +5 (차시마다 한 번 · 📜 11/25) · 🐞 11/26 보상 앞에 · 따로 */ payReward(b, before); }); const need = [`records/${b.cls}/${b.num}`, `gem/${b.cls}/${b.num}`, `xp/${b.cls}/${b.num}`, `held/${b.cls.replace(/[.#$/[\]]/g, '_')}`]; if (need.every((x) => isReady(b.S, x))) go(); else void whenReady(b.S, need, 120000).then((ok) => { if (ok) go(); else rewardLine = '⚠ 서버가 느려 기록을 아직 못 남겼어요 · 다시 들어오면 남겨요'; }); }); // 정식 꼴 (#163 ③ · school/records.ts)
+  let played = false; // 🧩 🐞 12/21 이 폰이 들어간 방 기억 → 결과 화면을 못 봐도 캠프에서 내 기록 채움 (school/recCatch)
+  $effect(() => { const b = meBound(); if (played || !b || !R || isLobby(R) || gatePack || board) return; played = true; untrack(() => notePlayed(b.cls, b.num, code, Date.now())); });
+  $effect(() => { const b = meBound(); if (!(result || closedMid) || !b || board || !R || gatePack) return; const go = () => untrack(() => { if (!R) return; const path = recPath(b.cls, b.num, L.id); const before = b.S.get<Record<string, { code?: string; firstXp?: number } | null>>(recBase(b.cls, b.num)) || {}; b.S.set(path, summaryOf(L, R, uid, code, S.now(), b.S.get(path))); if (L.carryOf) carryRecords(L, carryStates(L, R, uid, S.now()), recBase(b.cls, b.num), (p) => b.S.get(p), (p, v) => b.S.set(p, v)); feedLesson(); /* 🐾 수업 한 차시 끝까지 = 펫 먹이 +5 (차시마다 한 번 · 📜 11/25) · 🐞 11/26 보상 앞에 · 따로 */ payReward(b, before); }); const need = [recBase(b.cls, b.num), `gem/${b.cls}/${b.num}`, `xp/${b.cls}/${b.num}`, `held/${b.cls.replace(/[.#$/[\]]/g, '_')}`]; if (need.every((x) => isReady(b.S, x))) go(); else void whenReady(b.S, need, 120000).then((ok) => { if (ok) go(); else rewardLine = '⚠ 서버가 느려 기록을 아직 못 남겼어요 · 다시 들어오면 남겨요'; }); }); // 정식 꼴 (#163 ③ · school/records.ts)
   // 🐾 👩‍🏫 체험판 = 서버 기록이 없어도 수업 끝(결과)이면 펫 먹이 (📜 11/25 #둥지-1 B · 차시마다 한 번 · ×5 는 petFeedNow 안)
   $effect(() => { if (!TRIAL || !result || board) return; untrack(() => feedLesson()); });
   // 🐞 11/26 1-1반 「끝났는데 먹이 5 가 안 들어와요」: 먹이를 줘도 수업 끝 화면에 아무 표시가 없었음 + 보상 계산 뒤에 붙어 있어 앞에서 멈추면 같이 빠짐 → 따로 · 먼저 · 끝 화면에 한 줄

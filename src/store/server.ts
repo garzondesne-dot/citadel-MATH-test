@@ -4,7 +4,8 @@ import { connectAuthEmulator, getAuth, inMemoryPersistence, initializeAuth, onAu
 import type { Store, Unsub } from '../model/types';
 import { setClockOffset } from '../ui/clock.svelte';
 import { tidy as tidyParts } from './tidy';
-import { deepEq, incMark, localStorageOut, makeOutbox, merge3, queued, txFn, type Outbox } from './outbox';
+import { incMark, localStorageOut, makeOutbox, queued, txFn, type Outbox } from './outbox';
+import { makeRunner, type Remote } from './outboxRun';
 
 // 🔌 시험 서버 꽂개 (#137 · Firebase Realtime Database) — 같은 Store 꼴(get 은 바로 · set · watch · now)
 //   읽기 = 맨 윗칸(rooms · school · gifts · mail · accounts)을 실시간으로 받아 둔 거울(mirror)에서 바로 · 쓰기 = 거울에 먼저 + 서버에 보냄
@@ -85,49 +86,15 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
   const meUid = () => auth.currentUser?.uid ?? null;
   // 📮 #81 B 폰 보관함 — 학생 자기 칸 쓰기를 서버 확인 받을 때까지 이 폰에 (앱을 닫아도 남음) · 교사 · TV = 안 씀
   const box: Outbox = makeOutbox(typeof localStorage !== 'undefined' && !tabAuth ? localStorageOut() : { load: () => [], save: () => {} });
-  const flying = new Set<string>(); // 이번 세션에 보낸 뒤 확인을 기다리는 줄 (SDK 가 스스로 다시 보냄 → 다시 보내기에서 뺌)
-  const permDenied = (e: unknown) => /permission|PERMISSION_DENIED/i.test(String((e as { code?: string })?.code || e));
-  const sendQ = (id: string, path: string, v: unknown) => {
-    flying.add(id);
-    return fbSet(ref(db, split(path).join('/')), v).then(() => { flying.delete(id); box.done(id); return true; }, (e) => { flying.delete(id); if (permDenied(e)) { console.warn('보관함: 규칙이 막아 버림', path); box.done(id); } return false; });
+  // 보내기 · 다시 보내기 = store/outboxRun.ts (🐞 12/21 떼어 냄 · 뜻 그대로 · 시험 tests/recSafe1221)
+  const remote: Remote = {
+    set: (path, v) => fbSet(ref(db, path), v),
+    get: (path) => fbGet(ref(db, path)).then((snap) => snap.val()),
+    inc: (path, n, mark) => fbUpdate(ref(db), { [path]: increment(n), [mark]: true }),
+    tx: (path, fn) => runTransaction(ref(db, path), (cur) => fn(cur ?? null) as never).then((r) => r.committed),
   };
-  /** 🐞 #83-10 더하기 줄 보내기 = 더하기 + applied 표시를 한 번에 (둘 다 되거나 둘 다 안 됨) */
-  const sendInc = (id: string, path: string, n: number, mark: string) => {
-    flying.add(id);
-    return fbUpdate(ref(db), { [split(path).join('/')]: increment(n), [mark]: true }).then(() => { flying.delete(id); box.done(id); return true; }, (e) => { flying.delete(id); if (permDenied(e)) { console.warn('보관함: 규칙이 막아 버림', path); box.done(id); } return false; });
-  };
-  /** 🐞 #83-12 합치기 줄 보내기 = transaction 으로 서버 값과 합침 (몇 번 보내도 같음) */
-  const sendTx = (id: string, path: string, v: unknown, kind: string) => {
-    const fn = txFn(kind); if (!fn) { box.done(id); return Promise.resolve(true); }
-    flying.add(id);
-    return runTransaction(ref(db, split(path).join('/')), (cur) => fn(cur ?? null, v) as never).then((r) => { flying.delete(id); if (r.committed) box.done(id); return r.committed; }, (e) => { flying.delete(id); if (permDenied(e)) { console.warn('보관함: 규칙이 막아 버림', path); box.done(id); } return false; });
-  };
-  let replaying = false;
-  /** 남은 줄 다시 보내기 — 그 경로 서버 값을 먼저 받고(못 받으면 다음에) 세 갈래로 합쳐서 (📜 「서버 값 받기 전에 쓰지 않음」) */
-  async function replay() {
-    const who = meUid(); if (replaying || !who || admin || !net.connected) return;
-    replaying = true;
-    try {
-      for (const it of box.list(who)) {
-        if (flying.has(it.id)) continue;
-        if (it.tx) { if (!(await sendTx(it.id, it.path, it.v, it.tx))) break; continue; } // 🐞 #83-12 합치기 줄
-        if (it.inc) { // 🐞 #83-10 더하기 줄 = 표시가 있으면 이미 더해짐
-          const mark = incMark(it.path, it.id); if (!mark) { box.done(it.id); continue; }
-          let m: unknown; try { const snap = await Promise.race([fbGet(ref(db, mark)), new Promise<null>((r) => setTimeout(() => r(null), 8000))]); if (!snap) break; m = snap.val(); } catch (e) { if (permDenied(e)) { box.done(it.id); continue; } break; }
-          if (m) { box.done(it.id); continue; }
-          if (!(await sendInc(it.id, it.path, it.inc, mark))) break;
-          continue;
-        }
-        let s: unknown;
-        try { const snap = await Promise.race([fbGet(ref(db, it.path)), new Promise<null>((r) => setTimeout(() => r(null), 8000))]); if (!snap) break; s = snap.val(); } catch (e) { if (permDenied(e)) { box.done(it.id); continue; } break; }
-        if (deepEq(s, it.v)) { box.done(it.id); continue; } // 이미 올라가 있음 (앱을 닫기 직전에 닿았던 것)
-        let out = merge3(s, it.base, it.v);
-        if (/^records\/[^/]+\/[^/]+\/[^/]+$/.test(it.path) && s && it.v) { const { mergeRow } = await import('../school/records'); out = mergeRow(s as never, it.v as never); } // 수업 기록 = 더 좋은 쪽 (#39 와 같은 합치기)
-        if (deepEq(out, s)) { box.done(it.id); continue; }
-        if (!(await sendQ(it.id, it.path, out))) break;
-      }
-    } finally { replaying = false; }
-  }
+  const run = makeRunner(box, remote, { who: () => meUid(), ready: () => !admin && net.connected });
+  const { sendQ, sendInc, sendTx, replay, flying } = run;
   onValue(ref(db, '.info/connected'), (s) => { if (s.val()) setTimeout(() => void replay(), 1500); });
   onAuthStateChanged(auth, (u) => { if (u) setTimeout(() => void replay(), 2500); });
   if (typeof setInterval !== 'undefined') setInterval(() => void replay(), 60000);
