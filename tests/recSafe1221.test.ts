@@ -209,3 +209,22 @@ describe('F 🔄 새로 고침 전에 보관함 비우기', () => {
     st.raw = []; box.persist(); expect(makeOutbox(st).count('u1')).toBe(1);
   });
 });
+
+import { RECFILL_BACKFILL } from '../src/school/recFill';
+describe('G 🔀 지난 수업 다시 셈 스위치 (기본 꺼짐)', () => {
+  const old = (S: TS) => { const L = room(S, 'OLD1'); S.set(`${roomPath('OLD1')}/state/recAt`, S.now()); S.set('records/1-2/3/' + L.id, { at: 1, code: 'OLD1', no: L.no, mons: {} }); S.set('school/last/1-2', null); S.set('school/live', null); return L; };
+  it('기본 = 꺼짐 · 지난 방(서명 없는 옛 방 · 줄 · 마지막 방 아님) = 안 건드림', async () => {
+    expect(RECFILL_BACKFILL).toBe(false);
+    const S = mk(RECFILL_SINCE + 1000, false); const L = old(S);
+    expect(await fillRecords(S, PACKS)).toBe(0);
+    expect(S.get<{ at: number }>('records/1-2/3/' + L.id)!.at).toBe(1);
+    S.set('school/last/1-2', { code: 'OLD1' }); expect(await fillRecords(S, PACKS)).toBe(0); // 마지막 방이어도 옛 방(서명 없음) = 끝난 것으로
+  });
+  it('켜면(시험만) = 지난 방 다시 셈 · 이 판 전 방은 그래도 안 건드림', async () => {
+    const S = mk(RECFILL_SINCE + 1000, false); const L = old(S);
+    expect(await fillRecords(S, PACKS, RECFILL_SINCE, undefined, true)).toBe(1);
+    expect(S.get<{ at: number }>('records/1-2/3/' + L.id)!.at).toBeGreaterThan(1);
+    const S2 = mk(RECFILL_SINCE - 86400e3, false); old(S2); (S2 as TS).tick(2 * 86400e3);
+    expect(await fillRecords(S2, PACKS, RECFILL_SINCE, undefined, true)).toBe(0);
+  });
+});
