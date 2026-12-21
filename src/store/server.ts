@@ -4,7 +4,7 @@ import { connectAuthEmulator, getAuth, inMemoryPersistence, initializeAuth, onAu
 import type { Store, Unsub } from '../model/types';
 import { setClockOffset } from '../ui/clock.svelte';
 import { tidy as tidyParts } from './tidy';
-import { incMark, localStorageOut, makeOutbox, queued, txFn, type Outbox } from './outbox';
+import { FAIL_KEY, incMark, localStorageOut, makeOutbox, queued, txFn, type Outbox } from './outbox';
 import { makeRunner, type Remote } from './outboxRun';
 
 // 🔌 시험 서버 꽂개 (#137 · Firebase Realtime Database) — 같은 Store 꼴(get 은 바로 · set · watch · now)
@@ -30,9 +30,9 @@ const related = (a: string, b: string) => { const A = split(a).join('/'), B = sp
 const clone = <T>(v: T): T => (v == null ? v : (JSON.parse(JSON.stringify(v)) as T));
 
 export interface NetState { connected: boolean; uid: string | null }
-export interface ServerStore extends Store { /** 익명 로그인 실패 코드 ('' = 됨) */ anonErr?: string; /** 쓰기 결과를 기다림(거울 먼저 바꾸지 않음 · 규칙이 막으면 false) — 🔒 게시판 암호 */ trySet(path: string, value: unknown): Promise<boolean>; net: NetState; auth: Auth; db: Database; onNet(fn: (s: NetState) => void): Unsub; preload(cls: string, num: number): Promise<void>; isAdmin(): boolean; /** 📮 #81 B 폰 보관함 (못 보낸 학생 쓰기) */ outbox: OutboxApi }
+export interface ServerStore extends Store { /** 익명 로그인 실패 코드 ('' = 됨) */ anonErr?: string; /** 쓰기 결과를 기다림(거울 먼저 바꾸지 않음 · 규칙이 막으면 false) — 🔒 게시판 암호 */ trySet(path: string, value: unknown): Promise<boolean>; net: NetState; auth: Auth; db: Database; onNet(fn: (s: NetState) => void): Unsub; preload(cls: string, num: number): Promise<void>; isAdmin(): boolean; /** 📮 #81 B 폰 보관함 (못 보낸 학생 쓰기) */ outbox: OutboxApi; /** 🐞 12/21 ④ 보관함 밖 쓰기 실패 수 (이 기기) */ writeFails(): number; onWriteFail(fn: () => void): Unsub }
 /** 📮 #81 B 화면용: 내 보관함 줄 수 · 바뀌면 부름 · 지금 보내 보기(ms 안에 다 올라가면 0) */
-export interface OutboxApi { count(): number; on(fn: () => void): Unsub; flush(ms?: number): Promise<number> }
+export interface OutboxApi { count(): number; on(fn: () => void): Unsub; flush(ms?: number): Promise<number>; /** 🐞 12/21 ④ 못 보낸 줄(규칙이 막음 · 한도) 수 */ failCount(): number }
 export interface ServerOpts { firebase: FirebaseOptions; emulator?: { host: string; db: number; auth: number } | null; /** 앱 이름 (같은 이름 = 새로 고침해도 로그인 그대로 · 시험에서 여러 명을 한 곳에 띄울 때만 다르게) */ name?: string }
 
 /** 기다리되 ms 넘으면 그냥 넘어감 (서버가 안 닿거나 규칙 게시 전이어도 화면이 멈추지 않게) */
@@ -85,7 +85,8 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
   await within(Promise.all(OPEN.map((k) => sub(k)).concat(SCHOOL_PRE.map((k) => sub(`school/${k}`)))), 10000);
   const meUid = () => auth.currentUser?.uid ?? null;
   // 📮 #81 B 폰 보관함 — 학생 자기 칸 쓰기를 서버 확인 받을 때까지 이 폰에 (앱을 닫아도 남음) · 교사 · TV = 안 씀
-  const box: Outbox = makeOutbox(typeof localStorage !== 'undefined' && !tabAuth ? localStorageOut() : { load: () => [], save: () => {} });
+  const keepLS = typeof localStorage !== 'undefined' && !tabAuth, noLS = { load: () => [], save: () => {} };
+  const box: Outbox = makeOutbox(keepLS ? localStorageOut() : noLS, keepLS ? localStorageOut(FAIL_KEY) : noLS); // 🐞 12/21 ④ 못 보낸 줄 칸 = 따로
   // 보내기 · 다시 보내기 = store/outboxRun.ts (🐞 12/21 떼어 냄 · 뜻 그대로 · 시험 tests/recSafe1221)
   const remote: Remote = {
     set: (path, v) => fbSet(ref(db, path), v),
@@ -104,21 +105,28 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
   async function preload(cls: string, num: number) {
     // 🔐 #149 반 확인표 uids/{로그인} = { c 반, n 번호 } (규칙: 그 반 · 번호 계정 주인만) → 그다음 그 반 명단 · 내 우편 · 선물
     const u = meUid(), pid = `s${cls.replace('-', '_')}_${num}`;
-    if (u && !admin && getIn(mirror, ['uids', u, 'c']) !== cls) await within(fbSet(ref(db, `uids/${u}`), { c: cls, n: String(num) }).then(() => setIn(mirror, ['uids', u], { c: cls, n: String(num) }), () => {}), 5000);
+    // 🐞 12/21 ④ 못 쓰면 삼키지 않고 나중에 다시 (30초 → 1분 → … 5분 · 성공할 때까지) — uids · pids 가 없으면 내 칸 · 방 답 쓰기를 규칙이 막음
+    const ids = (k: 'uids' | 'pids', path: string, v: Record<string, string>, ok: () => boolean, wait = 30e3): Promise<unknown> => (ok() ? Promise.resolve() : within(fbSet(ref(db, path), v).then(() => { setIn(mirror, split(path), v); void replay(); }, (e) => { console.warn(`${k} 쓰기 실패 → ${Math.round(wait / 1000)}초 뒤 다시`, String((e as { code?: string })?.code || e)); setTimeout(() => { if (meUid() === u) void ids(k, path, v, ok, Math.min(wait * 2, 300e3)); }, wait); }), 5000));
+    if (u && !admin) await ids('uids', `uids/${u}`, { c: cls, n: String(num) }, () => getIn(mirror, ['uids', u, 'c']) === cls);
     // 주인 표시 pids 도 먼저 (우편 · 선물 읽기 규칙 = pids/{pid}/u 가 나) — 없으면 그 칸 구독이 막혀 다시 안 받음
-    if (u && !admin && getIn(mirror, ['pids', pid, 'u']) !== u) await within(fbSet(ref(db, `pids/${pid}`), { u, c: cls, n: String(num) }).then(() => setIn(mirror, ['pids', pid], { u, c: cls, n: String(num) }), () => {}), 5000);
+    if (u && !admin) await ids('pids', `pids/${pid}`, { u: u, c: cls, n: String(num) }, () => getIn(mirror, ['pids', pid, 'u']) === u);
     await within(Promise.all(['gem', 'xp', 'cards', 'records', 'bonus', 'surveyDone', 'photo', 'photo_q', 'quest', 'quest_q'].map((k) => sub(`${k}/${cls}/${num}`)).concat([sub(`roster/${cls}`), sub(`gifts/${pid}`), sub(`mail/${pid}`)])), 8000);
   }
   { // 이미 로그인한 학생 = 내 계정 칸을 찾아 미리
     const u = meUid(), acc = (mirror.accounts || {}) as Record<string, Record<string, { uid?: string }>>;
     if (u && !admin) for (const [c, ns] of Object.entries(acc)) for (const [n, a] of Object.entries(ns || {})) if (a?.uid === u) await preload(c, Number(n));
   }
+  // 🐞 12/21 ④ 보관함 밖 쓰기 실패 수 (교사 · TV 쓰기) → 교사 화면 「⚠ 저장 실패 n건」 · 그 기기에만(새로 고침 = 0)
+  let wFails = 0; const wSubs = new Set<() => void>();
+  const failW = (path: string) => { if (/^\/?(loginFail|act)\//.test(path)) return; wFails++; wSubs.forEach((f) => f()); };
   const store: ServerStore = {
     kind: 'server', net, auth, db, anonErr,
     onNet(fn) { netSubs.add(fn); fn({ ...net }); return () => netSubs.delete(fn); },
     preload, isAdmin: () => admin, loaded: (path: string) => isLoaded(path),
+    writeFails: () => wFails, onWriteFail: (fn: () => void) => { wSubs.add(fn); return () => wSubs.delete(fn); },
     outbox: {
       count: () => { const w = meUid(); return w ? box.count(w) : 0; },
+      failCount: () => { const w = meUid(); return w ? box.failCount(w) : 0; },
       on: (fn: () => void) => box.on(fn),
       async flush(ms = 8000) { const end = Date.now() + ms; await replay(); while (Date.now() < end) { const w = meUid(); if (!w || !box.count(w)) return 0; await new Promise((r) => setTimeout(r, 300)); if (!flying.size) await replay(); } const w = meUid(); return w ? box.count(w) : 0; },
     },
@@ -131,7 +139,7 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
       const base = q ? clone(getIn(mirror, split(path)) ?? null) : null;
       setIn(mirror, split(path), v); fire(path); // 거울 먼저 (화면이 바로 바뀜)
       if (q) { void sendQ(box.put(path, v, base, who!, Date.now()), path, v); return; } // 📮 #81 B 보관함에 먼저 → 서버 확인 = 지움
-      fbSet(ref(db, split(path).join('/')), v).catch((e) => { if (/\/hosts\/|^\/?hostKeys\//.test(path)) console.warn('종합실 키가 달라요', path); else console.error('시험 서버 쓰기 실패', path, e); }); // TV 가 기억한 키가 새 수업 키와 다르면 규칙이 막음 = 키 입력 화면
+      fbSet(ref(db, split(path).join('/')), v).catch((e) => { if (/\/hosts\/|^\/?hostKeys\//.test(path)) console.warn('종합실 키가 달라요', path); else { console.error('시험 서버 쓰기 실패', path, e); failW(path); } }); // TV 가 기억한 키가 새 수업 키와 다르면 규칙이 막음 = 키 입력 화면
     },
     // 🐞 11/20 ② 통째로 덮어쓰기 막기: 수 칸 = 서버에서 더함 (두 기기 · 늦게 온 거울이 서로 지우지 않음)
     add(path: string, n: number) {
@@ -141,7 +149,7 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
       setIn(mirror, [...parts], cur + n); fire(path); // setIn 은 parts 를 줄이므로 사본
       const who = meUid();
       if (!admin && who && queued(path)) { const id = box.putInc(path, n, who, Date.now()), mark = incMark(path, id); if (mark) { void sendInc(id, path, n, mark); return; } box.done(id); } // 🐞 #83-10 보관함 더하기 줄
-      fbSet(ref(db, parts.join('/')), increment(n)).catch((e) => console.error('시험 서버 더하기 실패', path, e));
+      fbSet(ref(db, parts.join('/')), increment(n)).catch((e) => { console.error('시험 서버 더하기 실패', path, e); failW(path); });
     },
     merge(path: string, v: unknown, kind: string) {
       const fn = txFn(kind); if (!fn) return;
@@ -149,7 +157,7 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
       const parts = split(path); setIn(mirror, [...parts], clone(fn(clone(getIn(mirror, parts) ?? null), v) ?? null)); fire(path); // 거울 먼저
       const who = meUid();
       if (!admin && who && queued(path)) { void sendTx(box.putTx(path, v, kind, who, Date.now()), path, v, kind); return; }
-      void runTransaction(ref(db, parts.join('/')), (cur) => fn(cur ?? null, v) as never).catch((e) => console.error('시험 서버 합치기 실패', path, e));
+      void runTransaction(ref(db, parts.join('/')), (cur) => fn(cur ?? null, v) as never).catch((e) => { console.error('시험 서버 합치기 실패', path, e); failW(path); });
     },
     async tx<T>(path: string, fn: (cur: T | null) => T | null | undefined, ms = 8000) {
       await ensure(path);

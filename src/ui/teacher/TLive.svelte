@@ -58,6 +58,8 @@
   const filmOn = $derived((R?.meta as { film?: boolean } | undefined)?.film === true); // 🎥 #150 촬영 모드 (그 수업 방에만 · 방이 끝나면 저절로 꺼짐)
   const pupils = $derived([...roster(live.cls, S).map((p) => (filmOn ? { ...p, name: maskName(p.name) } : p)), ...botPupils]);
   const nl = (n: number) => (n > 100 ? `🤖${n - 100}` : String(n));
+  // 🐞 12/21 ④ 학생 폰에 남은(아직 서버에 안 들어온) 기록이 있는 학생 수 = accounts/{반}/{번호}/pend (App.svelte 가 씀 · 7일 지난 표시 뺌) → 위 막대 작은 글
+  const pendN = $derived.by(() => { void now; return pupils.filter((p) => p.num <= 100).filter((p) => { const x = S.get<{ n?: number; at?: number }>(`accounts/${live.cls}/${p.num}/pend`); return !!x?.n && S.now() - (x.at || 0) < 7 * 86400e3; }).length; });
   $effect(() => { if (R?.state.closed && bot.code === code) untrack(botsOff); });
   const ids = $derived(R ? activeIds(R, now) : []);
   const kb = $derived(R && keysOf(L).length ? keyBoard(L, R, ids) : null); // 🔑 #59
@@ -296,7 +298,7 @@
 {#if R}
   <div class="tbar">
     <button type="button" class="back" aria-label="수업 열기로" onclick={onhome}>‹</button>
-    <div class="t">{trialRm ? '👩‍🏫 체험판' : live.cls === 'test' ? '🧪 테스트' : `${live.cls}반`} · {L.no ? `${L.no}차시` : '🌀'}{live.test && live.cls !== 'test' ? ' · 🧪' : ''}<small>{isLobby(R) ? '대기실' : left != null ? `⏳ 남은 시간 ${mmss(left)}` : '시간 제한 없음'}</small></div>
+    <div class="t">{trialRm ? '👩‍🏫 체험판' : live.cls === 'test' ? '🧪 테스트' : `${live.cls}반`} · {L.no ? `${L.no}차시` : '🌀'}{live.test && live.cls !== 'test' ? ' · 🧪' : ''}<small>{isLobby(R) ? '대기실' : left != null ? `⏳ 남은 시간 ${mmss(left)}` : '시간 제한 없음'}{#if pendN}<span class="pendk" data-k="tl-pend"> · ⏳ 아직 안 들어온 기록 {pendN}명</span>{/if}</small></div>
     <button type="button" class="film" class:on={filmOn} data-k="tl-film" aria-pressed={filmOn} onclick={() => S.set(`${roomPath(code)}/meta/film`, filmOn ? null : true)}>🎥<small>{filmOn ? '촬영 중' : '촬영'}</small></button>
     <span class="codek" aria-label="수업 코드 {code} · 종합실 키 {hallKeyOf(S, code)}"><b>코드 {code}</b><small>종합실 키 {hallKeyOf(S, code)}</small></span>
   </div>
@@ -816,4 +818,5 @@
   .gwr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 14px; }
   .gwn { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gws { color: var(--text-2); white-space: nowrap; }
   .gwr button, .gwall { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--accent); color: #221707; font: 900 14px var(--font); box-shadow: 0 3px 0 #a3741f; }
+  .pendk { color: var(--accent); font-weight: 700; } /* 🐞 12/21 ④ ⏳ 아직 안 들어온 기록 */
 </style>

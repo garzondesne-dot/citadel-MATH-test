@@ -166,3 +166,28 @@ describe('C 📮 수업 답 · 기록 = 보관함 (끊김 · 새로 고침)', ()
     expect(await recCatchUp(S, '1-2', 3, 's1_2_3', PACKS, S.now())).toBe(0);
   });
 });
+
+import { FAIL_MAX } from '../src/store/outbox';
+describe('D ⚠ 못 보낸 줄 = 지우지 않음', () => {
+  it('규칙이 막음 → 못 보낸 줄 칸에 남음(잃지 않음) · 다시 열어도 그대로 · 수를 셈', async () => {
+    const st = memSt(), fst = memSt(), { f, remote } = fakeServer(); f.deny = ['records/1-2/9'];
+    const box = makeOutbox(st, fst);
+    box.put('records/1-2/9/set-06', { at: 1, code: 'X', mons: {} }, null, 'u1', 1);
+    box.put('records/1-2/3/set-06', { at: 1, code: 'X', mons: {} }, null, 'u1', 2);
+    await makeRunner(box, remote, { who: () => 'u1', ready: () => true, getMs: 20 }).replay();
+    expect(box.count('u1')).toBe(0); expect(box.failCount('u1')).toBe(1);
+    expect(box.failed('u1')[0]).toMatchObject({ path: 'records/1-2/9/set-06', why: 'denied' });
+    expect(makeOutbox(st, fst).failCount('u1')).toBe(1); // 새로 고침해도 남음
+    expect(f.tree['records/1-2/3/set-06']).toBeTruthy(); // 막히지 않은 줄은 그대로 올라감
+  });
+  it('바로 보내기에서 막힘도 같음 · 한도로 밀린 줄도 못 보낸 줄 칸 (조용히 버리지 않음) · 칸은 최근 100줄', async () => {
+    const st = memSt(), fst = memSt(), { f, remote } = fakeServer(); f.deny = ['bonus/'];
+    const box = makeOutbox(st, fst), run = makeRunner(box, remote, { who: () => 'u1', ready: () => true, getMs: 20 });
+    await run.sendQ(box.put('bonus/1-2/3/x', 1, null, 'u1', 1), 'bonus/1-2/3/x', 1);
+    expect(box.failCount()).toBe(1);
+    const now = 30 * 86400e3; box.put('bonus/1-2/3/old', 1, null, 'u1', now - 8 * 86400e3); box.put('bonus/1-2/3/new', 1, null, 'u1', now);
+    expect(box.list().map((x) => x.path)).toEqual(['bonus/1-2/3/new']); expect(box.failed().map((x) => x.why)).toEqual(['denied', 'limit']);
+    for (let i = 0; i < FAIL_MAX + 5; i++) box.fail(box.put(`bonus/1-2/3/k${i}`, i, null, 'u1', now), 'denied', now);
+    expect(box.failCount()).toBe(FAIL_MAX);
+  });
+});

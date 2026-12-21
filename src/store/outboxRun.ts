@@ -11,13 +11,14 @@ export interface Remote {
   inc(path: string, n: number, mark: string): Promise<void>;
   tx(path: string, fn: (cur: unknown) => unknown): Promise<boolean>;
 }
-export interface RunOpts { who(): string | null; /** 보내도 되는 때 (로그인 학생 · 연결됨) */ ready(): boolean; /** 서버 값 받기 기다림 ms */ getMs?: number; /** 규칙이 막은 줄 (D 에서 실패 칸으로) */ denied?(it: OutItem, e: unknown): void }
+export interface RunOpts { who(): string | null; /** 보내도 되는 때 (로그인 학생 · 연결됨) */ ready(): boolean; /** 서버 값 받기 기다림 ms */ getMs?: number; /** 규칙이 막은 줄 알림 (줄은 못 보낸 줄 칸으로 옮김) */ denied?(it: OutItem, e: unknown): void }
 export const permDenied = (e: unknown) => /permission|PERMISSION_DENIED/i.test(String((e as { code?: string })?.code || e));
 const split = (p: string) => p.split('/').filter(Boolean);
 
 export function makeRunner(box: Outbox, r: Remote, o: RunOpts) {
   const flying = new Set<string>(); // 이번 세션에 보낸 뒤 확인을 기다리는 줄 (SDK 가 스스로 다시 보냄 → 다시 보내기에서 뺌)
-  const deny = (id: string, e: unknown) => { const it = box.list().find((x) => x.id === id); console.warn('보관함: 규칙이 막음', it?.path); if (it && o.denied) o.denied(it, e); else box.done(id); };
+  // 🐞 12/21 ④ 규칙이 막은 줄 = 지우지 않음 → 못 보낸 줄 칸(이 폰 · 최근 100줄) · 화면 「⚠ 아직 안 보냄」 · 교사 pend 에 셈
+  const deny = (id: string, e: unknown) => { const it = box.list().find((x) => x.id === id); console.warn('보관함: 규칙이 막음 → 못 보낸 줄 칸', it?.path); if (it) { o.denied?.(it, e); box.fail(id, 'denied'); } };
   const sendQ = (id: string, path: string, v: unknown) => {
     flying.add(id);
     return r.set(split(path).join('/'), v).then(() => { flying.delete(id); box.done(id); return true; }, (e) => { flying.delete(id); if (permDenied(e)) deny(id, e); return false; });

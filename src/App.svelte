@@ -138,17 +138,21 @@
   // 🫥 #162 ① · #172 학생 화면(첫 화면 · 캠프 · 수업 · 게시판)엔 「BETA · 판」 · 「시험 서버」 글자를 숨김 → 캠프 ⚙ 설정 맨 아래 작은 「판」 줄 · 끊김 붉은 띠 · 새 판 ↻ 는 그대로
   const stuScreen = !role || role === 'student' || role === 'camp';
   // 📮 #81 B 폰 보관함 띠 (📜 선생님 2026-11-21): 못 보낸 기록이 5초 넘게 남으면 위 띠 · 교사 대시보드용 accounts/{반}/{번호}/pend = { n, at } (0 = 지움 · 10초에 한 번)
-  type OB = { count(): number; on(fn: () => void): () => void };
+  type OB = { count(): number; on(fn: () => void): () => void; failCount?(): number };
   const ob = (S as Store & { outbox?: OB }).outbox;
   let obN = $state(0), obT: ReturnType<typeof setTimeout> | null = null, pendSent = -1, pendAt = 0;
   function obTick() {
     if (!ob) return; const n = ob.count();
     if (!n) { if (obT) { clearTimeout(obT); obT = null; } obN = 0; } else if (!obN && !obT) obT = setTimeout(() => { obT = null; obN = ob.count(); }, 5000); else if (obN) obN = n;
-    const b = meBound(); if (!b || n === pendSent || (n && Date.now() - pendAt < 10000)) return;
-    if (!n && pendSent < 0 && !b.S.get(`accounts/${b.cls}/${b.num}/pend`)) { pendSent = 0; return; } // 처음 0 = 서버에 남은 표시가 없으면 안 씀
-    pendSent = n; pendAt = Date.now(); b.S.set(`accounts/${b.cls}/${b.num}/pend`, n ? { n, at: b.S.now() } : null);
+    const b = meBound(); const nf = n + (ob.failCount?.() ?? 0); // 🐞 12/21 ④ 못 보낸 줄(규칙이 막음 · 한도)도 교사 「⏳ 아직 안 들어온 기록」에 셈
+    if (!b || nf === pendSent || (nf && Date.now() - pendAt < 10000)) return;
+    if (!nf && pendSent < 0 && !b.S.get(`accounts/${b.cls}/${b.num}/pend`)) { pendSent = 0; return; } // 처음 0 = 서버에 남은 표시가 없으면 안 씀
+    pendSent = nf; pendAt = Date.now(); b.S.set(`accounts/${b.cls}/${b.num}/pend`, nf ? { n: nf, at: b.S.now() } : null);
   }
   if (ob) { ob.on(obTick); setTimeout(obTick, 3000); setInterval(obTick, 15000); }
+  // 🐞 12/21 ④ 교사 · TV 기기 = 보관함 밖 쓰기 실패 수 → 「⚠ 저장 실패 n건」 (작은 한 줄 · 이 기기 · 새로 고침 = 0)
+  type WF = { writeFails?(): number; onWriteFail?(fn: () => void): () => void };
+  let wfN = $state(0); (S as Store & WF).onWriteFail?.(() => (wfN = (S as Store & WF).writeFails?.() ?? 0));
   submitScreen(stuScreen); // 📝 제출 모드 = 학생 화면만
   const verOld = $derived(!!site && site !== BUILD_ID && !inClass);
   // 🔄 #38 ③ 새 판 띠: 화면 맨 위 「🔄 새 판 b○○ · 눌러서 새로 고침」 · 첫 화면 · 캠프에서 막 열었을 때(20초 안 · 혼자 하는 판 아님) = 저절로 한 번(같은 판은 한 번만 · 되풀이 막기)
@@ -171,6 +175,7 @@
 {#if where.blocked}<div class="blocked" role="alert">⛔ {where.blocked}</div>{/if}
 {#if role !== 'dev' && role !== 'atb' && (!stuScreen || (where.kind !== 'device' && !netOk))}<div class="srv" class:server={where.kind !== 'device'} class:off={where.kind !== 'device' && !netOk} class:tsrv={role === 'teacher'} class:hsrv={role === 'hall'} aria-label="저장 위치 {where.label}">{where.kind === 'device' ? '이 기기' : netOk ? where.label : '⚠ 끊김 · 다시 잇는 중'}</div>{/if}
 {#if role !== 'dev' && role !== 'atb'}{#if verOld}<button type="button" class="newbuild" class:hall={role === 'hall'} data-k="newbuild" aria-label="새 판 {site} · 눌러서 새로 고침 (지금 {BUILD_ID})" onclick={reloadNew}>🔄 새 판 {site} · 눌러서 새로 고침</button>{:else if !stuScreen}<div class="beta-pill" class:hall={role === 'hall'} class:low={role === 'camp' || (!role && !!login)} class:tpill={role === 'teacher'} class:rel={!BETA} aria-label="{verName(BUILD, REV)}{site ? ' · 최신' : ''}">{verName(BUILD, REV)}{site === BUILD_ID ? ' ✔' : ''}</div>{/if}{:else}<div class="beta">{BETA ? `BETA · ${BUILD_ID} · 테스트 버전 (서버에 닿지 않음 · 이 기기 저장)` : '서버에 닿지 않음 · 이 기기 저장'}</div>{/if}
+{#if !stuScreen && role === 'teacher' && wfN > 0}<p class="wtip obar" role="status" data-k="write-fail">⚠ 저장 실패 {wfN}건 · 인터넷을 확인하고 다시 해 주세요</p>{/if}
 {#if stuScreen && obN > 0}<p class="wtip obar" role="status" data-k="outbox-bar">⏳ 아직 안 올라간 기록 {obN} · 인터넷 켜고 앱 열어 두기</p>{/if}
 {#if stuScreen && wakeTip.text}<p class="wtip" role="status" data-k="wake-tip">{wakeTip.text}<button type="button" aria-label="닫기" onclick={() => (wakeTip.text = '')}>✕</button></p>{/if}
 <main class:full={role !== 'dev'}>

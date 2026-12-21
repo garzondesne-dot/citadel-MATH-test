@@ -48,10 +48,15 @@ export function merge3(s: unknown, base: unknown, v: unknown): unknown {
   if (s === null || s === undefined) return v; // 서버에 없음 = 폰 값
   return s; // 글 · 참거짓이 서로 다름 = 서버 그대로
 }
+/** 🐞 12/21 ④ 못 보낸 줄 칸 (규칙이 막음 · 한도로 밀려남) = 지우지 않고 이 폰에 따로 (최근 100줄) · 화면 「⚠ 아직 안 보냄」 · 교사 pend 에 셈 */
+export const FAIL_KEY = 'citadel-v1-outbox-failed';
+export const FAIL_MAX = 100;
+export interface FailItem extends OutItem { why: string; failAt: number }
+let saveWarned = false;
 export function localStorageOut(key = KEY): OutStorage {
   return {
     load() { try { const x = JSON.parse(localStorage.getItem(key) || '[]'); return Array.isArray(x) ? (x as OutItem[]) : []; } catch { return []; } },
-    save(list) { try { if (list.length) localStorage.setItem(key, JSON.stringify(list)); else localStorage.removeItem(key); } catch { /* 저장 칸 막힘 = 메모리만 */ } },
+    save(list) { try { if (list.length) localStorage.setItem(key, JSON.stringify(list)); else localStorage.removeItem(key); } catch (e) { if (!saveWarned) { saveWarned = true; console.warn('보관함: 폰 저장 칸에 못 씀(메모리만 · 앱을 닫으면 사라질 수 있음)', e); } } },
   };
 }
 /** 한도 자르기 (오래된 것부터 · 💎 · EXP 줄은 마지막까지 남김) */
@@ -74,23 +79,36 @@ export interface Outbox {
   putTx(path: string, v: unknown, kind: string, who: string, now: number): string;
   /** 서버 확인 → 지움 (그 사이 같은 경로를 또 썼으면 그 줄은 남김) */
   done(id: string): void;
+  /** 🐞 12/21 ④ 못 보냄(규칙이 막음 등) → 못 보낸 줄 칸으로 옮김 (지우지 않음) */
+  fail(id: string, why: string, now?: number): void;
+  failed(who?: string): FailItem[];
+  failCount(who?: string): number;
   list(who?: string): OutItem[];
   count(who?: string): number;
   on(fn: () => void): () => void;
 }
-export function makeOutbox(st: OutStorage): Outbox {
+export function makeOutbox(st: OutStorage, fst?: OutStorage): Outbox {
   let items = st.load();
+  let fails = (fst?.load() ?? []) as FailItem[];
   const subs = new Set<() => void>();
+  const saveF = () => fst?.save(fails);
+  const toFail = (gone: OutItem[], why: string, now: number) => {
+    if (!gone.length) return;
+    console.warn(`보관함: 못 보낸 줄 ${gone.length}개 → 못 보낸 줄 칸 (${why})`, gone.map((x) => x.path));
+    fails = [...fails, ...gone.map((x) => ({ ...x, why, failAt: now }))].slice(-FAIL_MAX); saveF();
+  };
+  /** 한도 자르기 · 밀려난 줄(7일 지남 · 줄 수 · 크기) = 조용히 버리지 않고 못 보낸 줄 칸으로 */
+  const trimK = (now: number) => { const before = items; items = trim(items, now); if (items.length !== before.length) { const keep = new Set(items); toFail(before.filter((x) => !keep.has(x)), 'limit', now); } };
   const save = () => { st.save(items); subs.forEach((f) => f()); };
   return {
     putTx(path, v, kind, who, now) {
       const p = split(path).join('/'), id = `t${now.toString(36)}${(seq++).toString(36)}`;
       items = items.filter((x) => !(x.who === who && x.tx === kind && x.path === p));
-      items.push({ id, path: p, v: v ?? null, base: null, at: now, who, tx: kind }); items = trim(items, now); save(); return id;
+      items.push({ id, path: p, v: v ?? null, base: null, at: now, who, tx: kind }); trimK(now); save(); return id;
     },
     putInc(path, n, who, now) {
       const id = `i${now.toString(36)}${(seq++).toString(36)}`;
-      items.push({ id, path: split(path).join('/'), v: null, base: null, at: now, who, inc: n }); items = trim(items, now); save(); return id;
+      items.push({ id, path: split(path).join('/'), v: null, base: null, at: now, who, inc: n }); trimK(now); save(); return id;
     },
     put(path, v, base, who, now) {
       const p = split(path).join('/');
@@ -103,7 +121,7 @@ export function makeOutbox(st: OutStorage): Outbox {
         let cur = nv as Record<string, unknown>;
         rest.slice(0, -1).forEach((k) => { if (!isObj(cur[k])) cur[k] = {}; cur = cur[k] as Record<string, unknown>; });
         if (v === null || v === undefined) delete cur[rest[rest.length - 1]!]; else cur[rest[rest.length - 1]!] = structuredClone(v);
-        parent.v = nv; parent.at = now; parent.id = `o${now.toString(36)}${(seq++).toString(36)}`; items = trim(items, now); save(); return parent.id;
+        parent.v = nv; parent.at = now; parent.id = `o${now.toString(36)}${(seq++).toString(36)}`; trimK(now); save(); return parent.id;
       }
       // 이 경로 아래 줄들 = 이번 값이 덮음 → base 는 가장 먼저 알던 값을 살림
       const kids = items.filter((x) => x.who === who && !x.inc && !x.tx && under(x.path, p));
@@ -121,9 +139,12 @@ export function makeOutbox(st: OutStorage): Outbox {
         }
       }
       items.push({ id, path: p, v: v ?? null, base: b0, at: now, who });
-      items = trim(items, now); save(); return id;
+      trimK(now); save(); return id;
     },
     done(id) { const n = items.length; items = items.filter((x) => x.id !== id); if (items.length !== n) save(); },
+    fail(id, why, now = Date.now()) { const it = items.find((x) => x.id === id); if (!it) return; items = items.filter((x) => x.id !== id); toFail([it], why, now); save(); },
+    failed(who) { return fails.filter((x) => !who || x.who === who).map((x) => ({ ...x })); },
+    failCount(who) { return fails.filter((x) => !who || x.who === who).length; },
     list(who) { return items.filter((x) => !who || x.who === who).map((x) => ({ ...x })); },
     count(who) { return items.filter((x) => !who || x.who === who).length; },
     on(fn) { subs.add(fn); return () => subs.delete(fn); },

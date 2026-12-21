@@ -62,7 +62,7 @@
 </div>
 {#if seg === 'list'}
   <div class="mid scroll">
-    {#if pendN()}<p class="pendl" data-k="pend-line">⏳ 안 올라온 기록이 있는 학생 {pendN()}명 · 그 학생에게 「인터넷 켜고 앱을 한 번 열어 주세요」</p>{/if}
+    {#if pendN()}<p class="pendl" data-k="pend-line">⏳ 아직 안 들어온 기록 {pendN()}명 · 그 학생에게 「인터넷 켜고 앱을 한 번 열어 주세요」</p>{/if}
     <div class="grid">
       {#each data.studs as s (s.n)}
         {@const ab = absentToday(`s${cls.replace('-', '_')}_${s.n}`)}
