@@ -151,7 +151,8 @@ export function makeOutbox(st: OutStorage, fst?: OutStorage): Outbox {
     failCount(who) { return fails.filter((x) => !who || x.who === who).length; },
     persist() { st.save(items); saveF(); },
     retryFailed(who, now) {
-      const back = fails.filter((x) => x.who === who && x.why === 'denied' && (x.tries || 0) < 3); // 한도로 밀린 줄(오래됨)은 안 되살림 if (!back.length) return 0;
+      const back = fails.filter((x) => x.who === who && x.why === 'denied' && (x.tries || 0) < 3); // 한도로 밀린 줄(오래됨)은 안 되살림
+      if (!back.length) return 0;
       fails = fails.filter((x) => !back.includes(x)); saveF();
       const tries = new Map<string, number>();
       for (const x of back) { const id = x.inc != null ? this.putInc(x.path, x.inc, who, now) : x.tx ? this.putTx(x.path, x.v, x.tx, who, now) : this.put(x.path, x.v, x.base, who, now); tries.set(id, (x.tries || 0) + 1); }
