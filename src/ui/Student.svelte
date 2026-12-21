@@ -395,7 +395,6 @@
         {#key atk.at}<AttackFx kind={atk.def.id} strong={atk.strong} len={atk.until - atk.at} left={atk.until - gnow} onclear={() => { if (atk) atk = { ...atk, until: gnow }; }} />{/key}
       {/if}
       </div>
-      {#if !board && !cardOnly && playedIn(R, uid)}<SaveStatus {S} />{/if}<!-- 💾 🐞 12/21 ⑤ 낸 뒤에만 · 작은 한 줄 -->
     {/if}
   {/if}
 </section>

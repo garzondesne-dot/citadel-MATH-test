@@ -298,7 +298,7 @@
 {#if R}
   <div class="tbar">
     <button type="button" class="back" aria-label="수업 열기로" onclick={onhome}>‹</button>
-    <div class="t">{trialRm ? '👩‍🏫 체험판' : live.cls === 'test' ? '🧪 테스트' : `${live.cls}반`} · {L.no ? `${L.no}차시` : '🌀'}{live.test && live.cls !== 'test' ? ' · 🧪' : ''}<small>{isLobby(R) ? '대기실' : left != null ? `⏳ 남은 시간 ${mmss(left)}` : '시간 제한 없음'}{#if pendN}<span class="pendk" data-k="tl-pend"> · ⏳ 아직 안 들어온 기록 {pendN}명</span>{/if}</small></div>
+    <div class="t">{trialRm ? '👩‍🏫 체험판' : live.cls === 'test' ? '🧪 테스트' : `${live.cls}반`} · {L.no ? `${L.no}차시` : '🌀'}{live.test && live.cls !== 'test' ? ' · 🧪' : ''}<small>{isLobby(R) ? '대기실' : left != null ? `⏳ 남은 시간 ${mmss(left)}` : '시간 제한 없음'}</small></div>
     <button type="button" class="film" class:on={filmOn} data-k="tl-film" aria-pressed={filmOn} onclick={() => S.set(`${roomPath(code)}/meta/film`, filmOn ? null : true)}>🎥<small>{filmOn ? '촬영 중' : '촬영'}</small></button>
     <span class="codek" aria-label="수업 코드 {code} · 종합실 키 {hallKeyOf(S, code)}"><b>코드 {code}</b><small>종합실 키 {hallKeyOf(S, code)}</small></span>
   </div>
@@ -430,6 +430,7 @@
       <button type="button" data-slot="heal" data-k="heal-first" class:hot={!!order.length} disabled={!order.length} aria-label={order.length ? `⚔ 보급 · 🙋① ${nl(numOf(order[0]!))}번 ${pname(order[0]!)}` : '⚔ 보급 · 도움 요청 없음'} onclick={() => order[0] && release(order[0])}><i>⚔</i>보급</button>
     </div>
     <div class="tact"><button type="button" class="btn2" aria-label="앞 단계" disabled={i <= 0} onclick={() => prevStep(S, L, code)}>◀</button><button type="button" class="btn" class:locked={gLock > 0 && !R?.state.rest} data-k="main" data-lock={gLock || undefined} onclick={() => (funJoin ? goFun() : main())}>{gLock > 0 && !R?.state.rest ? `🔒 ⚡ 에너지 · 아직 ${gLock}명 더` : mainText}</button></div>
+    {#if pendN}<p class="pendk" role="status" data-k="tl-pend">⏳ 아직 안 들어온 기록 {pendN}명 · 그 학생 폰 「인터넷 켜고 앱 열기」</p>{/if}<!-- 🐞 12/21 ④ 학생 폰에 남은 기록 (있을 때만 한 줄) -->
     <div class="lbar"><i class="live"></i><span><b>수업 중</b>{left != null ? ` · ${mmss(left)}` : ''}</span><!-- 반 · 차시 = 위 막대에 있음 · 여기선 뺌 (화면 점검 #9) --><button type="button" data-k="qr-open" onclick={() => (sheet = 'qr')}>📷 입장 QR</button><button type="button" onclick={() => (sheet = 'ask')}>수업 닫기</button></div>
   {/if}
 
@@ -818,5 +819,5 @@
   .gwr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px; align-items: center; font-size: 14px; }
   .gwn { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gws { color: var(--text-2); white-space: nowrap; }
   .gwr button, .gwall { min-height: 40px; padding: 0 12px; border-radius: 10px; border: 0; background: var(--accent); color: #221707; font: 900 14px var(--font); box-shadow: 0 3px 0 #a3741f; }
-  .pendk { color: var(--accent); font-weight: 700; } /* 🐞 12/21 ④ ⏳ 아직 안 들어온 기록 */
+  .pendk { flex: none; width: 100%; max-width: 640px; margin: 0 auto; padding: var(--s1) var(--s4); border-top: 1px solid var(--line); background: var(--surface-2); color: var(--accent); font: 700 var(--fs-small) var(--font); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } /* 🐞 12/21 ④ ⏳ 아직 안 들어온 기록 */
 </style>
