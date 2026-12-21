@@ -112,6 +112,7 @@ export async function serverStore(o: ServerOpts): Promise<ServerStore> {
     if (u && !admin) await ids('uids', `uids/${u}`, { c: cls, n: String(num) }, () => getIn(mirror, ['uids', u, 'c']) === cls);
     // 주인 표시 pids 도 먼저 (우편 · 선물 읽기 규칙 = pids/{pid}/u 가 나) — 없으면 그 칸 구독이 막혀 다시 안 받음
     if (u && !admin) await ids('pids', `pids/${pid}`, { u: u, c: cls, n: String(num) }, () => getIn(mirror, ['pids', pid, 'u']) === u);
+    if (u && !admin && getIn(mirror, ['pids', pid, 'u']) === u && box.retryFailed(u, Date.now())) setTimeout(() => void replay(), 1500); // 🐞 12/21 ④ 주인 표시가 된 뒤 = 규칙이 막았던 줄 다시 (줄마다 3번까지)
     await within(Promise.all(['gem', 'xp', 'cards', 'records', 'bonus', 'surveyDone', 'photo', 'photo_q', 'quest', 'quest_q'].map((k) => sub(`${k}/${cls}/${num}`)).concat([sub(`roster/${cls}`), sub(`gifts/${pid}`), sub(`mail/${pid}`)])), 8000);
   }
   { // 이미 로그인한 학생 = 내 계정 칸을 찾아 미리

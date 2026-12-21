@@ -40,7 +40,8 @@ export async function recCatchUp(S: Store, cls: string, num: number, uid: string
   const base = recBase(cls, num);
   if (!isReady(S, base)) return 0;
   const last = S.get<{ code?: string }>(`school/last/${cls}`)?.code;
-  const codes = [...new Set([...playedCodes(cls, num, now), ...(last ? [last] : []), ...extra])];
+  const mine = S.get<Record<string, { code?: string } | null>>(base) || {}, has = new Set(Object.values(mine).map((r) => String(r?.code ?? '')));
+  const codes = [...new Set([...playedCodes(cls, num, now), ...(last ? [last] : []), ...extra])].filter((c) => !has.has(String(c))); // 이미 그 방 기록이 있음 = 방을 받지 않음(늦은 답은 교사 기기가 서명으로 다시 셈)
   let n = 0;
   for (const code of codes) {
     const R = (S.fetch ? await S.fetch<Room>(`rooms/${code}`).catch(() => null) : S.get<Room>(`rooms/${code}`)) as Room | null;

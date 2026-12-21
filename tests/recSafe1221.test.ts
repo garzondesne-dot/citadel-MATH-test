@@ -228,3 +228,17 @@ describe('G 🔀 지난 수업 다시 셈 스위치 (기본 꺼짐)', () => {
     expect(await fillRecords(S2, PACKS, RECFILL_SINCE, undefined, true)).toBe(0);
   });
 });
+
+describe('D+ 못 보낸 줄 다시 넣기', () => {
+  it('규칙이 막은 줄 = 주인 표시 뒤 보관함으로 다시 → 올라감 · 줄마다 3번까지', async () => {
+    const st = memSt(), fst = memSt(), { f, remote } = fakeServer(); f.deny = ['rooms/X9/subs'];
+    const box = makeOutbox(st, fst), run = makeRunner(box, remote, { who: () => 'u1', ready: () => true, getMs: 20 });
+    await run.sendQ(box.put('rooms/X9/subs/m1/s1_2_3/0', [1], null, 'u1', 1), 'rooms/X9/subs/m1/s1_2_3/0', [1]);
+    expect(box.failCount('u1')).toBe(1);
+    f.deny = []; expect(box.retryFailed('u1', 2)).toBe(1); await run.replay();
+    expect(f.tree['rooms/X9/subs/m1/s1_2_3/0']).toEqual([1]); expect(box.count('u1') + box.failCount('u1')).toBe(0);
+    f.deny = ['rooms/X9']; box.put('rooms/X9/bossSub/s1_2_3/0', { 0: 0 }, null, 'u1', 3);
+    for (let i = 0; i < 5; i++) { await run.replay(); box.retryFailed('u1', 4 + i); }
+    await run.replay(); expect(box.failCount('u1')).toBe(1); expect(box.failed('u1')[0]!.tries).toBe(3);
+  });
+});

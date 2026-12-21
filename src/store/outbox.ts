@@ -51,7 +51,7 @@ export function merge3(s: unknown, base: unknown, v: unknown): unknown {
 /** 🐞 12/21 ④ 못 보낸 줄 칸 (규칙이 막음 · 한도로 밀려남) = 지우지 않고 이 폰에 따로 (최근 100줄) · 화면 「⚠ 아직 안 보냄」 · 교사 pend 에 셈 */
 export const FAIL_KEY = 'citadel-v1-outbox-failed';
 export const FAIL_MAX = 100;
-export interface FailItem extends OutItem { why: string; failAt: number }
+export interface FailItem extends OutItem { why: string; failAt: number; /** 다시 넣은 횟수 (3번까지) */ tries?: number }
 let saveWarned = false;
 export function localStorageOut(key = KEY): OutStorage {
   return {
@@ -83,6 +83,8 @@ export interface Outbox {
   fail(id: string, why: string, now?: number): void;
   failed(who?: string): FailItem[];
   failCount(who?: string): number;
+  /** 🐞 12/21 ④ 못 보낸 줄을 보관함으로 다시 (주인 표시 pids 를 새로 쓴 뒤 등 · 줄마다 3번까지) → 다시 넣은 수 */
+  retryFailed(who: string, now: number): number;
   /** 🐞 12/21 ⑥ 폰 저장 칸에 다시 씀 (pagehide · 화면 숨김) */
   persist(): void;
   list(who?: string): OutItem[];
@@ -148,6 +150,14 @@ export function makeOutbox(st: OutStorage, fst?: OutStorage): Outbox {
     failed(who) { return fails.filter((x) => !who || x.who === who).map((x) => ({ ...x })); },
     failCount(who) { return fails.filter((x) => !who || x.who === who).length; },
     persist() { st.save(items); saveF(); },
+    retryFailed(who, now) {
+      const back = fails.filter((x) => x.who === who && x.why === 'denied' && (x.tries || 0) < 3); // 한도로 밀린 줄(오래됨)은 안 되살림 if (!back.length) return 0;
+      fails = fails.filter((x) => !back.includes(x)); saveF();
+      const tries = new Map<string, number>();
+      for (const x of back) { const id = x.inc != null ? this.putInc(x.path, x.inc, who, now) : x.tx ? this.putTx(x.path, x.v, x.tx, who, now) : this.put(x.path, x.v, x.base, who, now); tries.set(id, (x.tries || 0) + 1); }
+      for (const it of items) if (tries.has(it.id)) (it as FailItem).tries = tries.get(it.id);
+      st.save(items); return back.length;
+    },
     list(who) { return items.filter((x) => !who || x.who === who).map((x) => ({ ...x })); },
     count(who) { return items.filter((x) => !who || x.who === who).length; },
     on(fn) { subs.add(fn); return () => subs.delete(fn); },

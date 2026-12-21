@@ -166,7 +166,8 @@ export const recPath = (cls: string, num: number | string, lid: string) => `${re
 /** 🔏 방 답 서명 (🐞 12/21 ② 늦게 올라온 답 = 서명이 바뀜 → 다시 셈) — subs · chain · bossTry · bossSub 만 (키 정렬 · 짧은 해시) */
 export function subSig(R: Room | null | undefined): string {
   const X = R as (Room & { chain?: unknown; bossTry?: unknown; bossSub?: unknown }) | null | undefined;
-  const st = (x: unknown): string => (x === null || x === undefined ? '' : typeof x !== 'object' ? JSON.stringify(x) : Array.isArray(x) ? `[${x.map(st).join(',')}]` : `{${Object.keys(x as object).sort().filter((k) => (x as Record<string, unknown>)[k] != null).map((k) => `${k}:${st((x as Record<string, unknown>)[k])}`).join(',')}}`);
+  const obj = (x: object): Record<string, unknown> => (Array.isArray(x) ? Object.fromEntries(x.map((v, i) => [String(i), v])) : (x as Record<string, unknown>)); // 배열 = 번호 칸 객체 (Firebase 가 {0:..} ↔ [..] 를 바꿔 돌려줘도 같은 서명)
+  const st = (x: unknown): string => { if (x === null || x === undefined) return ''; if (typeof x !== 'object') return JSON.stringify(x); const o = obj(x); return `{${Object.keys(o).sort().filter((k) => o[k] != null).map((k) => `${k}:${st(o[k])}`).join(',')}}`; };
   const t = st({ a: X?.subs, b: X?.chain, c: X?.bossTry, d: X?.bossSub });
   let h = 5381, g = 0; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = ((h << 5) + h + c) | 0; g = (g * 31 + c) | 0; }
   return `${t.length.toString(36)}.${(h >>> 0).toString(36)}${(g >>> 0).toString(36)}`;
