@@ -1,10 +1,11 @@
 // 🧩 빠진 수업 기록 채우기 (🐞 11/26 선생님 「수업 종료를 안 누르면 대시보드 기록이 누락돼」 · 머리 🔨)
 //   원인 = 반 전체 기록(records/{반}/{번호}/{차시})은 수업이 닫힐 때 한 번에 씀 · 수업 시간이 끝나 종합실 TV 가 닫으면 TV 는 학생 기록을 쓸 권한이 없어(규칙 = 교사 · 본인만) 조용히 실패
 //   고침 = 교사 로그인한 기기(교사 폰 · 교사 로그인 PC)가 「닫혔는데 반 기록을 아직 안 쓴 방」(state.recAt 없음)을 찾아 그 자리에서 씀 → recAt 표시
+//   🐞 12/21 ② recAt = 서버가 받은 뒤에만 · recSig(답 서명)가 바뀐 방(닫은 뒤 늦게 올라온 답) = 다시 씀(같은 방 = mergeRow 「이번 몫만」 → 두 번 안 셈)
 //     · 교사 앱이 켜질 때 · 2분마다 · 대시보드를 열 때 · 다음 수업을 열 때 / 닫히지 않은 채 3시간 넘게 멈춘 방(오늘 수업이 아닌) = 닫고 씀
 //   ⚠ 지난 수업(이 판이 나오기 전)은 건드리지 않음 = since(이 판 시각) 뒤에 연 방만 · 지난 것은 선생님 말씀 뒤 따로
 import type { LessonPack, Room, Store } from '../model/types';
-import { classRecords } from './records';
+import { subSig, summarizeRoom } from './records';
 import { withCarry, carryOfRoom } from './carry';
 import { endClass, roomPath } from '../raid/actions';
 import { isLobby } from '../raid/raid';
@@ -20,7 +21,8 @@ const startOf = (R: Room) => Number((R.meta as { t0?: number }).t0) || Number(R.
 /** 채울 방인가 (닫힘 · 반 수업 · 대기실 아님 · 반 기록 아직 · since 뒤) */
 export function needFill(R: Room | null | undefined, since = RECFILL_SINCE): boolean {
   if (!R?.meta?.cls || !R.state?.closed || isLobby(R)) return false;
-  if ((R.state as { recAt?: number }).recAt && !(R.state as { recNeed?: boolean }).recNeed) return false;
+  const st = R.state as { recAt?: number; recNeed?: boolean; recSig?: string };
+  if (st.recAt && !st.recNeed && (st.recSig == null || st.recSig === subSig(R))) return false; // 🐞 12/21 ② 쓴 뒤 답이 늦게 올라옴(서명 바뀜) = 다시 · 서명 없는 옛 방 = 끝난 것으로
   if ((R.meta as { profile?: string }).profile === 'test' || R.meta.cls === 'test') return false;
   return startOf(R) >= since;
 }
@@ -47,11 +49,11 @@ export async function fillRecords(S: Store, packs: readonly LessonPack[], since 
     if (!R0) continue;
     const base = R0 && packs.find((p) => p.id === R0.meta?.lesson); if (!base) continue;
     const L = withCarry(base, carryOfRoom(S, code), packs as LessonPack[]);
-    if (isStale(R0, now, live, code, since)) endClass(S, L, code); // 닫으면서 반 기록도 씀(교사 기기)
+    if (isStale(R0, now, live, code, since)) endClass(S, L, code, { rec: false }); // 닫고 아래에서 반 기록 씀(교사 기기)
     const R = S.get<Room>(roomPath(code)) ?? R0;
     if (!needFill(R, since)) continue;
-    const k = await classRecords(S, L, R, code).catch(() => -1);
-    if (k >= 0) { S.set(`${roomPath(code)}/state/recAt`, S.now()); S.set(`${roomPath(code)}/state/recNeed`, null); n++; }
+    const k = await summarizeRoom(S, L, code, R); // 서버가 받은 뒤에만 recAt (🐞 12/21 ②)
+    if (k >= 0) n++;
   }
   return n;
 }

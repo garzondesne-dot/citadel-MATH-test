@@ -54,3 +54,42 @@ describe('A 🧩 열기 경주 · 앞 방 채우기', () => {
     expect((S.get<Room>(roomPath('P3'))!.state as { recNeed?: boolean }).recNeed).toBeFalsy();
   });
 });
+
+import { answerOf, itemsFor, plainRecord } from '../src/raid/raid';
+import { recPath, subSig, summarizeRoom } from '../src/school/records';
+const firstMon = (L: ReturnType<typeof packOf>) => L!.steps.find((s) => s.kind === 'monster' && L!.monsters[s.id] && !s.later)!.id;
+describe('B 🔏 recAt = 서버가 받은 뒤 · 늦은 답 = 다시 셈', () => {
+  it('서버가 안 받음(trySet false) = recAt 없음 → 다음 채우기가 다시 · 받으면 recAt · recSig', async () => {
+    const S = mk(RECFILL_SINCE + 1000, false); const L = room(S, 'Q1');
+    let ok = false; (S as { trySet?: unknown }).trySet = async (p: string, v: unknown) => { if (ok) S.set(p, v); return ok; };
+    expect(await summarizeRoom(S, L, 'Q1')).toBe(-1);
+    expect(S.get(`${roomPath('Q1')}/state/recAt`)).toBeNull(); expect(needFill(S.get<Room>(roomPath('Q1')))).toBe(true);
+    ok = true; expect(await fillRecords(S, PACKS)).toBe(1);
+    expect(S.get(`${roomPath('Q1')}/state/recAt`)).toBeTruthy(); expect(S.get(`${roomPath('Q1')}/state/recSig`)).toBe(subSig(S.get<Room>(roomPath('Q1'))));
+  });
+  it('수업을 닫은 뒤 올라온 답 → 다시 셈 (기록에 들어감) · 같은 방 다시 써도 두 번 안 셈', async () => {
+    const S = mk(RECFILL_SINCE + 1000, false); const L = room(S, 'Q2', '1-2', false);
+    endClass(S, L, 'Q2'); await new Promise((r) => setTimeout(r, 10));
+    const p3 = recPath('1-2', 3, L.id), mid = firstMon(L);
+    const before = S.get<{ mons: Record<string, string> }>(p3)!;
+    expect(['-', 'n', 's']).toContain(before.mons[mid]);
+    expect(await fillRecords(S, PACKS)).toBe(0); // 바뀐 것 없음
+    // 폰 보관함에서 늦게 올라온 답 (닫힌 방)
+    const R = S.get<Room>(roomPath('Q2'))!, rec = plainRecord(L, R, mid, 's1_2_3');
+    const items = itemsFor(L, R, mid, 's1_2_3', rec.nextAttempt);
+    S.set(`${roomPath('Q2')}/subs/${mid}/s1_2_3/${rec.nextAttempt}`, items.map((q) => answerOf(q)));
+    expect(needFill(S.get<Room>(roomPath('Q2')))).toBe(true);
+    expect(await fillRecords(S, PACKS)).toBe(1);
+    const after = S.get<Record<string, unknown> & { mons: Record<string, string> }>(p3)!;
+    expect(after.mons[mid]).toBe('o');
+    expect(await fillRecords(S, PACKS)).toBe(0);
+    // 같은 방을 한 번 더 써도 같은 값 (at 빼고) = 두 번 안 셈
+    S.set(`${roomPath('Q2')}/state/recNeed`, true); expect(await fillRecords(S, PACKS)).toBe(1);
+    const again = S.get<Record<string, unknown>>(p3)!; delete again.at; const a2 = { ...after }; delete a2.at;
+    expect(again).toEqual(a2);
+  });
+  it('쓰는 키 = 읽는 키 (recPath 하나)', () => {
+    expect(recPath('1-2', 3, 'set-06')).toBe('records/1-2/3/set-06');
+    expect(recPath('1.2', 3, 'set-06')).toBe('records/1_2/3/set-06');
+  });
+});

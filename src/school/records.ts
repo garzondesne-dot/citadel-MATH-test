@@ -159,21 +159,53 @@ async function gateDayUids(S: { get: <T>(p: string) => T | null; fetch?: <T>(p: 
   for (const num of nums) if (await rd(`${myGatePath(gateBase(cls, num))}/d/${day}`)) out.push(uidOf(cls, num));
   return out;
 }
-export async function classRecords(S: { get: <T>(p: string) => T | null; set: (p: string, v: unknown) => void; fetch?: <T>(p: string) => Promise<T | null>; now: () => number }, L: LessonPack, R: Room, code: string): Promise<number> {
-  const cls0 = R.meta.cls; if (!cls0) return 0;
+type RS = { get: <T>(p: string) => T | null; set: (p: string, v: unknown) => void; fetch?: <T>(p: string) => Promise<T | null>; trySet?: (p: string, v: unknown) => Promise<boolean>; now: () => number };
+/** 📚 기록 칸 경로 하나 (쓰는 쪽 · 읽는 쪽 같은 함수 · 🐞 12/21) — records/{반}/{번호}/{차시} */
+export const recBase = (cls: string, num: number | string) => `records/${cls.replace(/[.#$/[\]]/g, '_')}/${num}`;
+export const recPath = (cls: string, num: number | string, lid: string) => `${recBase(cls, num)}/${lid}`;
+/** 🔏 방 답 서명 (🐞 12/21 ② 늦게 올라온 답 = 서명이 바뀜 → 다시 셈) — subs · chain · bossTry · bossSub 만 (키 정렬 · 짧은 해시) */
+export function subSig(R: Room | null | undefined): string {
+  const X = R as (Room & { chain?: unknown; bossTry?: unknown; bossSub?: unknown }) | null | undefined;
+  const st = (x: unknown): string => (x === null || x === undefined ? '' : typeof x !== 'object' ? JSON.stringify(x) : Array.isArray(x) ? `[${x.map(st).join(',')}]` : `{${Object.keys(x as object).sort().filter((k) => (x as Record<string, unknown>)[k] != null).map((k) => `${k}:${st((x as Record<string, unknown>)[k])}`).join(',')}}`);
+  const t = st({ a: X?.subs, b: X?.chain, c: X?.bossTry, d: X?.bossSub });
+  let h = 5381, g = 0; for (let i = 0; i < t.length; i++) { const c = t.charCodeAt(i); h = ((h << 5) + h + c) | 0; g = (g * 31 + c) | 0; }
+  return `${t.length.toString(36)}.${(h >>> 0).toString(36)}${(g >>> 0).toString(36)}`;
+}
+/** 반 전체 기록 쓰기 → 쓴 학생 수 · 서버가 받았다고 답하지 않은 수(fail) — trySet 이 있으면(서버) 답을 기다림 */
+export async function classRecordsAck(S: RS, L: LessonPack, R: Room, code: string): Promise<{ n: number; fail: number }> {
+  const cls0 = R.meta.cls; if (!cls0) return { n: 0, fail: 0 };
+  const put = (p: string, v: unknown): Promise<boolean> => (S.trySet ? S.trySet(p, v).catch(() => false) : (S.set(p, v), Promise.resolve(true)));
+  const acks: Promise<boolean>[] = [];
   const who = new Set<string>([...Object.keys(R.players || {}), ...Object.keys((R as { bossSub?: object }).bossSub || {})]);
   for (const byU of Object.values(R.subs || {})) Object.keys(byU || {}).forEach((u) => who.add(u));
   for (const byU of Object.values((R as { chain?: Record<string, object> }).chain || {})) Object.keys(byU || {}).forEach((u) => who.add(u));
   if (isGatePack(L)) for (const u of await gateDayUids(S, cls0, R)) who.add(u); // 🐞 12/4 🌀 차원문 = 캠프에서도 ⚡ 을 냄 → 방 밖에서 그날 ⚡ 낸 학생도 기록 (12/3 1-2 = 10/19)
-  let n = 0;
   for (const u of who) {
     const m = /^s(\d+)_(\d+)_(\d+)$/.exec(u); if (!m) continue; // 학생 계정만 (봇 · 교사 · 탭 체험 빼고)
     const p = (R.players?.[u] || {}) as { teacher?: boolean; bot?: boolean };
     if (p.teacher || p.bot) continue;
     const cls = `${m[1]}-${m[2]}`, num = Number(m[3]); if (cls !== cls0) continue;
-    const path = `records/${cls.replace(/[.#$/[\]]/g, '_')}/${num}/${L.id}`;
+    const path = recPath(cls, num, L.id);
     const prev = (S.fetch ? await S.fetch<Partial<RecRow>>(path).catch(() => null) : S.get<Partial<RecRow>>(path)) ?? null;
-    try { S.set(path, summaryOf(L, R, u, code, S.now(), prev)); n++; } catch (e) { console.warn('수업 기록', u, e); } // 한 학생 기록이 깨져도 나머지는 씀
+    let row: RecRow; try { row = summaryOf(L, R, u, code, S.now(), prev); } catch (e) { console.warn('수업 기록', u, e); continue; } // 한 학생 기록이 깨져도 나머지는 씀
+    acks.push(put(path, row));
   }
-  return n;
+  const res = await Promise.all(acks), n = res.filter(Boolean).length;
+  return { n, fail: res.length - n };
+}
+export async function classRecords(S: RS, L: LessonPack, R: Room, code: string): Promise<number> { return (await classRecordsAck(S, L, R, code)).n; }
+
+/** 🧩 방 하나 반 기록 쓰기 (수업 닫기 · 채우기 같은 길 · 🐞 12/21 ②) — 서버가 모두 받은 「뒤」에만 recAt · recSig(그때 답 서명) · recNeed 지움
+ *  같은 방을 두 곳에서 동시에 부르면 하나만 (같은 약속) · 실패 = -1 (recAt 없음 → 다음 채우기가 다시 · 같은 방 다시 쓰기 = mergeRow 「이번 몫만」 → 두 번 안 셈) */
+const flying = new Map<string, Promise<number>>();
+export function summarizeRoom(S: RS, L: LessonPack, code: string, R0?: Room | null): Promise<number> {
+  const k = String(code), was = flying.get(k); if (was) return was;
+  const run = (async () => {
+    const R = R0 ?? S.get<Room>(`rooms/${k}`); if (!R) return -1;
+    const sig = subSig(R), r = await classRecordsAck(S, L, R, k);
+    if (r.fail) { console.warn('수업 기록: 서버가 아직 안 받음', k, r.fail); return -1; }
+    S.set(`rooms/${k}/state/recAt`, S.now()); S.set(`rooms/${k}/state/recSig`, sig); S.set(`rooms/${k}/state/recNeed`, null);
+    return r.n;
+  })().catch((e) => { console.warn('수업 기록', e); return -1; }).finally(() => flying.delete(k));
+  flying.set(k, run); return run;
 }
