@@ -13,9 +13,9 @@ import { RECQ, RECQ_KEEP, recqPath } from './recQueue';
 
 /** 이 판부터 연 수업만 저절로 (그 전 수업 = 선생님 말씀 뒤) — 2026-11-26 KST 25:30 */
 export const RECFILL_SINCE = Date.UTC(2026, 10, 26, 16, 30);
-/** 🔀 🐞 12/21 ⑦ 지난 수업 다시 셈 스위치 (선생님 아직 안 정함 = 꺼짐) — 켜면 RECFILL_SINCE 뒤 연 닫힌 방 모두(줄 · 마지막 방이 아니어도) · 서명 없는 옛 방도 다시 셈
+/** 🔀 🐞 12/21 ⑦ 지난 수업 다시 채움 스위치 (📜 12/22 선생님 「다시 채움 · 켬」 · #80 — 지난 방은 빈칸만 · 있는 기록 그대로 · 💎 · EXP · 보상 없음) — 켜면 RECFILL_SINCE 뒤 연 닫힌 방 모두(줄 · 마지막 방이 아니어도) · 서명 없는 옛 방도 다시 셈
  *  꺼짐(기본) = 지금 · 앞 방 · 채울 줄만 (앞으로 생기는 방은 늘 켜짐과 같음) */
-export const RECFILL_BACKFILL = false;
+export const RECFILL_BACKFILL = true;
 /** 닫히지 않은 채 멈춘 방을 닫는 때 (마지막 진행 뒤) */
 export const STALE_MS = 3 * 3600e3;
 const isAdm = (S: Store) => S.kind !== 'server' || !!(S as Store & { isAdmin?: () => boolean }).isAdmin?.();
@@ -46,6 +46,7 @@ export async function fillRecords(S: Store, packs: readonly LessonPack[], since 
   const live = S.get<{ code?: string }>('school/live')?.code ?? null, now = S.now();
   const past = !only && backfill ? Object.entries(S.get<Record<string, Room>>('rooms') || {}).filter(([, R]) => !!R?.state?.closed && startOf(R) >= since).map(([c]) => c) : []; // 🔀 ⑦ 스위치 켬 = 지난 방 모두
   const codes = only ? [...only] : [...new Set([...Object.values(lastAll).map((v) => v?.code).filter((c): c is string => !!c), ...(live ? [live] : []), ...Object.keys(q), ...past])];
+  const fresh = new Set<string>([...Object.values(lastAll).map((v) => v?.code).filter((c): c is string => !!c), ...(live ? [live] : []), ...Object.keys(q)]);
   let n = 0;
   for (const code of codes) {
     const R0 = (S.fetch ? await S.fetch<Room>(roomPath(code)).catch(() => null) : null) ?? S.get<Room>(roomPath(code));
@@ -56,7 +57,9 @@ export async function fillRecords(S: Store, packs: readonly LessonPack[], since 
     if (isStale(R0, now, live, code, since)) endClass(S, L, code, { rec: false }); // 닫고 아래에서 반 기록 씀(교사 기기)
     const R = S.get<Room>(roomPath(code)) ?? R0;
     if (!needFill(R, since, backfill)) continue;
-    const k = await summarizeRoom(S, L, code, R); // 서버가 받은 뒤에만 recAt (🐞 12/21 ②)
+    const st = R.state as { recAt?: number; recSig?: string };
+    const blank = !only && backfill && (!fresh.has(code) || (!!st.recAt && st.recSig == null)); // 🔀 #80 지난 방(줄 · 마지막 · 지금 방이 아님) · 서명 없는 옛 방 = 빈칸만
+    const k = await summarizeRoom(S, L, code, R, blank); // 서버가 받은 뒤에만 recAt (🐞 12/21 ②)
     if (k >= 0) n++;
   }
   return n;

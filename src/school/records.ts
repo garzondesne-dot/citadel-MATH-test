@@ -173,7 +173,8 @@ export function subSig(R: Room | null | undefined): string {
   return `${t.length.toString(36)}.${(h >>> 0).toString(36)}${(g >>> 0).toString(36)}`;
 }
 /** 반 전체 기록 쓰기 → 쓴 학생 수 · 서버가 받았다고 답하지 않은 수(fail) — trySet 이 있으면(서버) 답을 기다림 */
-export async function classRecordsAck(S: RS, L: LessonPack, R: Room, code: string): Promise<{ n: number; fail: number }> {
+/** blank = 🔀 #80 지난 수업 다시 채움 — 이미 있는 칸(그 학생 · 그 차시)은 건드리지 않고 빈칸만 씀 (덮어쓰기 · 두 번 셈 없음) */
+export async function classRecordsAck(S: RS, L: LessonPack, R: Room, code: string, blank = false): Promise<{ n: number; fail: number }> {
   const cls0 = R.meta.cls; if (!cls0) return { n: 0, fail: 0 };
   const put = (p: string, v: unknown): Promise<boolean> => (S.trySet ? S.trySet(p, v).catch(() => false) : (S.set(p, v), Promise.resolve(true)));
   const acks: Promise<boolean>[] = [];
@@ -188,6 +189,7 @@ export async function classRecordsAck(S: RS, L: LessonPack, R: Room, code: strin
     const cls = `${m[1]}-${m[2]}`, num = Number(m[3]); if (cls !== cls0) continue;
     const path = recPath(cls, num, L.id);
     const prev = (S.fetch ? await S.fetch<Partial<RecRow>>(path).catch(() => null) : S.get<Partial<RecRow>>(path)) ?? null;
+    if (blank && prev && typeof prev === 'object' && Object.keys(prev).length) continue; // 🔀 #80 있는 칸 그대로
     let row: RecRow; try { row = summaryOf(L, R, u, code, S.now(), prev); } catch (e) { console.warn('수업 기록', u, e); continue; } // 한 학생 기록이 깨져도 나머지는 씀
     acks.push(put(path, row));
   }
@@ -199,11 +201,11 @@ export async function classRecords(S: RS, L: LessonPack, R: Room, code: string):
 /** 🧩 방 하나 반 기록 쓰기 (수업 닫기 · 채우기 같은 길 · 🐞 12/21 ②) — 서버가 모두 받은 「뒤」에만 recAt · recSig(그때 답 서명) · recNeed 지움
  *  같은 방을 두 곳에서 동시에 부르면 하나만 (같은 약속) · 실패 = -1 (recAt 없음 → 다음 채우기가 다시 · 같은 방 다시 쓰기 = mergeRow 「이번 몫만」 → 두 번 안 셈) */
 const flying = new Map<string, Promise<number>>();
-export function summarizeRoom(S: RS, L: LessonPack, code: string, R0?: Room | null): Promise<number> {
+export function summarizeRoom(S: RS, L: LessonPack, code: string, R0?: Room | null, blank = false): Promise<number> {
   const k = String(code), was = flying.get(k); if (was) return was;
   const run = (async () => {
     const R = R0 ?? S.get<Room>(`rooms/${k}`); if (!R) return -1;
-    const sig = subSig(R), r = await classRecordsAck(S, L, R, k);
+    const sig = subSig(R), r = await classRecordsAck(S, L, R, k, blank);
     if (r.fail) { console.warn('수업 기록: 서버가 아직 안 받음', k, r.fail); return -1; }
     S.set(`rooms/${k}/state/recAt`, S.now()); S.set(`rooms/${k}/state/recSig`, sig); S.set(`rooms/${k}/state/recNeed`, null);
     return r.n;

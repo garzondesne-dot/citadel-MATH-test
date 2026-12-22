@@ -211,21 +211,33 @@ describe('F 🔄 새로 고침 전에 보관함 비우기', () => {
 });
 
 import { RECFILL_BACKFILL } from '../src/school/recFill';
-describe('G 🔀 지난 수업 다시 셈 스위치 (기본 꺼짐)', () => {
+describe('G 🔀 지난 수업 다시 채움 스위치 (📜 12/22 켬 · #80 빈칸만)', () => {
   const old = (S: TS) => { const L = room(S, 'OLD1'); S.set(`${roomPath('OLD1')}/state/recAt`, S.now()); S.set('records/1-2/3/' + L.id, { at: 1, code: 'OLD1', no: L.no, mons: {} }); S.set('school/last/1-2', null); S.set('school/live', null); return L; };
-  it('기본 = 꺼짐 · 지난 방(서명 없는 옛 방 · 줄 · 마지막 방 아님) = 안 건드림', async () => {
-    expect(RECFILL_BACKFILL).toBe(false);
+  it('끄면 = 지난 방(서명 없는 옛 방 · 줄 · 마지막 방 아님) 안 건드림', async () => {
     const S = mk(RECFILL_SINCE + 1000, false); const L = old(S);
-    expect(await fillRecords(S, PACKS)).toBe(0);
+    expect(await fillRecords(S, PACKS, RECFILL_SINCE, undefined, false)).toBe(0);
     expect(S.get<{ at: number }>('records/1-2/3/' + L.id)!.at).toBe(1);
-    S.set('school/last/1-2', { code: 'OLD1' }); expect(await fillRecords(S, PACKS)).toBe(0); // 마지막 방이어도 옛 방(서명 없음) = 끝난 것으로
+    S.set('school/last/1-2', { code: 'OLD1' }); expect(await fillRecords(S, PACKS, RECFILL_SINCE, undefined, false)).toBe(0);
   });
-  it('켜면(시험만) = 지난 방 다시 셈 · 이 판 전 방은 그래도 안 건드림', async () => {
+  it('기본 = 켬 · 빈칸만 채움 · 있는 칸 그대로 · 두 번 돌려도 같음', async () => {
+    expect(RECFILL_BACKFILL).toBe(true);
     const S = mk(RECFILL_SINCE + 1000, false); const L = old(S);
-    expect(await fillRecords(S, PACKS, RECFILL_SINCE, undefined, true)).toBe(1);
-    expect(S.get<{ at: number }>('records/1-2/3/' + L.id)!.at).toBeGreaterThan(1);
+    const gem0 = JSON.stringify(S.get('gem')), xp0 = JSON.stringify(S.get('xp')), gift0 = JSON.stringify(S.get('gifts'));
+    expect(await fillRecords(S, PACKS)).toBe(1);
+    expect(S.get('records/1-2/3/' + L.id)).toEqual({ at: 1, code: 'OLD1', no: L.no, mons: {} }); // 있는 칸 = 한 글자도 안 바뀜
+    const r4 = S.get<{ code: string }>('records/1-2/4/' + L.id); expect(r4?.code).toBe('OLD1'); // 빈칸 = 채움
+    const snap = JSON.stringify(S.get('records'));
+    expect(await fillRecords(S, PACKS)).toBe(0); // 서명 생김 = 끝남
+    S.set(`${roomPath('OLD1')}/state/recSig`, null); await fillRecords(S, PACKS); // 억지로 한 번 더 돌려도
+    expect(JSON.stringify(S.get('records'))).toBe(snap);
+    expect([JSON.stringify(S.get('gem')), JSON.stringify(S.get('xp')), JSON.stringify(S.get('gifts'))]).toEqual([gem0, xp0, gift0]); // 💎 · EXP · 보상 없음
+  });
+  it('마지막 방이어도 서명 없는 옛 방 = 빈칸만 · 이 판 전 방은 그래도 안 건드림', async () => {
+    const S = mk(RECFILL_SINCE + 1000, false); const L = old(S); S.set('school/last/1-2', { code: 'OLD1' });
+    expect(await fillRecords(S, PACKS)).toBe(1);
+    expect(S.get<{ at: number }>('records/1-2/3/' + L.id)!.at).toBe(1);
     const S2 = mk(RECFILL_SINCE - 86400e3, false); old(S2); (S2 as TS).tick(2 * 86400e3);
-    expect(await fillRecords(S2, PACKS, RECFILL_SINCE, undefined, true)).toBe(0);
+    expect(await fillRecords(S2, PACKS)).toBe(0);
   });
 });
 
