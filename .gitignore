@@ -2,3 +2,4 @@ node_modules/
 dist/
 __pycache__/
 public/art/rdun/*x2.webp
+.claude/settings.local.json
