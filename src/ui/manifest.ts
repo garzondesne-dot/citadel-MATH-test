@@ -221,7 +221,7 @@ export function monVis(src: string, row: number, col: number, cell: number): num
 }
 /** 용사 그림 주소 · id 를 안 주면 이 기기에 저장된 출전 용사 */
 export const heroUrl = (id: number = savedLook().hero) => `${import.meta.env.BASE_URL}art/heroes/${heroOf(id).sprite || 'hero-sword-v3c.webp'}`;
-/** 용사 얼굴(소개 카드) = 정식 hero-portraits-v2 6 × 6 */
+/** 용사 얼굴(소개 카드) = hero-portraits-v3 6 × 6 (2026-12-24 원본에서 다시 오림 · 구멍 메움) */
 export const portraitOf = (id: number) => { const c = PORTRAITS.list[String(id)] ?? PORTRAITS.list[String(baseOf(id))]; return c ? { url: `${import.meta.env.BASE_URL}art/heroes/${PORTRAITS.src}`, cols: PORTRAITS.cols, rows: PORTRAITS.rows, c } : null; };
 
 // 🏕 캠프 v2 (📜 2026-11-18 선생님 시안 · 머리 #71 · 원본 픽셀 1182 × 1330 · 자리표 = hero-v2 docs/handoff/assets/camp2/README)
