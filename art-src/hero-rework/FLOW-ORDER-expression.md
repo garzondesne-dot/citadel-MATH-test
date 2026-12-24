@@ -70,7 +70,7 @@
 ### 5. 프롬프트 조립 (글자 그대로 · { }만 바꿈)
 
 **[참조 문장 REF]**
-- A: `Use the attached pixel-art bust portrait as the style and character reference: keep exactly the same art style, pixel density, outline, shading, palette and face design.`
+- A: `Use the attached pixel-art bust portrait as the style and character reference: keep exactly the same art style, pixel density, outline, shading, palette and face design. If the text description and the attached portrait differ in hair, face, age or proportions, always follow the attached portrait.`
 - B: `Use the attached pixel-art portrait only as a design reference for the hair, eye color, costume colors and details; completely redraw it as a high-end painted illustration with no pixels at all.`
 - 참조 2(0번 그림)가 붙은 1~13번은 REF 뒤에 한 문장 더: `Also keep the same face, hairstyle and art style as the second attached portrait.`
 
@@ -156,7 +156,7 @@
 | 13 | 바르코 | a cocky toothy grin, one eyebrow raised, chin up with swagger | black hair, dark eyes, big red pirate tricorn hat with gold trim and a white plume, red coat with gold buttons, red sash | dark brown | sea-blue wave glint |
 | 14 | 글라세 | a composed cool expression, eyes half closed, quietly counting to three to stay calm | long icy pale-blue hair, blue eyes, white fluffy hat with a snowflake emblem and a pom-pom, white and blue robe | icy blue | frosty cyan glow |
 | 15 | 타미 | warm wide-eyed fondness and a soft smile, like spotting a cute creature | brown hair, green eyes, brown wide-brim hat with a leaf and a feather, green scarf, beige tunic | green | soft blue-green beast-bond glow |
-| 17 | 공식 | a calm patient teacher's smile, gentle encouraging eyes | adult, neat swept-back black hair, dark blue eyes, navy suit jacket with gold trim, yellow tie, a red quill pen in the breast pocket | dark blue | chalk-white glowing equations |
+| 17 | 공식 | a calm patient teacher's smile, gentle encouraging eyes | young male teacher, tousled wavy dark purple hair with side-swept bangs and lavender highlights, dark blue eyes, navy suit jacket with gold trim, white shirt, golden yellow tie | dark blue | chalk-white glowing equations |
 | 18 | 녹스 | a silent stoic presence, helmet visor eye slits glowing softly red, head slightly lowered | full black spiked plate armor and closed helmet, face never visible, glowing red eye slits, tattered red cape | red glowing slits | deep crimson visor glare ⚑ |
 | 19 | 한수 | a thoughtful serious face, pushing up glasses with one finger, slight frown of focus | Korean high-school boy, messy dark purple-black hair, pencil tucked behind the ear, rectangular glasses, blue eyes, navy school blazer, white shirt, blue tie | blue | cyan grid lines locking onto a weak point |
 | 20 | 미지 | a calm gentle smile, patient encouraging eyes behind glasses | Korean high-school girl, long dark purple hair in a high ponytail with a gold hair band, round glasses, violet eyes, navy school blazer with a ribbon, pleated skirt | violet | violet line-by-line glowing proof |
@@ -183,7 +183,7 @@
 - 03 시엔: 웃음(02) · 붉힘(12)은 복면 살짝 내린 그림도 허용
 - 06 보르간 · 17 공식 · 18 녹스: 어른 → 12 붉힘은 「칭찬받아 쑥스러움」으로만
 - 07 올드윈: 미래의 공식(비밀) — 공식과 눈매를 은근히 닮게, 정체 드러나는 연출 금지
-- 17 공식: 소품 = 빨간 깃펜(가슴 주머니)만 · 컴퍼스는 무기라 뺌
+- 17 공식: 📜 2026-12-24 외모 글을 몽타주에 맞춤(보라 웨이브 머리) · 빨간 깃펜은 몽타주에 없고 허공에 떠서 뺌(교과서 방 정본이라 필요하면 되살림) · 컴퍼스는 무기라 뺌
 - 19 한수 · 20 미지: 13번 눈동자 속에 겨눔 표시
 
 ### 7. 순서
